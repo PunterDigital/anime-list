@@ -40,7 +40,6 @@ const appEnv = {
     ADSENSE_CLIENT: 'ca-pub-0000000000000000',
     ADSENSE_SLOT: '0000000000',
     GOOGLE_ANALYTICS_ID: '',
-    GOOGLE_ADS_ID: '',
     LOG_CHANNEL: 'single',
     // The suite signs in and registers several times a minute from one IP;
     // production allows 5 (config/auth.php), and Pest covers the throttle.
@@ -55,7 +54,8 @@ const gtagEnv = {
     E2E_PORT: String(gtagPort),
     APP_URL: gtagURL,
     DB_DATABASE: join(tmpdir(), 'anitrack-e2e', 'e2e-gtag.sqlite'),
-    // The production IDs, so the real tag runs with its real destinations.
+    // The production ID, so the real tag runs with its real destination. The Ads ID is
+    // set to prove it does nothing (card 6403).
     GOOGLE_ANALYTICS_ID: 'G-4K6RNYTM27',
     GOOGLE_ADS_ID: 'AW-18128258525',
 };

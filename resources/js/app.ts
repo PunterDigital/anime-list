@@ -4,6 +4,7 @@ import { createPinia } from 'pinia'
 import { VueQueryPlugin } from '@tanstack/vue-query'
 import { ZiggyVue } from 'ziggy-js'
 import { createToast } from '@/composables/useToast'
+import { loadGoogleTag } from '@/lib/googleTag'
 import '../css/app.css'
 
 createInertiaApp({
@@ -32,5 +33,6 @@ createInertiaApp({
         app.mount(el)
         // "The page can be used" for scripts/measure-3g.mjs (card 6402).
         performance.mark('anitrack:ready')
+        loadGoogleTag()
     },
 })

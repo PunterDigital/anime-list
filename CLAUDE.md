@@ -128,8 +128,13 @@ as `php <that dir>/composer/composer.phar`.
 
 ## Quirks
 
-- Google tag IDs live in `config/analytics.php` (`GOOGLE_ANALYTICS_ID`, `GOOGLE_ADS_ID`); empty
-  values leave the tag out. AdSense is `config/adsense.php`. The `google-adsense-account` meta
+- The Google Analytics ID lives in `config/analytics.php` (`GOOGLE_ANALYTICS_ID`); empty leaves the
+  tag out. Google Ads is off (card 6403): its `ads_id` line there is commented out, and
+  uncommenting it brings back the tag and its CSP hosts. `app.blade.php` queues the consent
+  default and the config but only names the script in `<meta name="google-tag-src">`;
+  `lib/googleTag.ts` downloads it after the app has mounted and the page has loaded (5 s at
+  most). Don't put a `<script src>` back: on slow 3G it delayed the page by 1.5 to 3.5 s.
+  E2E: `google-tag.spec.ts`. AdSense is `config/adsense.php`. The `google-adsense-account` meta
   tag is printed whenever a client is set (site verification), but `adsbygoogle.js` only when
   the page's resolved `features.ads` is true and `adsense.slot` is set (card 5715; ads are off
   since AdSense turned the site down for content quality). `AdBanner.vue` adds the loader

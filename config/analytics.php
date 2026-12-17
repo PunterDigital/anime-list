@@ -3,18 +3,22 @@
 return [
     /*
     |--------------------------------------------------------------------------
-    | Google tag (Analytics + Ads)
+    | Google tag (Analytics)
     |--------------------------------------------------------------------------
     |
-    | Both IDs are public: they are shipped in the page markup. Set either to
-    | an empty value to leave it out; with both empty the Google tag is not
-    | loaded at all (the E2E suite does this so test runs never record visits).
+    | The ID is public: it is shipped in the page markup. Empty, the Google tag
+    | is not loaded at all (the E2E suite does this so test runs never record
+    | visits).
+    |
+    | Google Ads is out while it isn't used (card 6403). Uncomment the line to
+    | bring it back: the page and the CSP follow this value. It is commented out
+    | rather than emptied so a GOOGLE_ADS_ID on the server can't turn it on.
     |
     */
 
     'ga_id' => env('GOOGLE_ANALYTICS_ID', 'G-4K6RNYTM27'),
 
-    'ads_id' => env('GOOGLE_ADS_ID', 'AW-18128258525'),
+    // 'ads_id' => env('GOOGLE_ADS_ID', 'AW-18128258525'),
 
     /*
     |--------------------------------------------------------------------------

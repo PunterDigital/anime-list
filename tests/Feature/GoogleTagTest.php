@@ -6,17 +6,43 @@ use Tests\TestCase;
 
 class GoogleTagTest extends TestCase
 {
-    public function test_the_google_tag_loads_with_both_ids_by_default(): void
+    private const TAG = 'https://www.googletagmanager.com/gtag/js?id=';
+
+    public function test_the_page_names_the_analytics_tag_without_downloading_it(): void
     {
         $this->get('/')
             ->assertOk()
-            ->assertSee('https://www.googletagmanager.com/gtag/js?id=G-4K6RNYTM27', false)
-            ->assertSee("gtag('config','G-4K6RNYTM27');gtag('config','AW-18128258525');", false);
+            // lib/googleTag.ts reads this once the page can be used (card 6403).
+            ->assertSee('<meta name="google-tag-src" content="'.self::TAG.'G-4K6RNYTM27">', false)
+            ->assertSee("gtag('config','G-4K6RNYTM27');", false)
+            ->assertDontSee('src="'.self::TAG, false);
     }
 
-    public function test_the_google_tag_is_omitted_when_both_ids_are_empty(): void
+    public function test_google_ads_is_off(): void
     {
-        config(['analytics.ga_id' => '', 'analytics.ads_id' => '']);
+        $response = $this->get('/')->assertOk()->assertDontSee('AW-', false);
+
+        $connectSrc = $this->connectSrc($response->headers->get('Content-Security-Policy'));
+        $this->assertNotContains('https://www.google.com', $connectSrc);
+        $this->assertNotContains('https://ad.doubleclick.net', $connectSrc);
+    }
+
+    public function test_setting_the_ads_id_again_brings_the_tag_and_its_csp_hosts_back(): void
+    {
+        config(['analytics.ads_id' => 'AW-18128258525']);
+
+        $response = $this->get('/')
+            ->assertOk()
+            ->assertSee("gtag('config','G-4K6RNYTM27');gtag('config','AW-18128258525');", false);
+
+        $connectSrc = $this->connectSrc($response->headers->get('Content-Security-Policy'));
+        $this->assertContains('https://www.google.com', $connectSrc);
+        $this->assertContains('https://ad.doubleclick.net', $connectSrc);
+    }
+
+    public function test_the_google_tag_is_omitted_without_an_id(): void
+    {
+        config(['analytics.ga_id' => '']);
 
         $this->get('/')
             ->assertOk()
@@ -24,25 +50,11 @@ class GoogleTagTest extends TestCase
             ->assertDontSee('gtag(', false);
     }
 
-    public function test_the_content_security_policy_lets_the_ads_tag_send_its_hits(): void
+    /** @return list<string> */
+    private function connectSrc(?string $csp): array
     {
-        $csp = $this->get('/')->headers->get('Content-Security-Policy');
+        $this->assertSame(1, preg_match('/connect-src ([^;]+);/', (string) $csp, $match));
 
-        preg_match('/connect-src ([^;]+);/', $csp, $connectSrc);
-
-        $this->assertNotEmpty($connectSrc);
-        $this->assertContains('https://www.google.com', explode(' ', $connectSrc[1]));
-        $this->assertContains('https://ad.doubleclick.net', explode(' ', $connectSrc[1]));
-    }
-
-    public function test_the_ads_tag_alone_still_loads_the_google_tag(): void
-    {
-        config(['analytics.ga_id' => '']);
-
-        $this->get('/')
-            ->assertOk()
-            ->assertSee('https://www.googletagmanager.com/gtag/js?id=AW-18128258525', false)
-            ->assertSee("gtag('config','AW-18128258525');", false)
-            ->assertDontSee('G-4K6RNYTM27', false);
+        return explode(' ', $match[1]);
     }
 }

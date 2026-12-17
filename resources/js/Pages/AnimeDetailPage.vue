@@ -2,11 +2,13 @@
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { usePage, router } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import CoverImage from '@/Components/CoverImage.vue'
 import { useFeature } from '@/composables/useFeature'
 import ScoreBadge from '@/Components/ScoreBadge.vue'
 import AddToListButton from '@/Components/AddToListButton.vue'
 import ListEntryModal from '@/Components/ListEntryModal.vue'
 import TrailerFacade from '@/Components/TrailerFacade.vue'
+import { whenPageSettled } from '@/lib/pageSettled'
 import { parseTrailer } from '@/lib/trailer'
 import type { AnimeCard, AnimeDetail, EpisodeEntry, SeasonEntry, StudioEntry, VoiceActorEntry } from '@/types/anime'
 import type { ListEntryResource, ListStatus, User } from '@/types'
@@ -208,6 +210,24 @@ function handleDocClick(e: MouseEvent) {
 onMounted(() => document.addEventListener('mousedown', handleDocClick))
 onBeforeUnmount(() => document.removeEventListener('mousedown', handleDocClick))
 
+const EMPTY_IMAGE = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='
+const bannerReady = ref(false)
+const bannerShown = ref(false)
+const cover = ref<HTMLImageElement | null>(null)
+let cancelBanner = () => {}
+
+// After an in-site visit the page has long "loaded", so the cover is waited for by name.
+function onCoverDone() {
+    cancelBanner()
+    cancelBanner = whenPageSettled(() => { bannerReady.value = true })
+}
+
+onMounted(() => {
+    // The server HTML's cover can be done before this code runs: no load event then.
+    if (!cover.value || cover.value.complete) onCoverDone()
+})
+onBeforeUnmount(() => cancelBanner())
+
 function goBack() {
     if (window.history.length > 1) {
         window.history.back()
@@ -241,20 +261,26 @@ function displayScore(): string {
     <div class="-mx-4 -mt-6">
         <!-- Banner hero -->
         <div class="relative h-64 overflow-hidden bg-gray-900 md:h-80 lg:h-[340px]">
-            <img
-                v-if="anime.banner_image"
-                :src="anime.banner_image"
-                :alt="displayTitle(anime)"
-                class="h-full w-full object-cover"
-                loading="eager"
-            />
             <div
-                v-else
-                class="h-full w-full"
+                class="absolute inset-0"
                 :style="anime.cover_image_color
                     ? `background: radial-gradient(circle at 30% 50%, ${anime.cover_image_color}33, transparent 60%), linear-gradient(135deg, ${anime.cover_image_color}55, #111827);`
                     : 'background: linear-gradient(135deg, #1f2937, #030712);'"
             />
+            <!-- Phones start with the colour above and get the banner (180 KB on average) once the
+                 page can be used (card 6407). The source is in the server HTML, so wider screens
+                 download it right away. -->
+            <picture v-if="anime.banner_image" class="absolute inset-0">
+                <source media="(min-width: 768px)" :srcset="anime.banner_image" />
+                <img
+                    :src="bannerReady ? anime.banner_image : EMPTY_IMAGE"
+                    :alt="displayTitle(anime)"
+                    class="h-full w-full object-cover transition-opacity duration-500 motion-reduce:transition-none"
+                    :class="bannerShown ? '' : 'max-md:opacity-0'"
+                    data-test="anime-banner"
+                    @load="bannerShown = bannerReady"
+                />
+            </picture>
             <div class="absolute inset-0 bg-gradient-to-b from-black/20 via-black/40 to-gray-950" />
 
             <button
@@ -276,11 +302,14 @@ function displayScore(): string {
                 <div class="w-36 shrink-0 overflow-hidden rounded-xl bg-gray-800 shadow-2xl ring-1 ring-gray-800 md:w-48 lg:w-56">
                     <img
                         v-if="anime.cover_image_large || anime.cover_image_medium"
+                        ref="cover"
                         :src="anime.cover_image_large || anime.cover_image_medium!"
                         :alt="displayTitle(anime)"
                         class="w-full"
                         loading="eager"
                         fetchpriority="high"
+                        @load="onCoverDone"
+                        @error="onCoverDone"
                     />
                 </div>
 
@@ -485,12 +514,10 @@ function displayScore(): string {
                                                 : 'border-gray-800 hover:border-gray-700'"
                                         >
                                             <div class="h-[78px] w-[56px] shrink-0 overflow-hidden rounded-md bg-gray-800">
-                                                <img
-                                                    v-if="s.cover_image_large || s.cover_image_medium"
-                                                    :src="(s.cover_image_large || s.cover_image_medium) ?? undefined"
+                                                <CoverImage
+                                                    v-if="s.cover_image_medium || s.cover_image_large"
+                                                    :src="s.cover_image_medium || s.cover_image_large"
                                                     :alt="s.title_english || s.title_romaji"
-                                                    class="h-full w-full object-cover"
-                                                    loading="lazy"
                                                 />
                                             </div>
                                             <div class="min-w-0 flex-1">
@@ -816,12 +843,10 @@ function displayScore(): string {
                             class="group flex items-center gap-3 border-t border-gray-800 py-2.5 first:border-t-0"
                         >
                             <div class="h-14 w-10 shrink-0 overflow-hidden rounded-md bg-gray-800">
-                                <img
+                                <CoverImage
                                     v-if="rel.related_anime?.cover_image_medium"
                                     :src="rel.related_anime.cover_image_medium"
-                                    :alt="rel.related_anime?.title_english || rel.related_anime?.title_romaji"
-                                    class="h-full w-full object-cover"
-                                    loading="lazy"
+                                    :alt="rel.related_anime.title_english || rel.related_anime.title_romaji"
                                 />
                             </div>
                             <div class="min-w-0 flex-1">
@@ -851,12 +876,12 @@ function displayScore(): string {
                         class="group"
                     >
                         <div class="aspect-[3/4] overflow-hidden rounded-lg bg-gray-800 transition group-hover:ring-1 group-hover:ring-gray-600">
-                            <img
+                            <CoverImage
                                 v-if="rec.cover_image_large || rec.cover_image_medium"
-                                :src="(rec.cover_image_large || rec.cover_image_medium) ?? undefined"
+                                :src="rec.cover_image_large || rec.cover_image_medium"
                                 :alt="rec.title_english || rec.title_romaji"
-                                class="h-full w-full object-cover transition-transform group-hover:scale-105"
-                                loading="lazy"
+                                :color="rec.cover_image_color"
+                                img-class="transition-transform group-hover:scale-105"
                             />
                         </div>
                         <div class="mt-2 line-clamp-2 text-xs font-medium text-gray-200 transition group-hover:text-primary-300">

@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { AnimeCard } from '@/types/anime'
+import CoverImage from './CoverImage.vue'
 import ScoreBadge from './ScoreBadge.vue'
 import GenreBadge from './GenreBadge.vue'
 
 const props = defineProps<{
     anime: AnimeCard
     viewMode?: 'grid' | 'list'
+    /** In the first row of the page: see CoverImage. */
+    eager?: boolean
 }>()
 
 const mode = computed(() => props.viewMode ?? 'grid')
@@ -45,12 +48,13 @@ function animeUrl(anime: AnimeCard): string {
         <!-- Grid Mode -->
         <div v-if="mode === 'grid'" class="space-y-2">
             <div class="relative aspect-[3/4] overflow-hidden rounded-lg bg-gray-800">
-                <img
+                <CoverImage
                     v-if="anime.cover_image_large || anime.cover_image_medium"
-                    :src="(anime.cover_image_large || anime.cover_image_medium) ?? undefined"
+                    :src="anime.cover_image_large || anime.cover_image_medium"
                     :alt="displayTitle(anime)"
-                    class="h-full w-full object-cover transition-transform group-hover:scale-105"
-                    loading="lazy"
+                    :color="anime.cover_image_color"
+                    :eager="eager"
+                    img-class="transition-transform group-hover:scale-105"
                 />
                 <div v-else class="flex h-full items-center justify-center text-gray-600">
                     <span class="text-4xl">?</span>
@@ -79,12 +83,12 @@ function animeUrl(anime: AnimeCard): string {
         <!-- List Mode -->
         <template v-else>
             <div class="h-24 w-16 shrink-0 overflow-hidden rounded-md bg-gray-800">
-                <img
+                <CoverImage
                     v-if="anime.cover_image_medium"
                     :src="anime.cover_image_medium"
                     :alt="displayTitle(anime)"
-                    class="h-full w-full object-cover"
-                    loading="lazy"
+                    :color="anime.cover_image_color"
+                    :eager="eager"
                 />
             </div>
             <div class="flex min-w-0 flex-1 flex-col justify-center gap-1">

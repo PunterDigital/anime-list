@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import AnimeCard from '@/Components/AnimeCard.vue'
+import CoverImage from '@/Components/CoverImage.vue'
 import ScoreBadge from '@/Components/ScoreBadge.vue'
 import SearchBar from '@/Components/SearchBar.vue'
 import { useDiscoverMood, type DiscoverLength } from '@/composables/useDiscoverMood'
@@ -206,12 +207,12 @@ function airedAgo(iso: string): string {
                     class="group relative w-40 shrink-0 sm:w-44"
                 >
                     <div class="relative aspect-[3/4] overflow-hidden rounded-lg bg-gray-800">
-                        <img
+                        <CoverImage
                             v-if="anime.cover_image_large || anime.cover_image_medium"
-                            :src="(anime.cover_image_large || anime.cover_image_medium) ?? undefined"
+                            :src="anime.cover_image_large || anime.cover_image_medium"
                             :alt="displayTitle(anime)"
-                            class="h-full w-full object-cover transition-transform group-hover:scale-105"
-                            loading="lazy"
+                            :color="anime.cover_image_color"
+                            img-class="transition-transform group-hover:scale-105"
                         />
                         <div
                             class="absolute -bottom-2 -left-2 text-6xl font-black leading-none text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] sm:text-7xl"
@@ -245,12 +246,12 @@ function airedAgo(iso: string): string {
                     class="group relative w-40 shrink-0 sm:w-44"
                 >
                     <div class="relative aspect-[3/4] overflow-hidden rounded-lg bg-gray-800">
-                        <img
+                        <CoverImage
                             v-if="item.anime.cover_image_large || item.anime.cover_image_medium"
-                            :src="(item.anime.cover_image_large || item.anime.cover_image_medium) ?? undefined"
+                            :src="item.anime.cover_image_large || item.anime.cover_image_medium"
                             :alt="displayTitle(item.anime)"
-                            class="h-full w-full object-cover transition-transform group-hover:scale-105"
-                            loading="lazy"
+                            :color="item.anime.cover_image_color"
+                            img-class="transition-transform group-hover:scale-105"
                         />
                         <div class="absolute left-2 top-2 rounded-md bg-primary-500/90 px-2 py-0.5 text-xs font-semibold text-white shadow">
                             Ep {{ item.latest_episode }}

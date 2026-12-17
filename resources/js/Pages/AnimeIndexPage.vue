@@ -134,10 +134,11 @@ const showMobileFilters = ref(false)
                         : 'space-y-3'"
                 >
                     <AnimeCard
-                        v-for="item in anime.data"
+                        v-for="(item, index) in anime.data"
                         :key="item.id ?? item.anilist_id"
                         :anime="item"
                         :view-mode="viewMode"
+                        :eager="index < 2"
                     />
                 </div>
                 <div v-else class="py-16 text-center">

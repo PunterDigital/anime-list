@@ -355,3 +355,10 @@ as `php <that dir>/composer/composer.phar`.
   list with the full card, as older extension versions expect. A 2,000-entry public list went
   from 3.67 MB HTML / 2.2 s TTFB to 1.84 MB / 1.5 s locally (most of what's left is the JSON).
   E2E: `big-list.spec.ts` on the seeded `shelf-e2e` (125 entries).
+- Slow 3G numbers (card 6402, tracker 6401): `scripts/measure-3g.mjs` times home, /anime, an anime
+  page, /seasonal, /top, /top/popular and /schedule through its own 400 kbps / 400 ms proxy, as a
+  phone with a 4x slower CPU and an empty cache. "Read" = a heading is on screen; "use" = the
+  `anitrack:ready` mark (`app.ts`, right after `app.mount`). Against the live site run the
+  "Measure on slow 3G" workflow (by hand, ~30 min; the table is in the run summary). Google's
+  collection hosts are refused by the proxy, so runs never count as visits. Against the E2E server
+  files arrive uncompressed (`artisan serve` has no gzip): compare those runs only with each other.

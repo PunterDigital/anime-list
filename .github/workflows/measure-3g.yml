@@ -1,0 +1,50 @@
+# Card 6402: times the live public pages on a simulated slow 3G phone. Started by hand
+# (Actions -> Measure on slow 3G -> Run workflow); it only reads pages and changes nothing.
+name: Measure on slow 3G
+
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Runs per page (the middle one counts)
+        default: '5'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: measure-3g
+
+jobs:
+  measure:
+    name: Measure
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Measure
+        env:
+          RUNS: ${{ inputs.runs }}
+        run: node scripts/measure-3g.mjs --runs "$RUNS" --json measure-3g.json --markdown "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the numbers
+        uses: actions/upload-artifact@v7
+        with:
+          name: measure-3g
+          path: measure-3g.json
+          retention-days: 90

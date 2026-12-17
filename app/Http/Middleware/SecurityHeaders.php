@@ -52,12 +52,12 @@ class SecurityHeaders
             : "script-src 'self' 'nonce-{$nonce}' https://www.googletagmanager.com {$adsense} {$turnstile}; ";
 
         // The Google Ads tag sends its page_view hits with fetch() to these two
-        // hosts (/ccm/collect and /ccm/s/collect).
-        $googleAds = 'https://www.google.com https://ad.doubleclick.net';
+        // hosts (/ccm/collect and /ccm/s/collect). Off since card 6403.
+        $googleAds = config('analytics.ads_id') ? ' https://www.google.com https://ad.doubleclick.net' : '';
 
         $connectSrc = $isLocal
             ? "connect-src 'self' ws://localhost:5173 {$adsense}; "
-            : "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com {$googleAds} {$adsense}; ";
+            : "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com{$googleAds} {$adsense}; ";
 
         $response->headers->set(
             'Content-Security-Policy',

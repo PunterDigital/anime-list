@@ -1,40 +1,82 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page, type Request } from '@playwright/test';
 
-// Runs against the second E2E server, which has the production Google tag IDs
+// Runs against the second E2E server, which has the production Google tag ID
 // (see playwright.config.ts). The tag's own scripts are fetched for real so it
 // behaves as it does in production; every other request to a non-local host
-// (page_view hits, conversion pings, remarketing pixels) is answered here with
-// an empty 204 and never leaves the test.
+// (page_view hits) is answered here with an empty 204 and never leaves the test.
 const TAG_SCRIPTS = /^https:\/\/www\.googletagmanager\.com\/gtag\/(js|destination)\b/;
 
-test('the Google tag sends its hits without CSP violations', async ({ page, baseURL }) => {
-    const local = new URL(baseURL!).host;
-    const hits: string[] = [];
+async function watchGoogle(page: Page, baseURL: string) {
+    const local = new URL(baseURL).host;
+    const requests: Request[] = [];
+    const errors: string[] = [];
     await page.route('**/*', (route) => {
         const url = route.request().url();
-        if (new URL(url).host === local || TAG_SCRIPTS.test(url)) return route.continue();
-        hits.push(url);
+        if (new URL(url).host === local) return route.continue();
+        requests.push(route.request());
+        if (TAG_SCRIPTS.test(url)) return route.continue();
         return route.fulfill({ status: 204, body: '' });
     });
-
-    const errors: string[] = [];
     page.on('console', (msg) => {
         if (msg.type() === 'error') errors.push(msg.text());
     });
     page.on('pageerror', (err) => errors.push(err.message));
 
+    /** The page of every page_view sent: one in the address, or several in the body. */
+    const pageViews = () => requests
+        .filter((r) => r.url().includes('/g/collect'))
+        .flatMap((r) => {
+            const shared = new URL(r.url()).searchParams;
+            return (r.postData() || '').split(/\r?\n/).map((line) => {
+                const own = new URLSearchParams(line);
+                return { event: own.get('en') ?? shared.get('en'), at: own.get('dl') ?? shared.get('dl') };
+            });
+        })
+        .filter((hit) => hit.event === 'page_view')
+        .map((hit) => new URL(hit.at!).pathname);
+
+    return { requests, errors, pageViews };
+}
+
+test('Analytics counts each page once, without CSP violations or Google Ads', async ({ page, baseURL }) => {
+    const { requests, errors, pageViews } = await watchGoogle(page, baseURL!);
+
     await page.goto('/');
     await expect(page.getByPlaceholder('Search anime...').first()).toBeVisible();
+    await expect.poll(pageViews, { timeout: 15_000 }).toEqual(['/']);
 
-    // A blocked hit never reaches the router, so wait until both destinations
-    // have sent something before checking the console.
-    await expect
-        .poll(() => hits.filter((u) => u.includes('/g/collect')).length, { timeout: 15_000 })
-        .toBeGreaterThan(0);
-    await expect
-        .poll(() => hits.filter((u) => u.includes('/ccm/')).length, { timeout: 15_000 })
-        .toBeGreaterThan(0);
-    await page.waitForTimeout(1_000);
+    // An in-site visit is a new page view without a page load.
+    await page.getByRole('link', { name: 'Top', exact: true }).first().click();
+    await expect(page).toHaveURL(/\/top$/);
+    await expect.poll(pageViews, { timeout: 15_000 }).toEqual(['/', '/top']);
 
+    expect(requests.map((r) => r.url()).filter((url) => /AW-|\/ccm\/|doubleclick|googleadservices/.test(url))).toEqual([]);
     expect(errors).toEqual([]);
+});
+
+// Card 6403: on slow 3G the tag held the page back for 1.5 s or more.
+test('the tag only downloads once the page can be used', async ({ page, baseURL }) => {
+    const { requests } = await watchGoogle(page, baseURL!);
+    const tagRequests = () => requests.filter((r) => TAG_SCRIPTS.test(r.url())).length;
+
+    // Hold the app's own code back: the rest of the page is there, the tag must wait.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route(/\/build\/assets\/app-.*\.js/, async (route) => {
+        await held;
+        await route.continue();
+    });
+
+    await page.goto('/', { waitUntil: 'commit' });
+    await page.waitForTimeout(1_500);
+    expect(tagRequests()).toBe(0);
+
+    release();
+    await expect.poll(tagRequests, { timeout: 15_000 }).toBeGreaterThan(0);
+    // The browser lists a download only once it has finished.
+    const tagStart = () => page.evaluate(() => performance.getEntriesByType('resource')
+        .find((r) => r.name.includes('googletagmanager.com'))?.startTime ?? 0);
+    await expect.poll(tagStart, { timeout: 15_000 }).toBeGreaterThan(0);
+    const ready = await page.evaluate(() => performance.getEntriesByName('anitrack:ready')[0].startTime);
+    expect(await tagStart()).toBeGreaterThan(ready);
 });

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { usePage } from '@inertiajs/vue3'
 import type { ScheduleSlot, ScheduleAnime } from '@/types/schedule'
 import { useCountdown } from '@/composables/useCountdown'
+import CoverImage from '@/Components/CoverImage.vue'
 import ScoreBadge from '@/Components/ScoreBadge.vue'
 
 const props = defineProps<{
@@ -56,12 +57,10 @@ function displayTitle(slot: ValidSlot): string {
                 class="group flex items-center gap-2 rounded-lg border border-gray-800 bg-gray-900/50 p-2 transition hover:border-gray-700 hover:bg-gray-900"
             >
                 <div class="h-14 w-10 shrink-0 overflow-hidden rounded-md bg-gray-800">
-                    <img
+                    <CoverImage
                         v-if="slot.anime.cover_image_medium"
                         :src="slot.anime.cover_image_medium"
                         :alt="displayTitle(slot)"
-                        class="h-full w-full object-cover"
-                        loading="lazy"
                     />
                 </div>
                 <div class="min-w-0 flex-1">

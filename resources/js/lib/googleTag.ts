@@ -1,5 +1,4 @@
-/** How long covers may hold the tag back once the page can be used. */
-const LONGEST_WAIT = 5_000
+import { whenPageSettled } from '@/lib/pageSettled'
 
 /**
  * Download Google's tag once the page can be used (card 6403). It weighs more than all of
@@ -13,26 +12,11 @@ export function loadGoogleTag(): void {
     const src = document.querySelector<HTMLMetaElement>('meta[name="google-tag-src"]')?.content
     if (!src) return
 
-    let started = false
-    const start = () => {
-        if (started) return
-        started = true
-        const load = () => {
-            const script = document.createElement('script')
-            script.async = true
-            script.src = src
-            script.nonce = document.querySelector<HTMLScriptElement>('script[nonce]')?.nonce ?? ''
-            document.head.append(script)
-        }
-        // Safari has no requestIdleCallback.
-        if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(load, { timeout: 2_000 })
-        else setTimeout(load, 200)
-    }
-
-    if (document.readyState === 'complete') {
-        start()
-    } else {
-        window.addEventListener('load', start, { once: true })
-        setTimeout(start, LONGEST_WAIT)
-    }
+    whenPageSettled(() => {
+        const script = document.createElement('script')
+        script.async = true
+        script.src = src
+        script.nonce = document.querySelector<HTMLScriptElement>('script[nonce]')?.nonce ?? ''
+        document.head.append(script)
+    })
 }

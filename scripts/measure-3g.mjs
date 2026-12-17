@@ -18,6 +18,7 @@
 // never counts as a visit.
 import http from 'node:http'
 import net from 'node:net'
+import zlib from 'node:zlib'
 import { writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { chromium, devices } from '@playwright/test'
@@ -93,21 +94,29 @@ async function startProxy(allowGoogle) {
     const refused = (host) => GOOGLE.test(host) && !(allowGoogle && GOOGLE_SCRIPTS.test(host))
 
     const server = http.createServer(async (req, res) => {
-        // Plain http: only a local test server. One request per connection.
+        // Plain http: only a local test server. It doesn't compress, production does, so
+        // text is compressed here to keep the two comparable.
         const url = new URL(req.url)
         if (refused(url.hostname)) return res.writeHead(403).end()
         await sleep(rtt)
         const body = []
         for await (const part of req) body.push(part)
         const upstream = http.request(url, { method: req.method, headers: req.headers }, (reply) => {
-            res.writeHead(reply.statusCode, reply.headers)
-            reply.on('data', (data) => {
+            const headers = { ...reply.headers }
+            let body = reply
+            if (/text|javascript|json|svg/.test(headers['content-type'] ?? '') && !headers['content-encoding']) {
+                body = reply.pipe(zlib.createBrotliCompress({ params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 } }))
+                headers['content-encoding'] = 'br'
+                delete headers['content-length']
+            }
+            res.writeHead(reply.statusCode, headers)
+            body.on('data', (data) => {
                 for (let i = 0; i < data.length; i += 1400) {
                     const piece = data.subarray(i, i + 1400)
                     down(piece, () => res.write(piece))
                 }
             })
-            reply.on('end', () => down(Buffer.alloc(0), () => res.end()))
+            body.on('end', () => down(Buffer.alloc(0), () => res.end()))
         })
         upstream.on('error', () => res.destroy())
         setTimeout(() => upstream.end(Buffer.concat(body)), rtt / 2)
@@ -186,6 +195,9 @@ async function measure(path, allowGoogle) {
         const bytes = { html: 0, css: 0, js: 0, google: 0, images: 0, other: 0 }
         const files = { js: 0, images: 0 }
         const requests = new Map()
+        const open = new Set()
+        let lastActivity = performance.now()
+        const touch = (change) => (e) => { open[change](e.requestId); lastActivity = performance.now() }
         const baseHost = new URL(opt.base).hostname
         cdp.on('Network.responseReceived', (e) => requests.set(e.requestId, kindOf(e.response.url, e.type, baseHost)))
         cdp.on('Network.loadingFinished', (e) => {
@@ -194,6 +206,9 @@ async function measure(path, allowGoogle) {
             bytes[kind] += e.encodedDataLength
             if (kind in files) files[kind]++
         })
+        cdp.on('Network.requestWillBeSent', touch('add'))
+        cdp.on('Network.loadingFinished', touch('delete'))
+        cdp.on('Network.loadingFailed', touch('delete'))
         await cdp.send('Network.enable')
         await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(opt.cpu) })
         await page.addInitScript(watchPage)
@@ -204,8 +219,9 @@ async function measure(path, allowGoogle) {
         }
         await page.waitForFunction(() => window.__measure.read && window.__measure.use, null, { timeout: 120_000 })
         await page.waitForLoadState('load', { timeout: 120_000 })
-        // Late scripts and the covers on the first screen.
-        await page.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => {})
+        // Late scripts, the banner and the covers on screen: until nothing has moved for 3 s.
+        const giveUp = performance.now() + 60_000
+        while ((open.size || performance.now() - lastActivity < 3_000) && performance.now() < giveUp) await sleep(250)
         const times = await page.evaluate(() => ({
             ...window.__measure,
             ttfb: performance.getEntriesByType('navigation')[0].responseStart,

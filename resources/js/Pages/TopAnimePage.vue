@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/Layouts/AppLayout.vue'
+import CoverImage from '@/Components/CoverImage.vue'
 import ScoreBadge from '@/Components/ScoreBadge.vue'
 import type { AnimeCard } from '@/types/anime'
 
@@ -80,12 +81,12 @@ function animeUrl(anime: AnimeCard): string {
 
                 <!-- Cover -->
                 <div class="h-16 w-11 shrink-0 overflow-hidden rounded bg-gray-800">
-                    <img
+                    <CoverImage
                         v-if="item.cover_image_medium || item.cover_image_large"
-                        :src="(item.cover_image_medium || item.cover_image_large) ?? undefined"
+                        :src="item.cover_image_medium || item.cover_image_large"
                         :alt="displayTitle(item)"
-                        class="h-full w-full object-cover"
-                        loading="lazy"
+                        :color="item.cover_image_color"
+                        :eager="index < 2"
                     />
                 </div>
 

@@ -30,5 +30,7 @@ createInertiaApp({
         app.component('Head', Head)
 
         app.mount(el)
+        // "The page can be used" for scripts/measure-3g.mjs (card 6402).
+        performance.mark('anitrack:ready')
     },
 })

@@ -31,8 +31,6 @@ export default defineConfig({
         include: [
             'vue',
             '@inertiajs/vue3',
-            'pinia',
-            '@tanstack/vue-query',
             'ziggy-js',
         ],
     },

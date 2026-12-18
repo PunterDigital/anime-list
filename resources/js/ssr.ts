@@ -3,8 +3,6 @@ import { createSSRApp, h, type DefineComponent } from 'vue'
 import { createInertiaApp, Link, Head } from '@inertiajs/vue3'
 import createServer from '@inertiajs/vue3/server'
 import { renderToString } from 'vue/server-renderer'
-import { createPinia } from 'pinia'
-import { VueQueryPlugin } from '@tanstack/vue-query'
 import { ZiggyVue } from 'ziggy-js'
 import { createToast } from '@/composables/useToast'
 
@@ -43,8 +41,6 @@ createServer((page) => {
             // (in the browser, @routes Blade directive sets window.route)
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             ;(globalThis as any).route = app.config.globalProperties.route
-            app.use(createPinia())
-            app.use(VueQueryPlugin)
             app.use(createToast())
 
             // Inertia's own names for these globals.

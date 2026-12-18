@@ -374,3 +374,9 @@ as `php <that dir>/composer/composer.phar`.
   HTML: only the first phone row (two). Size: `cover_image_medium` (100 px, ~19 KB) for thumbnails,
   `cover_image_large` (230 px, ~83 KB) for cards. The anime banner waits for `whenPageSettled()`
   on phones (`<picture>`: 768 px and up get it straight away). E2E: `covers.spec.ts`.
+- Lighter shared JS (card 6404): no Pinia, no TanStack Query. `lib/query.ts` (`useQuery`: a key, a
+  fetcher, staleTime, optional refetch; nothing during SSR) and `lib/mutation.ts` (`useMutation`:
+  `mutate` with onSuccess/onError, `mutateAsync`, `isPending`) cover what the app used.
+  `app.blade.php` passes the current page to `@vite` as well, so its chunk is preloaded with
+  `app.ts` (a missing page file falls back to `app.ts` alone). Ziggy stays: 211 `route()` calls
+  for about 6 KB compressed.

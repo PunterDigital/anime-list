@@ -41,7 +41,10 @@
         @endif
         {{-- Card 5710: no admin.* / horizon.* route names for non-admins. --}}
         @routes(\App\Support\ZiggyGroup::for(request()), nonce: app('csp-nonce'))
-        @vite(['resources/js/app.ts'])
+        {{-- The page's own code too (card 6404): otherwise the browser only finds it once app.ts
+             has arrived and run, a whole round trip later on a slow connection. --}}
+        @php($pageEntry = 'resources/js/Pages/'.($page['component'] ?? '').'.vue')
+        @vite(is_file(base_path($pageEntry)) ? ['resources/js/app.ts', $pageEntry] : ['resources/js/app.ts'])
         {{-- The SSR head carries the page's own title; the fallback is only for pages
              rendered without SSR, so a page never has two titles (card 4242). --}}
         <x-inertia::head>

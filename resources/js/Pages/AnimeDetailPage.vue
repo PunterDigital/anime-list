@@ -6,7 +6,7 @@ import CoverImage from '@/Components/CoverImage.vue'
 import { useFeature } from '@/composables/useFeature'
 import ScoreBadge from '@/Components/ScoreBadge.vue'
 import AddToListButton from '@/Components/AddToListButton.vue'
-import ListEntryModal from '@/Components/ListEntryModal.vue'
+import ListEntryDialog from '@/Components/ListEntryDialog.vue'
 import TrailerFacade from '@/Components/TrailerFacade.vue'
 import { whenPageSettled } from '@/lib/pageSettled'
 import { parseTrailer } from '@/lib/trailer'
@@ -436,7 +436,7 @@ function displayScore(): string {
                 </template>
             </div>
 
-            <ListEntryModal
+            <ListEntryDialog
                 v-if="editModalOpen && list_entry"
                 :anime="anime"
                 :entry="list_entry"

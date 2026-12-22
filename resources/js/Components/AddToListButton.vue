@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { useToast } from '@/composables/useToast'
 import type { AnimeCard, ListEntryResource } from '@/types'
 import { LIST_STATUS_LABELS } from '@/types'
-import ListEntryModal from '@/Components/ListEntryModal.vue'
+import ListEntryDialog from '@/Components/ListEntryDialog.vue'
 import AppButton from '@/Components/ui/AppButton.vue'
 
 const props = defineProps<{
@@ -58,7 +58,7 @@ function onDeleted() {
             </svg>
         </button>
 
-        <ListEntryModal
+        <ListEntryDialog
             v-if="showModal"
             :anime="anime"
             :entry="currentEntry"

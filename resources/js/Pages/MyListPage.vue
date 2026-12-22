@@ -6,7 +6,7 @@ import AppToggleSwitch from '@/Components/ui/AppToggleSwitch.vue'
 import LibraryCardsView from '@/Components/LibraryCardsView.vue'
 import LibraryRowsView from '@/Components/LibraryRowsView.vue'
 import LibraryDataTable from '@/Components/LibraryDataTable.vue'
-import ListEntryModal from '@/Components/ListEntryModal.vue'
+import ListEntryDialog from '@/Components/ListEntryDialog.vue'
 import { useListMutations } from '@/composables/useListMutations'
 import { useRenderLimit } from '@/composables/useRenderLimit'
 import AppButton from '@/Components/ui/AppButton.vue'
@@ -402,7 +402,7 @@ const sortOptions = [
             <AppButton :label="`Show more (${remaining} left)`" severity="secondary" outlined @click="showMore" />
         </div>
 
-        <ListEntryModal
+        <ListEntryDialog
             v-if="showEditModal && editingEntry?.anime"
             :anime="editingEntry.anime"
             :entry="editingEntry"

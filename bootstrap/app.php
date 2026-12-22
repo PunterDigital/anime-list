@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AuthenticateSession;
+use App\Http\Middleware\ClearStoredPages;
 use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\EnsureFeatureActive;
 use App\Http\Middleware\EnsureIsAdmin;
@@ -33,7 +34,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // AuthenticateSession: a password change or reset signs every other
         // browser out, since its session's password hash no longer matches (card 5529).
-        $middleware->web(append: [
+        $middleware->web(prepend: [
+            // Outermost, so Inertia's 409 carries it too (card 6475).
+            ClearStoredPages::class,
+        ], append: [
             AuthenticateSession::class,
             HandleInertiaRequests::class,
             SecurityHeaders::class,

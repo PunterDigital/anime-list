@@ -383,3 +383,6 @@ as `php <that dir>/composer/composer.phar`.
 - My List under SSR (card 6282): the Share link is `route('profile.list', …)`, never `window.location`,
   and the first status tab comes from `page.url`, so the server and the browser draw the same list.
   `ssr.spec.ts` signs in as `shelf-e2e` and checks `/list` and `/list?status=watching`.
+- Stored pages (card 6475): on Dec 22, 2026 a Cloudflare rule made browsers keep every page for a year.
+  `ClearStoredPages` (first in the web group) sends `Clear-Site-Data: "cache"` once per browser, marked by
+  the plain cookie `pages-cleared`. It stops by itself on 2027-12-23; delete the class after that.

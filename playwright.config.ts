@@ -11,7 +11,7 @@ const gtagPort = port + 1;
 const gtagURL = `http://127.0.0.1:${gtagPort}`;
 
 // A third server with Inertia SSR on, talking to the built bootstrap/ssr/ssr.js on
-// its own port, for ssr.spec.ts only. Needs `npm run build` first, like every spec.
+// its own port, for ssr.spec.ts and size-limits.spec.ts. Needs `npm run build` first, like every spec.
 const ssrPort = port + 2;
 const ssrURL = `http://127.0.0.1:${ssrPort}`;
 const ssrNodePort = Number(process.env.E2E_SSR_NODE_PORT ?? 13716);
@@ -81,7 +81,7 @@ export default defineConfig({
         screenshot: 'only-on-failure',
     },
     projects: [
-        { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /(google-tag|ssr)\.spec\.ts/ },
+        { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /(google-tag|ssr|size-limits)\.spec\.ts/ },
         {
             name: 'google-tag',
             use: { ...devices['Desktop Chrome'], baseURL: gtagURL },
@@ -90,7 +90,7 @@ export default defineConfig({
         {
             name: 'ssr',
             use: { ...devices['Desktop Chrome'], baseURL: ssrURL },
-            testMatch: /ssr\.spec\.ts/,
+            testMatch: /(ssr|size-limits)\.spec\.ts/,
         },
     ],
     webServer: [

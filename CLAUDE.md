@@ -92,8 +92,8 @@ as `php <that dir>/composer/composer.phar`.
   resolve (DNS blocks it; seen Nov 17, card 4533), so this spec fails locally with no
   `/g/collect` hits: rely on CI for it.
 - A third server on `127.0.0.1:8767` (own SQLite file) has SSR on and talks to
-  `node bootstrap/ssr/ssr.js` on port 13716 (`INERTIA_SSR_PORT`), for `ssr.spec.ts` only
-  (Playwright project `ssr`). It checks the raw HTML inside `#app` before any JS runs, then
+  `node bootstrap/ssr/ssr.js` on port 13716 (`INERTIA_SSR_PORT`), for `ssr.spec.ts` and
+  `size-limits.spec.ts` (Playwright project `ssr`). The first checks the raw HTML inside `#app` before any JS runs, then
   that the page hydrates without console errors.
 - Seed data lives in `database/seeders/E2ESeeder.php` (three anime + `e2e@example.com`).
 - Specs fail on any browser console error. The production CSP is active in E2E (`APP_ENV=e2e`),
@@ -387,6 +387,13 @@ as `php <that dir>/composer/composer.phar`.
   as it is: SortBar needs the same select, so it saved 0 KB, and all of /anime's start-up code runs in
   about 8 ms on a 4x slower CPU. Don't use Vue's `defineAsyncComponent` in the browser for small parts:
   it adds 640 bytes to the code of every page. E2E: `lazy-dialog.spec.ts`.
+- Size limits (card 6408): `tests/e2e/size-limits.json` holds each public entry page's limits: compressed HTML, CSS
+  and JS bytes, and the number of JS files. `size-limits.spec.ts` runs in the required E2E job (project `ssr`, phone
+  screen), so a page over a limit can't merge; the message names the page, the limit, the size and the files that
+  grew. First try to make the page lighter: `useLazyPart` for hidden parts, fewer props, a smaller package. If the
+  extra weight is worth it, run `npm run build && UPDATE_SIZE_LIMITS=1 npx playwright test --project=ssr size-limits`
+  and commit the JSON, so the raise shows in the PR (say why there). JS sizes match the live site within 2%; the HTML
+  is smaller than live, because the E2E data has few titles. Google's script waiting for the page is `google-tag.spec.ts`.
 - Smaller HTML (card 6406): the route list is printed once, by `@routes`. `ziggy.skip-route-function` keeps Ziggy's
   19 KB `route()` out of it (`app.ts` puts the bundled one on `window`), `ssr.ts` takes the `ziggy` prop out before
   the page data is written, and `app.blade.php` does the same when SSR doesn't answer. A route name our JS uses but

@@ -380,6 +380,13 @@ as `php <that dir>/composer/composer.phar`.
   `app.blade.php` passes the current page to `@vite` as well, so its chunk is preloaded with
   `app.ts` (a missing page file falls back to `app.ts` alone). Ziggy stays: 211 `route()` calls
   for about 6 KB compressed.
+- Parts that load when opened (card 6405): use `Components/ListEntryDialog.vue`, never
+  `ListEntryModal.vue` directly: a static import puts 8 KB (dialog, select, slider) back on the anime page.
+  `lib/lazyPart.ts` (`useLazyPart(() => import(...))`) gives loading, failed and ready; the second failed
+  try reloads the page, because a deploy removes the old files. The /anime filter sidebar was tried and left
+  as it is: SortBar needs the same select, so it saved 0 KB, and all of /anime's start-up code runs in
+  about 8 ms on a 4x slower CPU. Don't use Vue's `defineAsyncComponent` in the browser for small parts:
+  it adds 640 bytes to the code of every page. E2E: `lazy-dialog.spec.ts`.
 - My List under SSR (card 6282): the Share link is `route('profile.list', …)`, never `window.location`,
   and the first status tab comes from `page.url`, so the server and the browser draw the same list.
   `ssr.spec.ts` signs in as `shelf-e2e` and checks `/list` and `/list?status=watching`.

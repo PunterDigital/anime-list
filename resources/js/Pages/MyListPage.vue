@@ -23,15 +23,16 @@ const props = defineProps<{
 
 const VALID_STATUSES = ['all', 'watching', 'completed', 'plan_to_watch', 'on_hold', 'dropped'] as const
 
-function readStatusFromUrl(): ListStatus | 'all' {
-    if (typeof window === 'undefined') return 'all'
-    const param = new URLSearchParams(window.location.search).get('status')
+function statusFromQuery(query: string): ListStatus | 'all' {
+    const param = new URLSearchParams(query).get('status')
     return (VALID_STATUSES as readonly string[]).includes(param ?? '')
         ? (param as ListStatus | 'all')
         : 'all'
 }
 
-const activeStatus = ref<ListStatus | 'all'>(readStatusFromUrl())
+const page = usePage<{ auth: { user: import('@/types').User } }>()
+
+const activeStatus = ref<ListStatus | 'all'>(statusFromQuery(page.url.split('?')[1] ?? ''))
 const viewMode = ref<ListViewMode>('card')
 const sortField = ref<string>('-updated_at')
 const filterText = ref('')
@@ -49,7 +50,8 @@ function changeStatus(status: ListStatus | 'all') {
 }
 
 onMounted(() => {
-    activeStatus.value = readStatusFromUrl()
+    // The address bar can be ahead of page.url: changeStatus() rewrites it.
+    activeStatus.value = statusFromQuery(window.location.search)
     const saved = localStorage.getItem('list_view') as ListViewMode | null
     if (saved && ['table', 'card', 'compact'].includes(saved)) {
         viewMode.value = saved
@@ -157,13 +159,12 @@ function toggleGenre(g: string) {
         : [...selectedGenres.value, g]
 }
 
-const page = usePage<{ auth: { user: import('@/types').User } }>()
 const user = computed(() => page.props.auth.user)
 const username = computed(() => user.value?.username ?? 'you')
 
 const publicUrl = computed(() => {
     if (!user.value?.list_is_public || !user.value?.username) return null
-    return `${window.location.origin}/user/${user.value.username}/list`
+    return route('profile.list', { user: user.value.username })
 })
 
 const listIsPublic = ref(user.value?.list_is_public ?? false)

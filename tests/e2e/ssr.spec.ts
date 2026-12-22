@@ -181,3 +181,36 @@ test('an anime page with a trailer arrives with the play button, not the player'
     await expect(page.getByRole('button', { name: 'Play the Trailer E2E Show trailer' })).toBeVisible();
     expect(errors.filter((e) => !e.includes('404'))).toEqual([]);
 });
+
+// Card 6282: a public list's Share link used window on the server, so /list lost
+// its server HTML for exactly the users who had one. The status tab comes from the
+// query string on both sides, so ?status= hydrates cleanly too.
+test('your own public list arrives rendered and hydrates without errors', async ({ page, context, baseURL }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/login');
+    await page.locator('#email').fill('shelf-e2e@example.com');
+    await page.locator('#password').fill('password');
+    await page.getByRole('button', { name: 'Login', exact: true }).click();
+    await expect(page).not.toHaveURL(/\/login/);
+
+    const errors = collectErrors(page);
+    for (const { path, shown, hidden } of [
+        { path: '/list', shown: 'Shelf E2E 125', hidden: 'Shelf E2E 001' },
+        { path: '/list?status=watching', shown: 'Shelf E2E 001', hidden: 'Shelf E2E 125' },
+    ]) {
+        const html = appHtml(await (await page.request.get(path)).text());
+        expect(html).toContain('Your collection');
+        expect(html).toMatch(/<\/svg>\s*Share\s*<\/button>/);
+        expect(html).toContain(shown);
+        expect(html).not.toContain(hidden);
+
+        await page.goto(path);
+        await expect(page.getByRole('link', { name: shown }).first()).toBeVisible();
+        await expect(page.getByRole('link', { name: hidden })).toHaveCount(0);
+    }
+
+    await page.getByRole('button', { name: 'Share' }).click();
+    await expect(page.getByRole('button', { name: 'Copied!' })).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${baseURL}/user/shelf-e2e/list`);
+    expect(errors).toEqual([]);
+});

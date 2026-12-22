@@ -91,7 +91,7 @@ function studioUrl(studio: StudioCard): string {
         <div class="mb-6">
             <h1 class="text-2xl font-bold text-gray-100 md:text-3xl">{{ labels.heading }}</h1>
             <p class="mt-1 text-sm text-gray-400">
-                Browse {{ studios.meta.total.toLocaleString() }} {{ labels.countSuffix }}.
+                Browse {{ studios.meta.total.toLocaleString('en-US') }} {{ labels.countSuffix }}.
             </p>
         </div>
 

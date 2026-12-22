@@ -21,6 +21,7 @@ const memberSince = computed(() => {
         year: 'numeric',
         month: 'long',
         day: 'numeric',
+        timeZone: 'UTC',
     })
 })
 
@@ -91,7 +92,7 @@ const totalEntries = computed(() => {
                     <div class="text-xs text-gray-400 mt-1">Total Entries</div>
                 </div>
                 <div class="bg-gray-800 rounded-lg p-4 text-center">
-                    <div class="text-2xl font-bold text-gray-200">{{ episodes_watched.toLocaleString() }}</div>
+                    <div class="text-2xl font-bold text-gray-200">{{ episodes_watched.toLocaleString('en-US') }}</div>
                     <div class="text-xs text-gray-400 mt-1">Episodes Watched</div>
                 </div>
                 <div class="bg-gray-800 rounded-lg p-4 text-center">

@@ -224,7 +224,7 @@ const sortOptions = [
                 Your collection
             </h1>
             <p class="mt-2 max-w-2xl text-sm text-gray-400">
-                {{ totalCount }} titles · {{ stats.totalEp.toLocaleString() }} episodes watched · {{ stats.days }} days of your life.
+                {{ totalCount }} titles · {{ stats.totalEp.toLocaleString('en-US') }} episodes watched · {{ stats.days }} days of your life.
             </p>
         </div>
 

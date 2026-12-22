@@ -221,18 +221,33 @@ test('your own public list arrives rendered and hydrates without errors', async 
 test.describe('for a visitor far from the server', () => {
     test.use({ locale: 'de-DE', timezoneId: 'Pacific/Honolulu' });
 
-    for (const path of ['/', '/anime', '/anime/airing-e2e-show', '/seasonal', '/top', '/top/popular', '/schedule', '/schedule?week=1']) {
+    for (const path of [
+        '/', '/anime', '/anime/airing-e2e-show', '/seasonal', '/top', '/top/popular', '/schedule', '/schedule?week=1',
+        '/people', '/people/voice-e2e', '/studios', '/studios/kumo-studio', '/user/far-e2e', '/user/far-e2e/list',
+    ]) {
         test(`${path} hydrates without a mismatch`, async ({ page }) => {
             const errors = collectErrors(page);
             await page.addInitScript(() => {
                 const real = Date.now.bind(Date);
                 Date.now = () => real() - 47 * 60_000;
             });
-            await page.goto(path);
+            expect((await page.goto(path))!.status()).toBe(200);
             await page.waitForFunction(() => performance.getEntriesByName('anitrack:ready').length > 0);
             expect(errors).toEqual([]);
         });
     }
+});
+
+test('numbers and dates read the same for a visitor in another country', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, locale: 'de-DE', timezoneId: 'Pacific/Honolulu' });
+    const page = await context.newPage();
+    await page.goto('/user/far-e2e');
+    await page.waitForFunction(() => performance.getEntriesByName('anitrack:ready').length > 0);
+    await expect(page.getByText('1,234', { exact: true })).toBeVisible();
+    await expect(page.getByText('January 2, 2026')).toBeVisible();
+    await page.goto('/people/voice-e2e');
+    await expect(page.getByText('May 1, 1990', { exact: true })).toBeVisible();
+    await context.close();
 });
 
 test('the server HTML has the right countdowns, and the route list once', async ({ page, request }) => {

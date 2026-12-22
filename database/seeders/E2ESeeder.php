@@ -5,7 +5,10 @@ namespace Database\Seeders;
 use App\Models\AiringSchedule;
 use App\Models\Anime;
 use App\Models\BlogPost;
+use App\Models\Character;
+use App\Models\CharacterVoiceActor;
 use App\Models\Genre;
+use App\Models\Person;
 use App\Models\Recommendation;
 use App\Models\Studio;
 use App\Models\User;
@@ -265,6 +268,37 @@ class E2ESeeder extends Seeder
                 'airs_at' => $airsAt,
             ]);
         }
+
+        // Card 6505: a voice actor, the studio pages and a profile, whose numbers and dates
+        // a browser in another country would write differently (ssr.spec.ts).
+        app(FeatureFlagService::class)->setGlobalStatus('voice-actor-pages', 'everyone');
+        app(FeatureFlagService::class)->setGlobalStatus('studio-pages', 'everyone');
+        $voice = Person::factory()->create([
+            'name_full' => 'Voice E2E',
+            'image_large' => null,
+            'image_medium' => null,
+            'birthdate' => '1990-05-01',
+        ]);
+        $voice->forceFill(['role_count' => 1])->save();
+        CharacterVoiceActor::create([
+            'anime_id' => $kumo->id,
+            'character_id' => Character::factory()->create(['image_large' => null, 'image_medium' => null])->id,
+            'person_id' => $voice->id,
+            'language' => 'Japanese',
+        ]);
+        $far = User::factory()->create([
+            'name' => 'Far E2E',
+            'username' => 'far-e2e',
+            'email' => 'far-e2e@example.com',
+            'list_is_public' => true,
+            'created_at' => '2026-01-02 03:00:00',
+        ]);
+        UserAnimeList::factory()->create([
+            'user_id' => $far->id,
+            'anime_id' => $kumo->id,
+            'status' => UserAnimeList::STATUS_WATCHING,
+            'progress' => 1234,
+        ]);
     }
 
     private function ratingTitle(string $title, string $slug): Anime

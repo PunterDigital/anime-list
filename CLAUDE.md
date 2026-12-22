@@ -405,7 +405,7 @@ as `php <that dir>/composer/composer.phar`.
 - Server HTML and the first browser render must agree: use `useCountdown()` (its `now`, `formatLocalDate`,
   `formatLocalTime`) for anything relative to now or in local time, never `Date.now()` in a template. It starts from
   the shared `server_now` prop and UTC, and switches to the visitor's clock and zone after mount. Numbers need
-  `toLocaleString('en-US')`, date-only values `timeZone: 'UTC'`. `ssr.spec.ts` loads the public pages as a German
+  `toLocaleString('en-US')`, date-only values `timeZone: 'UTC'` (ESLint refuses a bare `toLocaleString()` in templates, admin pages excepted). `ssr.spec.ts` loads the public pages as a German
   visitor in Honolulu with a wrong clock and fails on "Hydration completed but contains mismatches".
 - My List under SSR (card 6282): the Share link is `route('profile.list', …)`, never `window.location`,
   and the first status tab comes from `page.url`, so the server and the browser draw the same list.

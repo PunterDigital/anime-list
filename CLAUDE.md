@@ -380,3 +380,6 @@ as `php <that dir>/composer/composer.phar`.
   `app.blade.php` passes the current page to `@vite` as well, so its chunk is preloaded with
   `app.ts` (a missing page file falls back to `app.ts` alone). Ziggy stays: 211 `route()` calls
   for about 6 KB compressed.
+- My List under SSR (card 6282): the Share link is `route('profile.list', …)`, never `window.location`,
+  and the first status tab comes from `page.url`, so the server and the browser draw the same list.
+  `ssr.spec.ts` signs in as `shelf-e2e` and checks `/list` and `/list?status=watching`.

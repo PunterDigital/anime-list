@@ -6,7 +6,12 @@ import { renderToString } from 'vue/server-renderer'
 import { ZiggyVue } from 'ziggy-js'
 import { createToast } from '@/composables/useToast'
 
-createServer((page) => {
+createServer(({ props: { ziggy: routes, ...pageProps }, ...rest }) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const ziggy = routes as any
+    // The route list is for this server only: the browser has it from @routes. Taken out here,
+    // it doesn't go into the page data a second time (card 6406).
+    const page = { ...rest, props: pageProps } as typeof rest & { props: typeof pageProps }
     // Inertia 3 awaits renderToString and builds the #app markup as a string, so the
     // Inertia 2 workaround for "[object Promise]" (#3408, vuejs/core#15769) is gone.
     return createInertiaApp({
@@ -23,9 +28,6 @@ createServer((page) => {
             const app = createSSRApp({ render: () => h(App, props) })
 
             app.use(plugin)
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const ziggy = (props.initialPage.props as any).ziggy
-
             // Make Ziggy config available globally for SSR so route() works
             // (in the browser, @routes Blade directive sets window.Ziggy)
             // eslint-disable-next-line @typescript-eslint/no-explicit-any

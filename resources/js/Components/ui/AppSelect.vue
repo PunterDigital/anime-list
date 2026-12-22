@@ -21,8 +21,11 @@ const props = withDefaults(defineProps<{
     filter?: boolean
     invalid?: boolean
     disabled?: boolean
+    /** Shown in the open list when there are no options (yet). */
+    emptyText?: string
 }>(), {
     placeholder: undefined,
+    emptyText: 'No available options',
     showClear: false,
     filter: false,
     invalid: false,
@@ -32,6 +35,7 @@ const props = withDefaults(defineProps<{
 // PrimeVue typed the value as any; the pages pass typed handlers.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const model = defineModel<any>()
+const emit = defineEmits<{ open: [] }>()
 const { rootClass, rootStyle, controlAttrs } = useSplitAttrs()
 
 const id = useId()
@@ -77,6 +81,7 @@ async function show() {
     const index = visibleOptions.value.findIndex((option) => valueOf(option) === model.value)
     focusedIndex.value = index
     open.value = true
+    emit('open')
     place()
     await nextTick()
     place()
@@ -307,7 +312,7 @@ onBeforeUnmount(() => hide(false))
                             {{ labelOf(option) }}
                         </li>
                         <li v-if="visibleOptions.length === 0" role="option" aria-disabled="true" class="px-3 py-2 text-white">
-                            {{ options.length === 0 ? 'No available options' : 'No results found' }}
+                            {{ options.length === 0 ? emptyText : 'No results found' }}
                         </li>
                     </ul>
                 </div>

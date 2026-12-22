@@ -6,8 +6,8 @@ use App\Http\Resources\AnimeCardResource;
 use App\Models\Anime;
 use App\Models\Genre;
 use App\Models\Studio;
+use App\Support\CardFields;
 use Illuminate\Support\Facades\Cache;
-use Inertia\Inertia;
 use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\AllowedSort;
 use Spatie\QueryBuilder\QueryBuilder;
@@ -59,12 +59,15 @@ class AnimeQueryService
             ->withQueryString();
 
         return [
-            'anime' => AnimeCardResource::collection($paginator),
-            // Card 5710: the filter options are the same on every page and
-            // filter click, so the client keeps them after the first visit
-            // (Inertia 3 once props; ~37 KB of studios per click before).
-            'genres' => Inertia::once(fn () => $this->cachedGenres()),
-            'studios' => Inertia::once(fn () => $this->cachedStudios()),
+            // The filter options come from FilterOptionsController (card 6406).
+            'anime' => [
+                'data' => CardFields::only(AnimeCardResource::collection($paginator->getCollection())->resolve(), CardFields::BROWSE),
+                'meta' => [
+                    'current_page' => $paginator->currentPage(),
+                    'last_page' => $paginator->lastPage(),
+                    'total' => $paginator->total(),
+                ],
+            ],
         ];
     }
 

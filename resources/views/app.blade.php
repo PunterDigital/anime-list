@@ -52,6 +52,12 @@
         </x-inertia::head>
     </head>
     <body class="antialiased bg-gray-950 text-gray-100">
-        @inertia
+        {{-- Without the server renderer the page data is printed here, minus the route list that
+             @@routes already printed (ssr.ts does the same with it) (card 6406). --}}
+        @if (app(\Inertia\Ssr\SsrState::class)->response)
+            @inertia
+        @else
+            <script data-page="app" type="application/json">{!! json_encode(['props' => \Illuminate\Support\Arr::except($page['props'], 'ziggy')] + $page, JSON_HEX_TAG) !!}</script><div id="app"></div>
+        @endif
     </body>
 </html>

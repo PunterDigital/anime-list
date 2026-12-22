@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { AnimeCard } from '@/types/anime'
+import type { GridCard } from '@/types/anime'
 import CoverImage from './CoverImage.vue'
 import ScoreBadge from './ScoreBadge.vue'
 import GenreBadge from './GenreBadge.vue'
 
 const props = defineProps<{
-    anime: AnimeCard
+    anime: GridCard
     viewMode?: 'grid' | 'list'
     /** In the first row of the page: see CoverImage. */
     eager?: boolean
@@ -19,16 +19,16 @@ function formatLabel(format: string | null): string {
     return format.replace(/_/g, ' ')
 }
 
-function episodeText(anime: AnimeCard): string {
+function episodeText(anime: GridCard): string {
     if (!anime.episodes) return ''
     return `${anime.episodes} ep`
 }
 
-function displayTitle(anime: AnimeCard): string {
+function displayTitle(anime: GridCard): string {
     return anime.title_english || anime.title_romaji
 }
 
-function animeUrl(anime: AnimeCard): string {
+function animeUrl(anime: GridCard): string {
     if (anime.slug) {
         return route('anime.show', { anime: anime.slug })
     }
@@ -101,7 +101,7 @@ function animeUrl(anime: AnimeCard): string {
                     <ScoreBadge :score="anime.average_score" size="sm" />
                 </div>
                 <div class="flex flex-wrap gap-1">
-                    <GenreBadge v-for="genre in anime.genres.slice(0, 3)" :key="genre.id" :name="genre.name" />
+                    <GenreBadge v-for="genre in anime.genres?.slice(0, 3)" :key="genre.id" :name="genre.name" />
                 </div>
             </div>
         </template>

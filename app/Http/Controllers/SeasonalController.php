@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Resources\AnimeCardResource;
 use App\Models\Anime;
 use App\Services\SeasonService;
+use App\Support\CardFields;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
@@ -59,7 +60,10 @@ class SeasonalController extends Controller
         });
 
         return Inertia::render('SeasonalPage', [
-            'groups' => $groups,
+            'groups' => array_map(
+                fn (array $group) => ['format' => $group['format'], 'anime' => CardFields::only($group['anime'], CardFields::GRID)],
+                $groups,
+            ),
             'year' => $year,
             'season' => $season,
             'adjacentSeasons' => $seasonService->adjacentSeasons($year, $season),

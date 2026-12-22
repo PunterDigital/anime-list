@@ -19,24 +19,30 @@ export interface AnimeCard {
     next_airing_episode: AiringScheduleEntry | null
 }
 
-export interface AnimeDetail extends AnimeCard {
-    anilist_id: number
-    mal_id: number | null
+type Shown<Field extends keyof AnimeCard> = Pick<AnimeCard, 'id' | 'slug' | 'title_romaji' | 'title_english' | 'format' | Field>
+    // Only sent when the page needs them: the AniList link without a slug, the other cover size.
+    & Partial<Pick<AnimeCard, 'anilist_id' | 'cover_image_large' | 'cover_image_medium'>>
+
+// The parts of a card each page gets (card 6406), so that reading a field the server leaves
+// out doesn't compile. Same lists as App\Support\CardFields.
+export type RowCard = Shown<'cover_image_color' | 'average_score'>
+export type GridCard = Shown<'cover_image_color' | 'average_score' | 'episodes'>
+    & Partial<Pick<AnimeCard, 'genres'>>
+    & { next_airing_episode: Pick<AiringScheduleEntry, 'episode'> | null }
+export type BrowseCard = GridCard & Pick<AnimeCard, 'genres'>
+export type RankedCard = Shown<'cover_image_color' | 'average_score' | 'episodes' | 'status' | 'bayesian_score' | 'popularity'>
+
+// Same fields as App\Support\AnimePageFields.
+export interface AnimeDetail extends Omit<AnimeCard, 'anilist_id' | 'bayesian_score' | 'next_airing_episode'> {
     title_native: string | null
-    title_synonyms: string[] | null
     source: string | null
     duration: number | null
-    episode_count_unknown: boolean
     aired_from: string | null
     aired_to: string | null
     synopsis: string | null
     cover_image_large: string | null
     banner_image: string | null
     trailer_url: string | null
-    mean_score: number | null
-    trending: number | null
-    favourites: number | null
-    is_adult: boolean
     studios: StudioEntry[]
     characters?: AnimeCharacterEntry[]
     external_ids: ExternalId[]
@@ -46,26 +52,18 @@ export interface AnimeDetail extends AnimeCard {
 }
 
 export interface EpisodeEntry {
-    id: number
     number: number
     title: string | null
-    thumbnail_url: string | null
     air_date: string | null
     runtime_minutes: number | null
     score: number | null
-    site_url: string | null
-    source_site: string | null
     status: 'aired' | 'upcoming' | 'unknown'
 }
 
 export interface AnimeCharacterEntry {
     id: number
     name_full: string
-    name_native: string | null
-    image_large: string | null
     image_medium: string | null
-    gender: string | null
-    site_url: string | null
     role: 'MAIN' | 'SUPPORTING' | 'BACKGROUND' | null
     voice_actors: VoiceActorEntry[]
 }
@@ -74,7 +72,6 @@ export interface VoiceActorEntry {
     id: number
     slug: string | null
     name_full: string
-    name_native: string | null
     image_medium: string | null
     language: string
 }
@@ -184,16 +181,10 @@ export interface AnimeRelationEntry {
 }
 
 export interface RelatedAnimeCard {
-    id: number
     slug: string | null
     title_romaji: string
     title_english: string | null
-    format: AnimeFormat | null
-    status: AnimeStatus | null
     cover_image_medium: string | null
-    cover_image_color: string | null
-    average_score: number | null
-    genres: Genre[]
 }
 
 export interface SeasonEntry {
@@ -201,11 +192,9 @@ export interface SeasonEntry {
     slug: string | null
     title_romaji: string
     title_english: string | null
-    cover_image_large: string | null
     cover_image_medium: string | null
     episodes: number | null
     format: AnimeFormat | null
-    status: AnimeStatus | null
     average_score: number | null
     is_current: boolean
 }
@@ -221,13 +210,12 @@ export interface AnimeRelation {
 export interface ExternalId {
     id: number
     platform: string
-    external_id: string | null
     url: string | null
 }
 
 export interface SeasonalGroup {
     format: string
-    anime: AnimeCard[]
+    anime: GridCard[]
 }
 
 export interface AdjacentSeasons {

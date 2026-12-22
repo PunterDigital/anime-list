@@ -1,9 +1,12 @@
 import { createSSRApp, h, type DefineComponent } from 'vue'
 import { createInertiaApp, Link, Head } from '@inertiajs/vue3'
-import { ZiggyVue } from 'ziggy-js'
+import { route, ZiggyVue } from 'ziggy-js'
 import { createToast } from '@/composables/useToast'
 import { loadGoogleTag } from '@/lib/googleTag'
 import '../css/app.css'
+
+// For <script setup> blocks. @routes prints the route list only (config/ziggy.php).
+window.route = route
 
 createInertiaApp({
     title: (title) => title ? `${title} — AniTrack` : 'AniTrack',

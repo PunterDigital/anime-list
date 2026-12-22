@@ -6,15 +6,13 @@ import FilterSidebar from '@/Components/FilterSidebar.vue'
 import SortBar from '@/Components/SortBar.vue'
 import PaginationBar from '@/Components/PaginationBar.vue'
 import { useBrowseFilters } from '@/composables/useBrowseFilters'
-import type { AnimeCard as AnimeCardType, FilterOption } from '@/types/anime'
+import type { BrowseCard } from '@/types/anime'
 import type { PaginatedResponse } from '@/types/api'
 
 defineOptions({ layout: AppLayout })
 
 defineProps<{
-    anime: PaginatedResponse<AnimeCardType>
-    genres: FilterOption[]
-    studios: FilterOption[]
+    anime: Pick<PaginatedResponse<BrowseCard>, 'data' | 'meta'>
 }>()
 
 const { filters, applyFilters, clearFilters } = useBrowseFilters()
@@ -87,8 +85,6 @@ const showMobileFilters = ref(false)
                 <h2 class="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-400">Filters</h2>
                 <FilterSidebar
                     :filters="filters"
-                    :genres="genres"
-                    :studios="studios"
                     @update:filters="updateFilters"
                     @apply="applyFilters"
                     @clear="clearFilters"
@@ -110,8 +106,6 @@ const showMobileFilters = ref(false)
             <div v-if="showMobileFilters" class="mb-4 rounded-lg border border-gray-800 p-4 lg:hidden">
                 <FilterSidebar
                     :filters="filters"
-                    :genres="genres"
-                    :studios="studios"
                     @update:filters="updateFilters"
                     @apply="applyFilters"
                     @clear="clearFilters"

@@ -6,7 +6,9 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Anime;
 use App\Models\Studio;
 use App\Models\User;
+use Symfony\Component\Finder\Finder;
 use Tests\TestCase;
+use Tighten\Ziggy\Ziggy;
 
 /**
  * Card 5710: Inertia visits leave out the Ziggy route list and the browse
@@ -35,41 +37,48 @@ class LighterPagesTest extends TestCase
         }
     }
 
-    public function test_a_first_load_has_the_route_list_and_the_filter_options(): void
+    public function test_a_first_load_prints_the_route_list_once_and_no_filter_options(): void
     {
         $this->seedBrowse();
 
-        $page = $this->get('/anime')->assertOk()->viewData('page');
+        $response = $this->get('/anime')->assertOk();
 
-        $this->assertArrayHasKey('ziggy', $page['props']);
-        $this->assertArrayHasKey('studios', $page['props']);
-        $this->assertSame('Sunrise', $page['props']['studios'][0]['name']);
-        $this->assertContains('studios', array_keys($page['onceProps'] ?? []));
+        // The server renderer gets it in the page data; the browser only from @routes, without
+        // a copy of the route() function that is in our own bundle (card 6406).
+        $this->assertArrayHasKey('ziggy', $response->viewData('page')['props']);
+        $this->assertSame(1, substr_count($response->getContent(), '"anime.show"'));
+        $this->assertStringNotContainsString('missing route model binding', $response->getContent());
+        $this->assertStringNotContainsString('Sunrise', $response->getContent());
     }
 
-    public function test_a_second_inertia_visit_sends_neither_the_route_list_nor_the_filter_options(): void
-    {
-        $this->seedBrowse();
-
-        $json = $this->get('/anime?page=2', $this->inertiaHeaders([
-            'X-Inertia-Except-Once-Props' => 'genres,studios',
-        ]))->assertOk()->json();
-
-        $this->assertSame('AnimeIndexPage', $json['component']);
-        $this->assertArrayNotHasKey('ziggy', $json['props']);
-        $this->assertArrayNotHasKey('studios', $json['props']);
-        $this->assertArrayNotHasKey('genres', $json['props']);
-        $this->assertNotEmpty($json['props']['anime']['data']);
-    }
-
-    public function test_an_inertia_visit_without_the_once_props_still_gets_them(): void
+    public function test_an_inertia_visit_leaves_the_route_list_out(): void
     {
         $this->seedBrowse();
 
         $json = $this->get('/anime?page=2', $this->inertiaHeaders())->assertOk()->json();
 
+        $this->assertSame('AnimeIndexPage', $json['component']);
         $this->assertArrayNotHasKey('ziggy', $json['props']);
-        $this->assertSame('Sunrise', $json['props']['studios'][0]['name']);
+        $this->assertNotEmpty($json['props']['anime']['data']);
+        $this->assertSame(2, $json['props']['anime']['meta']['current_page']);
+    }
+
+    public function test_every_route_name_our_pages_use_is_in_the_public_list(): void
+    {
+        $public = array_keys((new Ziggy('public'))->toArray()['routes']);
+        $used = [];
+        foreach (Finder::create()->files()->in(resource_path('js'))->name(['*.vue', '*.ts'])->exclude('Pages/Admin') as $file) {
+            preg_match_all('/\broute\(\s*\'([a-z0-9._-]+)\'/i', $file->getContents(), $direct);
+            // StudioIndexPage and StudioDetailPage pick theirs from a list of labels.
+            preg_match_all('/Route: \'([a-z0-9._-]+)\'/i', $file->getContents(), $labels);
+            $used = [...$used, ...$direct[1], ...$labels[1]];
+        }
+        $used = array_filter(array_unique($used), fn (string $name) => ! str_starts_with($name, 'admin.'));
+
+        $this->assertGreaterThan(30, count($used));
+        $this->assertContains('studios.index', $used);
+        $this->assertSame([], array_values(array_diff($used, $public)));
+        $this->assertNotContains('api.v1.list.index', $public);
     }
 
     public function test_guests_and_members_get_no_admin_or_horizon_route_names(): void

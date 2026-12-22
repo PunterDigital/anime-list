@@ -2,16 +2,16 @@
 import AppLayout from '@/Layouts/AppLayout.vue'
 import CoverImage from '@/Components/CoverImage.vue'
 import ScoreBadge from '@/Components/ScoreBadge.vue'
-import type { AnimeCard } from '@/types/anime'
+import type { RankedCard } from '@/types/anime'
 
 defineOptions({ layout: AppLayout })
 
 defineProps<{
-    anime: AnimeCard[]
+    anime: RankedCard[]
     metric: 'rated' | 'popular'
 }>()
 
-function displayTitle(anime: AnimeCard): string {
+function displayTitle(anime: RankedCard): string {
     return anime.title_english || anime.title_romaji
 }
 
@@ -20,7 +20,7 @@ function formatLabel(format: string | null): string {
     return format.replace(/_/g, ' ')
 }
 
-function animeUrl(anime: AnimeCard): string {
+function animeUrl(anime: RankedCard): string {
     if (anime.slug) {
         return route('anime.show', { anime: anime.slug })
     }
@@ -106,13 +106,13 @@ function animeUrl(anime: AnimeCard): string {
                         <ScoreBadge :score="item.bayesian_score ?? item.average_score" size="md" />
                     </div>
                     <div v-if="metric === 'popular'" class="text-right">
-                        <span class="text-sm font-semibold text-gray-300">{{ item.popularity?.toLocaleString() }}</span>
+                        <span class="text-sm font-semibold text-gray-300">{{ item.popularity?.toLocaleString('en-US') }}</span>
                         <div class="text-[10px] text-gray-500">popularity</div>
                     </div>
                     <!-- Secondary metric -->
                     <div class="hidden text-right sm:block">
                         <template v-if="metric === 'rated'">
-                            <span class="text-xs text-gray-500">{{ item.popularity?.toLocaleString() }} pop</span>
+                            <span class="text-xs text-gray-500">{{ item.popularity?.toLocaleString('en-US') }} pop</span>
                         </template>
                         <template v-else>
                             <ScoreBadge :score="item.bayesian_score ?? item.average_score" size="sm" />

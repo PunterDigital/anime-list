@@ -32,11 +32,7 @@ class ScheduleDayResource extends JsonResource
                 'title_romaji' => $this->anime->title_romaji,
                 'title_english' => $this->anime->title_english,
                 'cover_image_medium' => $this->anime->cover_image_medium,
-                'cover_image_color' => $this->anime->cover_image_color,
                 'average_score' => Anime::normalizeScore($this->anime->average_score),
-                'format' => $this->anime->format,
-                'episodes' => $this->anime->episodes,
-                'genres' => GenreResource::collection($this->anime->genres),
             ],
         ];
     }

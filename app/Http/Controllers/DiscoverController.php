@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\DiscoverService;
 use App\Services\FeatureFlagService;
+use App\Support\CardFields;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -20,22 +21,30 @@ class DiscoverController extends Controller
     public function index(): Response
     {
         $user = Auth::user();
+        $moreLikeIt = $user ? $this->service->moreLikeIt($user) : null;
+        $picked = $user && $this->featureFlags->active('picked-for-you', $user)
+            ? $this->service->pickedForYou($user)
+            : null;
 
         $props = [
             'moods' => $this->service->moods(),
-            'trending' => $this->service->trendingTop10(),
-            'recentlyUpdated' => $this->service->recentlyUpdated(),
-            'hiddenGems' => $this->service->hiddenGems(),
+            'trending' => CardFields::only($this->service->trendingTop10(), CardFields::ROW),
+            'recentlyUpdated' => array_map(
+                fn (array $item) => ['anime' => CardFields::card($item['anime'], CardFields::ROW)] + $item,
+                $this->service->recentlyUpdated(),
+            ),
+            'hiddenGems' => CardFields::only($this->service->hiddenGems(), CardFields::GRID),
             'lengths' => [
                 ['value' => DiscoverService::LENGTH_SHORT, 'label' => 'Short (1–12 eps)'],
                 ['value' => DiscoverService::LENGTH_STANDARD, 'label' => 'Standard (13–26 eps)'],
                 ['value' => DiscoverService::LENGTH_LONG, 'label' => 'Long (27+ eps)'],
                 ['value' => DiscoverService::LENGTH_MOVIE, 'label' => 'Movies'],
             ],
-            'moreLikeIt' => $user ? $this->service->moreLikeIt($user) : null,
-            'pickedForYou' => $user && $this->featureFlags->active('picked-for-you', $user)
-                ? $this->service->pickedForYou($user)
-                : null,
+            'moreLikeIt' => $moreLikeIt ? [
+                'anchor' => CardFields::card($moreLikeIt['anchor'], CardFields::ROW),
+                'similar' => CardFields::only($moreLikeIt['similar'], CardFields::GRID),
+            ] : null,
+            'pickedForYou' => $picked ? ['items' => CardFields::only($picked['items'], CardFields::GRID)] + $picked : null,
         ];
 
         return Inertia::render('DiscoverPage', $props);

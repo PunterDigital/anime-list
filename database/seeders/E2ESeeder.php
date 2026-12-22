@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\AiringSchedule;
 use App\Models\Anime;
 use App\Models\BlogPost;
 use App\Models\Genre;
@@ -249,6 +250,19 @@ class E2ESeeder extends Seeder
                 'anime_id' => $anime->id,
                 'status' => $n <= 5 ? UserAnimeList::STATUS_WATCHING : UserAnimeList::STATUS_COMPLETED,
                 'updated_at' => now()->subMinutes(126 - $n),
+            ]);
+        }
+
+        // Card 6406: something on /schedule and home's "recently updated", for the countdowns
+        // in the server HTML (ssr.spec.ts). The last one is on this week or the next.
+        $airing = $this->ratingTitle('Airing E2E Show', 'airing-e2e-show');
+        $airing->forceFill(['popularity' => 0, 'aired_from' => '2026-01-01'])->save();
+        foreach ([[1, now()->subHours(3)], [2, now()->addMinutes(100)], [3, now()->addDays(3)]] as [$episode, $airsAt]) {
+            AiringSchedule::create([
+                'anime_id' => $airing->id,
+                'anilist_airing_id' => 990000 + $episode,
+                'episode' => $episode,
+                'airs_at' => $airsAt,
             ]);
         }
     }

@@ -1,12 +1,26 @@
 <script setup lang="ts">
 import AppSelect from '@/Components/ui/AppSelect.vue'
+import { computed, ref } from 'vue'
+import { useFilterOptions } from '@/composables/useFilterOptions'
 import type { BrowseFilters, FilterOption } from '@/types/anime'
 
 const props = defineProps<{
     filters: BrowseFilters
-    genres: FilterOption[]
-    studios: FilterOption[]
 }>()
+
+const root = ref<HTMLElement | null>(null)
+const { genres, studios, failed, retry } = useFilterOptions(root)
+const listStatus = computed(() => (failed.value ? "This didn't load. Close and open it to try again." : 'Loading…'))
+
+// Until the lists are here, a filter that is already on still shows that it is.
+const genreOptions = computed<FilterOption[]>(() => genres.value
+    ?? (props.filters.genre ? [{ id: props.filters.genre, name: props.filters.genre }] : []))
+const studioOptions = computed<FilterOption[]>(() => studios.value
+    ?? (props.filters.studio ? [{ id: props.filters.studio, name: 'Loading…' }] : []))
+
+function retryIfFailed() {
+    if (failed.value) retry()
+}
 
 const emit = defineEmits<{
     'update:filters': [filters: BrowseFilters]
@@ -52,7 +66,7 @@ function updateFilter(key: keyof BrowseFilters, value: unknown) {
 </script>
 
 <template>
-    <div class="space-y-4">
+    <div ref="root" class="space-y-4">
         <div>
             <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-gray-400">Format</label>
             <AppSelect
@@ -118,13 +132,15 @@ function updateFilter(key: keyof BrowseFilters, value: unknown) {
             <AppSelect
                 aria-label="Genre"
                 :model-value="filters.genre"
-                :options="genres"
+                :options="genreOptions"
+                :empty-text="genres ? undefined : listStatus"
                 option-label="name"
                 option-value="name"
                 placeholder="Any"
                 show-clear
                 filter
                 class="w-full"
+                @open="retryIfFailed"
                 @update:model-value="updateFilter('genre', $event)"
             />
         </div>
@@ -134,13 +150,15 @@ function updateFilter(key: keyof BrowseFilters, value: unknown) {
             <AppSelect
                 aria-label="Studio"
                 :model-value="filters.studio"
-                :options="studios"
+                :options="studioOptions"
+                :empty-text="studios ? undefined : listStatus"
                 option-label="name"
                 option-value="id"
                 placeholder="Any"
                 show-clear
                 filter
                 class="w-full"
+                @open="retryIfFailed"
                 @update:model-value="updateFilter('studio', $event)"
             />
         </div>

@@ -10,7 +10,7 @@ import ListEntryDialog from '@/Components/ListEntryDialog.vue'
 import TrailerFacade from '@/Components/TrailerFacade.vue'
 import { whenPageSettled } from '@/lib/pageSettled'
 import { parseTrailer } from '@/lib/trailer'
-import type { AnimeCard, AnimeDetail, EpisodeEntry, SeasonEntry, StudioEntry, VoiceActorEntry } from '@/types/anime'
+import type { AnimeDetail, RowCard, EpisodeEntry, SeasonEntry, StudioEntry, VoiceActorEntry } from '@/types/anime'
 import type { ListEntryResource, ListStatus, User } from '@/types'
 import { LIST_STATUS_LABELS } from '@/types'
 import { useCountdown } from '@/composables/useCountdown'
@@ -31,7 +31,7 @@ const props = defineProps<{
     anime: AnimeDetail
     list_entry: ListEntryResource | null
     seasons: SeasonEntry[]
-    recommendations: AnimeCard[]
+    recommendations: RowCard[]
     og: OgMeta
     // Card 4476: average of every user's score; null until 10 users scored it.
     anitrack_rating: { average: number, count: number } | null
@@ -78,7 +78,7 @@ function seasonLabel(season: string | null, year: number | null): string {
 
 function formatDate(dateStr: string | null): string {
     if (!dateStr) return '?'
-    return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 }
 
 function relationLabel(type: string): string {
@@ -515,8 +515,8 @@ function displayScore(): string {
                                         >
                                             <div class="h-[78px] w-[56px] shrink-0 overflow-hidden rounded-md bg-gray-800">
                                                 <CoverImage
-                                                    v-if="s.cover_image_medium || s.cover_image_large"
-                                                    :src="s.cover_image_medium || s.cover_image_large"
+                                                    v-if="s.cover_image_medium"
+                                                    :src="s.cover_image_medium"
                                                     :alt="s.title_english || s.title_romaji"
                                                 />
                                             </div>
@@ -577,7 +577,7 @@ function displayScore(): string {
                                     </div>
                                     <div
                                         v-for="(ep, i) in filteredEpisodes"
-                                        :key="ep.id"
+                                        :key="ep.number"
                                         class="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 md:grid-cols-[3rem_minmax(0,1fr)_10rem_5rem_4rem]"
                                         :class="i > 0 ? 'border-t border-gray-800' : ''"
                                     >
@@ -657,7 +657,7 @@ function displayScore(): string {
                             <!-- Characters -->
                             <div v-else-if="currentTab === 'characters'" class="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                 <div
-                                    v-for="char in displayCharacters.slice(0, 20)"
+                                    v-for="char in displayCharacters"
                                     :key="char.id"
                                     class="overflow-hidden rounded-lg border border-gray-800 bg-gray-900/50"
                                 >
@@ -742,7 +742,7 @@ function displayScore(): string {
                             </div>
                             <div v-if="anime.popularity">
                                 <div class="mb-1 font-mono text-[10px] uppercase tracking-[0.1em] text-gray-500">Popularity</div>
-                                <div class="text-sm font-medium text-gray-100">#{{ anime.popularity.toLocaleString() }}</div>
+                                <div class="text-sm font-medium text-gray-100">#{{ anime.popularity.toLocaleString('en-US') }}</div>
                             </div>
                             <div>
                                 <div class="mb-1 font-mono text-[10px] uppercase tracking-[0.1em] text-gray-500">Format</div>
@@ -837,7 +837,7 @@ function displayScore(): string {
                     <div v-if="relations.length" class="rounded-xl border border-gray-800 bg-gray-900/50 p-5">
                         <div class="mb-2 font-mono text-[11px] uppercase tracking-[0.1em] text-gray-500">Related</div>
                         <Link
-                            v-for="rel in relations.slice(0, 4)"
+                            v-for="rel in relations"
                             :key="rel.id"
                             :href="rel.related_anime?.slug ? route('anime.show', { anime: rel.related_anime.slug }) : '#'"
                             class="group flex items-center gap-3 border-t border-gray-800 py-2.5 first:border-t-0"

@@ -349,7 +349,7 @@ as `php <that dir>/composer/composer.phar`.
   navbar's Admin link and the blog's "Manage posts" are plain `<a>`, and a password sign-in whose
   target is under /admin answers `Inertia::location()` (409 + full load). Don't turn those into
   `<Link :href="route('admin...')">`: for an admin who signed in from a guest page, `route()`
-  throws. The browse filter options (`genres`, `studios`) are Inertia 3 once props. Cover art:
+  throws. The browse filter options have their own address (card 6406). Cover art:
   `<link rel="preconnect" href="https://s4.anilist.co">` and `fetchpriority="high"` on the
   detail cover. E2E: `lighter-pages.spec.ts` on the seeded `kumo-e2e-show` (Kumo Genre/Studio).
 - Big lists (card 5718): My List and the public list draw 120 entries at a time with a "Show
@@ -387,6 +387,19 @@ as `php <that dir>/composer/composer.phar`.
   as it is: SortBar needs the same select, so it saved 0 KB, and all of /anime's start-up code runs in
   about 8 ms on a 4x slower CPU. Don't use Vue's `defineAsyncComponent` in the browser for small parts:
   it adds 640 bytes to the code of every page. E2E: `lazy-dialog.spec.ts`.
+- Smaller HTML (card 6406): the route list is printed once, by `@routes`. `ziggy.skip-route-function` keeps Ziggy's
+  19 KB `route()` out of it (`app.ts` puts the bundled one on `window`), `ssr.ts` takes the `ziggy` prop out before
+  the page data is written, and `app.blade.php` does the same when SSR doesn't answer. A route name our JS uses but
+  `config/ziggy.php` leaves out fails `LighterPagesTest`. Pages get only the card fields they read:
+  `App\Support\CardFields` and `AnimePageFields`, with matching types (`GridCard`, `BrowseCard`, `RankedCard`,
+  `RowCard`, `AnimeDetail`) so reading a field that isn't sent doesn't compile. Resources and caches stay complete
+  (the public API uses them). `/api/anime/filters` has the genre and studio lists (11 of /anime's 28 KB);
+  `useFilterOptions` asks once the filters are on screen.
+- Server HTML and the first browser render must agree: use `useCountdown()` (its `now`, `formatLocalDate`,
+  `formatLocalTime`) for anything relative to now or in local time, never `Date.now()` in a template. It starts from
+  the shared `server_now` prop and UTC, and switches to the visitor's clock and zone after mount. Numbers need
+  `toLocaleString('en-US')`, date-only values `timeZone: 'UTC'`. `ssr.spec.ts` loads the public pages as a German
+  visitor in Honolulu with a wrong clock and fails on "Hydration completed but contains mismatches".
 - My List under SSR (card 6282): the Share link is `route('profile.list', …)`, never `window.location`,
   and the first status tab comes from `page.url`, so the server and the browser draw the same list.
   `ssr.spec.ts` signs in as `shelf-e2e` and checks `/list` and `/list?status=watching`.

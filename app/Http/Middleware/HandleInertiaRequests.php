@@ -47,6 +47,9 @@ class HandleInertiaRequests extends Middleware
                 'newApiToken' => $request->hasSession() ? $request->session()->get('newApiToken') : null,
             ],
             'features' => fn () => app(FeatureFlagService::class)->allForUser($request->user()),
+            // Card 6406: "3h ago" and "airs in 2d" are worked out from this in the server HTML and
+            // in the browser's first render, so both say the same (useCountdown.ts).
+            'server_now' => fn () => (int) now()->getTimestampMs(),
             'business' => config('business'),
             'adsense' => [
                 'client' => config('adsense.client'),

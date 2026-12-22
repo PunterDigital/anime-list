@@ -31,8 +31,8 @@ function displayTitle(entry: SeasonEntry): string {
                         : 'group-hover:ring-1 group-hover:ring-gray-600'"
                 >
                     <img
-                        v-if="season.cover_image_large || season.cover_image_medium"
-                        :src="(season.cover_image_large || season.cover_image_medium) ?? undefined"
+                        v-if="season.cover_image_medium"
+                        :src="season.cover_image_medium"
                         :alt="displayTitle(season)"
                         class="h-full w-full object-cover transition-transform group-hover:scale-105"
                         loading="lazy"

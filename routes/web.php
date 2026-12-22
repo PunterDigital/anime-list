@@ -24,6 +24,7 @@ use App\Http\Controllers\BlogImageController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DevelopersController;
 use App\Http\Controllers\DiscoverController;
+use App\Http\Controllers\FilterOptionsController;
 use App\Http\Controllers\HowItWorksController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\PeopleController;
@@ -122,6 +123,7 @@ Route::get('/api/discover/mood/{slug}', [DiscoverController::class, 'mood'])
     ->name('api.discover.mood');
 
 // JSON search endpoint
+Route::get('/api/anime/filters', FilterOptionsController::class)->middleware('throttle:api')->name('api.anime.filters');
 Route::get('/api/search', SearchController::class)->middleware('throttle:api')->name('api.search');
 
 // Public playlist

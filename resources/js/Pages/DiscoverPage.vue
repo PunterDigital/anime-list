@@ -5,8 +5,9 @@ import AnimeCard from '@/Components/AnimeCard.vue'
 import CoverImage from '@/Components/CoverImage.vue'
 import ScoreBadge from '@/Components/ScoreBadge.vue'
 import SearchBar from '@/Components/SearchBar.vue'
+import { useCountdown } from '@/composables/useCountdown'
 import { useDiscoverMood, type DiscoverLength } from '@/composables/useDiscoverMood'
-import type { AnimeCard as AnimeCardType } from '@/types/anime'
+import type { GridCard, RowCard } from '@/types/anime'
 
 defineOptions({ layout: AppLayout })
 
@@ -24,26 +25,26 @@ interface LengthOption {
 }
 
 interface MoreLikeIt {
-    anchor: AnimeCardType
-    similar: AnimeCardType[]
+    anchor: RowCard
+    similar: GridCard[]
 }
 
 interface PickedForYou {
     source: 'precomputed' | 'live'
-    items: AnimeCardType[]
+    items: GridCard[]
 }
 
 interface RecentlyUpdatedItem {
-    anime: AnimeCardType
+    anime: RowCard
     latest_episode: number
     aired_at: string
 }
 
 defineProps<{
     moods: Mood[]
-    trending: AnimeCardType[]
+    trending: RowCard[]
     recentlyUpdated: RecentlyUpdatedItem[]
-    hiddenGems: AnimeCardType[]
+    hiddenGems: GridCard[]
     lengths: LengthOption[]
     moreLikeIt: MoreLikeIt | null
     pickedForYou: PickedForYou | null
@@ -67,11 +68,11 @@ function toggleLength(value: DiscoverLength) {
     selectedLength.value = selectedLength.value === value ? null : value
 }
 
-function displayTitle(anime: AnimeCardType): string {
+function displayTitle(anime: RowCard): string {
     return anime.title_english || anime.title_romaji
 }
 
-function animeUrl(anime: AnimeCardType): string {
+function animeUrl(anime: RowCard): string {
     if (anime.slug) {
         return route('anime.show', { anime: anime.slug })
     }
@@ -81,8 +82,10 @@ function animeUrl(anime: AnimeCardType): string {
     return '#'
 }
 
+const { now } = useCountdown()
+
 function airedAgo(iso: string): string {
-    const diffMs = Date.now() - new Date(iso).getTime()
+    const diffMs = now.value - new Date(iso).getTime()
     if (diffMs < 0) return 'just now'
     const minutes = Math.floor(diffMs / 60000)
     if (minutes < 60) return minutes <= 1 ? 'just now' : `${minutes}m ago`

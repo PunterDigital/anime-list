@@ -23,7 +23,8 @@ const dayLabel = computed(() => {
             weekday: 'short',
             month: 'short',
             day: 'numeric',
-            timeZone: timezone.value,
+            // The column's own UTC date, whatever the visitor's time zone.
+            timeZone: 'UTC',
         })
     }
     return formatLocalDate(props.slots[0].airs_at, timezone.value)

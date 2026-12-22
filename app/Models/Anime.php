@@ -449,7 +449,7 @@ class Anime extends Model
      */
     public static function pageCacheKey(int $id): string
     {
-        return "anime:v4:{$id}";
+        return "anime:v5:{$id}";
     }
 
     public static function normalizeScore(?int $score): ?float

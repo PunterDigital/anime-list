@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Resources\AnimeCardResource;
 use App\Models\Anime;
+use App\Support\CardFields;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -24,7 +25,7 @@ class TopAnimeController extends Controller
         )->resolve());
 
         return Inertia::render('TopAnimePage', [
-            'anime' => $anime,
+            'anime' => CardFields::only($anime, CardFields::RANKED),
             'metric' => 'rated',
         ]);
     }
@@ -41,7 +42,7 @@ class TopAnimeController extends Controller
         )->resolve());
 
         return Inertia::render('TopAnimePage', [
-            'anime' => $anime,
+            'anime' => CardFields::only($anime, CardFields::RANKED),
             'metric' => 'popular',
         ]);
     }

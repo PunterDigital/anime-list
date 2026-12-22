@@ -6,7 +6,7 @@ import type { AnimeCard, ListEntryResource } from '@/types'
 // Card 6405: the list entry dialog's code (dialog, select, slider: ~10 KB) downloads when
 // someone opens it. Render this with v-if; it shows that it's loading straight away.
 defineProps<{
-    anime: AnimeCard
+    anime: Pick<AnimeCard, 'id' | 'title_english' | 'title_romaji' | 'episodes'>
     entry: ListEntryResource | null
 }>()
 

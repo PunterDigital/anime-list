@@ -214,3 +214,34 @@ test('your own public list arrives rendered and hydrates without errors', async 
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${baseURL}/user/shelf-e2e/list`);
     expect(errors).toEqual([]);
 });
+
+// Card 6406: what the server writes and what the browser first draws have to agree for every
+// visitor. Here: German number formats, a time zone where the date differs, and a phone whose
+// clock is wrong. Vue logs "Hydration completed but contains mismatches" as an error if not.
+test.describe('for a visitor far from the server', () => {
+    test.use({ locale: 'de-DE', timezoneId: 'Pacific/Honolulu' });
+
+    for (const path of ['/', '/anime', '/anime/airing-e2e-show', '/seasonal', '/top', '/top/popular', '/schedule', '/schedule?week=1']) {
+        test(`${path} hydrates without a mismatch`, async ({ page }) => {
+            const errors = collectErrors(page);
+            await page.addInitScript(() => {
+                const real = Date.now.bind(Date);
+                Date.now = () => real() - 47 * 60_000;
+            });
+            await page.goto(path);
+            await page.waitForFunction(() => performance.getEntriesByName('anitrack:ready').length > 0);
+            expect(errors).toEqual([]);
+        });
+    }
+});
+
+test('the server HTML has the right countdowns, and the route list once', async ({ page, request }) => {
+    const html = await (await request.get('/anime/airing-e2e-show')).text();
+    expect(appHtml(html)).toMatch(/1h (3\d|40)m/);
+    expect(html.match(/"anime\.show"/g)).toHaveLength(1);
+    expect(html).not.toContain('"ziggy":');
+
+    // The visitor's own clock and time zone take over right after.
+    await page.goto('/anime/airing-e2e-show');
+    await expect(page.getByText(/^1h (3\d|40)m$/)).toBeVisible();
+});

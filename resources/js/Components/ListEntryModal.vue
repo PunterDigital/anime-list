@@ -12,7 +12,7 @@ import AppTextarea from '@/Components/ui/AppTextarea.vue'
 import AppButton from '@/Components/ui/AppButton.vue'
 
 const props = defineProps<{
-    anime: AnimeCard
+    anime: Pick<AnimeCard, 'id' | 'title_english' | 'title_romaji' | 'episodes'>
     entry: ListEntryResource | null
 }>()
 

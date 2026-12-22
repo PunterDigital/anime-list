@@ -27,7 +27,7 @@ const sortOptions = [
 <template>
     <div class="flex flex-wrap items-center justify-between gap-3">
         <p class="text-sm text-gray-400">
-            {{ total.toLocaleString() }} results
+            {{ total.toLocaleString('en-US') }} results
         </p>
         <div class="flex items-center gap-3">
             <AppSelect

@@ -127,7 +127,7 @@ function incrementProgress(entry: ListEntryResource) {
                         {{ entry.anime?.format?.replace(/_/g, ' ') ?? '-' }}
                     </td>
                     <td class="py-2 text-gray-500 text-xs">
-                        {{ new Date(entry.updated_at).toLocaleDateString() }}
+                        {{ new Date(entry.updated_at).toLocaleDateString('en-US', { timeZone: 'UTC' }) }}
                     </td>
                 </tr>
             </tbody>

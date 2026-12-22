@@ -42,7 +42,7 @@ function animeUrl(anime: VoiceActorRole['anime']): string {
 
 function formatBirthdate(date: string | null): string {
     if (!date) return ''
-    return new Date(date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+    return new Date(date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 }
 </script>
 
@@ -91,7 +91,7 @@ function formatBirthdate(date: string | null): string {
                     </div>
                     <div class="flex items-start justify-between gap-3">
                         <span class="text-gray-500 shrink-0">Roles</span>
-                        <span class="text-gray-200 text-right">{{ person.role_count.toLocaleString() }}</span>
+                        <span class="text-gray-200 text-right">{{ person.role_count.toLocaleString('en-US') }}</span>
                     </div>
                     <div v-if="person.site_url" class="pt-1">
                         <a

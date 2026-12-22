@@ -182,13 +182,14 @@ function kindOf(url, type, baseHost) {
 
 async function measure(path, allowGoogle) {
     const proxy = await startProxy(allowGoogle)
-    const browser = await chromium.launch({
-        executablePath: opt.chrome,
-        proxy: { server: proxy.url },
-        // Playwright's own proxy setting still sends 127.0.0.1 direct.
-        args: ['--proxy-bypass-list=<-loopback>'],
-    })
+    let browser
     try {
+        browser = await chromium.launch({
+            executablePath: opt.chrome,
+            proxy: { server: proxy.url },
+            // Playwright's own proxy setting still sends 127.0.0.1 direct.
+            args: ['--proxy-bypass-list=<-loopback>'],
+        })
         const context = await browser.newContext({ ...devices['Pixel 7'] })
         const page = await context.newPage()
         const cdp = await context.newCDPSession(page)
@@ -229,14 +230,18 @@ async function measure(path, allowGoogle) {
         }))
         return { ...times, bytes, files }
     } finally {
-        await browser.close()
+        // An open proxy would keep the script running after an error.
         proxy.close()
+        await browser?.close()
     }
 }
 
 const middle = (list) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)]
 const seconds = (ms) => (ms / 1000).toFixed(1)
 const kb = (n) => Math.round(n / 1024)
+
+// Stop here, not once per page, when the browser can't start (its build isn't installed).
+await (await chromium.launch({ executablePath: opt.chrome })).close()
 
 const results = []
 for (const path of pages) {

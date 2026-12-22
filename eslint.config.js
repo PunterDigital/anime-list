@@ -65,6 +65,18 @@ export default tseslint.config(
         },
     },
     {
+        files: ['resources/js/**/*.vue'],
+        ignores: ['resources/js/Pages/Admin/**'],
+        rules: {
+            // The server writes en-US; a browser in another language would write something else
+            // over it (a hydration mismatch, cards 6406 and 6505).
+            'vue/no-restricted-syntax': ['error', {
+                selector: 'CallExpression[arguments.length=0][callee.property.name=/^toLocale(String|DateString|TimeString)$/]',
+                message: "Give a locale: toLocaleString('en-US'), and timeZone: 'UTC' for dates.",
+            }],
+        },
+    },
+    {
         files: ['tests/e2e/**', 'scripts/**', '*.config.{js,ts}'],
         languageOptions: {
             globals: {

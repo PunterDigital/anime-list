@@ -68,7 +68,7 @@ function personUrl(person: PersonCard): string {
         <div class="mb-6">
             <h1 class="text-2xl font-bold text-gray-100 md:text-3xl">Voice Actors</h1>
             <p class="mt-1 text-sm text-gray-400">
-                Browse {{ people.meta.total.toLocaleString() }} Japanese voice actors.
+                Browse {{ people.meta.total.toLocaleString('en-US') }} Japanese voice actors.
             </p>
         </div>
 

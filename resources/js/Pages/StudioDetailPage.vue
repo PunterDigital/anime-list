@@ -59,7 +59,7 @@ const labels = computed(() => props.kind === 'producer'
             </div>
             <h1 class="mt-2 text-2xl font-bold text-gray-100 md:text-3xl">{{ studio.name }}</h1>
             <p class="mt-1 text-sm text-gray-400">
-                {{ labels.kindLabel }} &middot; {{ studio.anime_count.toLocaleString() }} anime
+                {{ labels.kindLabel }} &middot; {{ studio.anime_count.toLocaleString('en-US') }} anime
             </p>
             <a
                 v-if="studio.website_url"

@@ -12,6 +12,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TrackSanctumTokenUsage;
 use App\Support\ErrorPageProps;
+use App\Support\PageStyles;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -31,6 +32,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Cloudflare's ranges are in config/trustedproxy.php (card 5703). Only the
         // client IP and scheme are taken from it; Cloudflare passes X-Forwarded-Host through.
         $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
+
+        // Written by lib/keepStyles.ts, so it isn't encrypted (card 6510).
+        $middleware->encryptCookies(except: [PageStyles::COOKIE]);
 
         // AuthenticateSession: a password change or reset signs every other
         // browser out, since its session's password hash no longer matches (card 5529).

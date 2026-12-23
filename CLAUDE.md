@@ -390,6 +390,10 @@ as `php <that dir>/composer/composer.phar`.
   as it is: SortBar needs the same select, so it saved 0 KB, and all of /anime's start-up code runs in
   about 8 ms on a 4x slower CPU. Don't use Vue's `defineAsyncComponent` in the browser for small parts:
   it adds 640 bytes to the code of every page. E2E: `lazy-dialog.spec.ts`.
+- CSS on a first visit (card 6510): `App\Support\PageStyles` prints the app stylesheet inside the HTML (`<style data-file>`)
+  unless the plain cookie `styles` names the current file. `lib/keepStyles.ts` downloads the file once the page has settled and
+  sets that cookie, so later pages link to it from the cache; a deploy with new CSS starts over. It saves a round trip:
+  about 0.8 s to read on slow 3G. `Tests\TestCase` turns Vite off; `PageStylesTest` turns it on.
 - Size limits (card 6408): `tests/e2e/size-limits.json` holds each public entry page's limits: compressed HTML, CSS
   and JS bytes, and the number of JS files. `size-limits.spec.ts` runs in the required E2E job (project `ssr`, phone
   screen), so a page over a limit can't merge; the message names the page, the limit, the size and the files that

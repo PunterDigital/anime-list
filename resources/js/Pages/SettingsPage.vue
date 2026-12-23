@@ -141,9 +141,17 @@ function copyToken(value: string) {
     void navigator.clipboard?.writeText(value)
 }
 
+// The server doesn't know the visitor's format or time zone, so its HTML and the browser's
+// first render both say UTC; the visitor's own takes over right after (card 6516).
+const mounted = ref(false)
+onMounted(() => {
+    mounted.value = true
+})
+
 function formatWhen(iso: string | null): string {
     if (!iso) return 'never'
-    return new Date(iso).toLocaleString()
+    const date = new Date(iso)
+    return mounted.value ? date.toLocaleString() : `${date.toISOString().slice(0, 16).replace('T', ' ')} UTC`
 }
 
 // ── Passkeys ────────────────────────────────────────────────────────────────

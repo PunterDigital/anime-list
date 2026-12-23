@@ -43,7 +43,7 @@ defineOptions({ layout: AppLayout })
             <h2 class="text-xl font-semibold text-gray-200">3. Cookies</h2>
             <p class="text-gray-400 leading-relaxed">AniTrack uses the following cookies:</p>
             <ul class="list-disc pl-6 space-y-1 text-gray-400">
-                <li><strong class="text-gray-300">Essential cookies:</strong> session cookies to keep you logged in and protect against cross-site request forgery</li>
+                <li><strong class="text-gray-300">Essential cookies:</strong> session cookies to keep you logged in and protect against cross-site request forgery, and two cookies that note which of the site's files your browser already has</li>
                 <li><strong class="text-gray-300">Analytics cookies:</strong> Google Analytics cookies (e.g. <code class="text-gray-300">_ga</code>, <code class="text-gray-300">_ga_*</code>) to help us understand how visitors use the site. These cookies collect anonymous usage data such as pages visited and session duration</li>
             </ul>
             <p class="text-gray-400 leading-relaxed">

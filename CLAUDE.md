@@ -365,13 +365,16 @@ as `php <that dir>/composer/composer.phar`.
   phone with a 4x slower CPU and an empty cache. "Read" = a heading is on screen; "use" = the
   `anitrack:ready` mark (`app.ts`, right after `app.mount`). Against the live site run the
   "Measure on slow 3G" workflow (by hand, ~30 min; the table is in the run summary). Google's
-  collection hosts are refused by the proxy, so runs never count as visits. Against a local
+  collection hosts are refused by the proxy, so runs never count as visits. `--no-images` shows what the covers
+  cost and `--no-google` halves the time; `--pages` lets you run one process per page side by side. Against a local
   server the proxy compresses text itself, as production does.
 - Covers (card 6407): use `Components/CoverImage.vue` inside a box with a fixed size, never a bare
   `<img loading="lazy">`: Chrome starts lazy images up to 2,500 px early on slow connections.
   It downloads a cover once it's on screen (800 px ahead after the first scroll,
   `useNearScreen.ts`) and shows `cover_image_color` until then. `eager` puts the image in the server
-  HTML: only the first phone row (two). Size: `cover_image_medium` (100 px, ~19 KB) for thumbnails,
+  HTML: only the first phone row (two). Phones still download it only once the page can be used (card 6509: with
+  pictures refused, /anime was usable 1.1 s sooner on slow 3G), wider screens right away; a noscript copy covers
+  visitors without JS. E2E: `ssr.spec.ts`. Size: `cover_image_medium` (100 px, ~19 KB) for thumbnails,
   `cover_image_large` (230 px, ~83 KB) for cards. The anime banner waits for `whenPageSettled()`
   on phones (`<picture>`: 768 px and up get it straight away). E2E: `covers.spec.ts`.
 - Lighter shared JS (card 6404): no Pinia, no TanStack Query. `lib/query.ts` (`useQuery`: a key, a

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { devices, expect, test, type Page } from '@playwright/test';
 
 // Runs on the SSR server (Playwright project `ssr`): Laravel with INERTIA_SSR_ENABLED=true
 // and the built bootstrap/ssr/ssr.js. Seeded by database/seeders/E2ESeeder.php.
@@ -259,4 +259,45 @@ test('the server HTML has the right countdowns, and the route list once', async 
     // The visitor's own clock and time zone take over right after.
     await page.goto('/anime/airing-e2e-show');
     await expect(page.getByText(/^1h (3\d|40)m$/)).toBeVisible();
+});
+
+// Card 6509: on slow 3G the covers in the server HTML held our code back by up to a second.
+test.describe('the cover on the first screen', () => {
+    const COVER = '/favicon/favicon-128.png?cover';
+
+    /** When the cover's download started, compared with when the page could be used. */
+    async function coverTiming(page: Page) {
+        await page.goto('/anime/airing-e2e-show');
+        const cover = page.getByRole('img', { name: 'Airing E2E Show' }).first();
+        await expect.poll(() => cover.evaluate((img: HTMLImageElement) => img.complete && img.currentSrc)).toContain(COVER);
+        return page.evaluate((path) => ({
+            started: performance.getEntriesByType('resource').find((entry) => entry.name.endsWith(path))!.startTime,
+            ready: performance.getEntriesByName('anitrack:ready')[0].startTime,
+        }), COVER);
+    }
+
+    test('a phone downloads it once the page can be used', async ({ browser, baseURL }) => {
+        const context = await browser.newContext({ ...devices['Pixel 7'], baseURL });
+        const page = await context.newPage();
+        const errors = collectErrors(page);
+        const { started, ready } = await coverTiming(page);
+        expect(started).toBeGreaterThanOrEqual(ready);
+        expect(errors).toEqual([]);
+        await context.close();
+    });
+
+    test('a wide screen downloads it straight from the server HTML', async ({ page }) => {
+        const { started, ready } = await coverTiming(page);
+        expect(started).toBeLessThan(ready);
+    });
+
+    test('a phone without JavaScript still shows it', async ({ browser, baseURL }) => {
+        const context = await browser.newContext({ ...devices['Pixel 7'], baseURL, javaScriptEnabled: false });
+        const page = await context.newPage();
+        await page.goto('/anime/airing-e2e-show');
+        const cover = page.locator(`noscript img[src="${COVER}"]`);
+        await expect(cover).toBeVisible();
+        expect((await cover.boundingBox())!.width).toBeGreaterThan(100);
+        await context.close();
+    });
 });

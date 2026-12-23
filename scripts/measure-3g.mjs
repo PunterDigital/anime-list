@@ -2,6 +2,8 @@
 //
 //   node scripts/measure-3g.mjs                         the live site, 5 runs a page
 //   node scripts/measure-3g.mjs --runs 1 --pages /,/top
+//   node scripts/measure-3g.mjs --no-images             what the covers cost: AniList's pictures refused
+//   node scripts/measure-3g.mjs --no-google             half the time: only the row without Google
 //   node scripts/measure-3g.mjs --base http://127.0.0.1:8765 --anime kumo-e2e-show
 //
 // Every request goes through a small proxy in this file that behaves like a 400 kbps
@@ -35,6 +37,8 @@ const { values: opt } = parseArgs({
         chrome: { type: 'string' },
         json: { type: 'string' },
         markdown: { type: 'string' },
+        'no-google': { type: 'boolean', default: false },
+        'no-images': { type: 'boolean', default: false },
     },
 })
 const runs = Number(opt.runs)
@@ -46,6 +50,8 @@ const pages = opt.pages
 
 const GOOGLE = /(^|\.)(googletagmanager|google-analytics|googlesyndication|googleadservices|doubleclick|google|gstatic)\.[a-z.]+$/
 const GOOGLE_SCRIPTS = /^www\.googletagmanager\.com$/
+
+const IMAGES = /(^|\.)anilist\.co$/
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -91,7 +97,7 @@ async function startProxy(allowGoogle) {
         socket.on('error', () => {})
         return socket
     }
-    const refused = (host) => GOOGLE.test(host) && !(allowGoogle && GOOGLE_SCRIPTS.test(host))
+    const refused = (host) => (opt['no-images'] && IMAGES.test(host)) || GOOGLE.test(host) && !(allowGoogle && GOOGLE_SCRIPTS.test(host))
 
     const server = http.createServer(async (req, res) => {
         // Plain http: only a local test server. It doesn't compress, production does, so
@@ -245,7 +251,7 @@ await (await chromium.launch({ executablePath: opt.chrome })).close()
 
 const results = []
 for (const path of pages) {
-    for (const google of [false, true]) {
+    for (const google of opt['no-google'] ? [false] : [false, true]) {
         const samples = []
         try {
             for (let i = 0; i < runs; i++) {
@@ -276,7 +282,7 @@ for (const path of pages) {
 }
 
 const table = [
-    `Base ${opt.base}, ${opt.kbps} kbps, ${opt.rtt} ms round trip, ${opt.cpu}x slower CPU, empty cache, middle of ${runs}.`,
+    `Base ${opt.base}, ${opt.kbps} kbps, ${opt.rtt} ms round trip, ${opt.cpu}x slower CPU, empty cache, middle of ${runs}${opt['no-images'] ? ', images refused' : ''}.`,
     '',
     '| Page | Google | First byte | Read | Use (min-max) | Loaded | HTML KB | CSS KB | JS KB (files) | Google KB | Images KB (files) |',
     '|---|---|---|---|---|---|---|---|---|---|---|',

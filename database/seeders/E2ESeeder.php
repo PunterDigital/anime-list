@@ -304,6 +304,19 @@ class E2ESeeder extends Seeder
             'status' => UserAnimeList::STATUS_WATCHING,
             'progress' => 1234,
         ]);
+
+        // Their /settings lists a passkey and an API token, both with dates (card 6516).
+        app(FeatureFlagService::class)->activateForUser('public-api', $far);
+        $far->passkeys()->forceCreate([
+            'name' => 'Far E2E passkey',
+            'credential_id' => 'far-e2e-credential',
+            'credential' => [],
+            'created_at' => '2026-01-02 03:00:00',
+        ]);
+        $far->createToken('Far E2E token')->accessToken->forceFill([
+            'created_at' => '2026-01-02 03:00:00',
+            'last_used_at' => '2026-01-03 04:30:00',
+        ])->save();
     }
 
     private function ratingTitle(string $title, string $slug): Anime

@@ -250,6 +250,32 @@ test('numbers and dates read the same for a visitor in another country', async (
     await context.close();
 });
 
+// Card 6516: the server can't know the visitor's format or time zone, so /settings starts with
+// UTC on both sides and switches once the page has loaded.
+test('the dates on /settings agree with the server first, then follow the visitor', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, locale: 'de-DE', timezoneId: 'Pacific/Honolulu' });
+    const page = await context.newPage();
+    await page.goto('/login');
+    await page.locator('#email').fill('far-e2e@example.com');
+    await page.locator('#password').fill('password');
+    await page.getByRole('button', { name: 'Login', exact: true }).click();
+    await expect(page).not.toHaveURL(/\/login/);
+
+    const html = appHtml(await (await page.request.get('/settings')).text());
+    expect(html).toContain('Far E2E token');
+    expect(html).toContain('Created 2026-01-02 03:00 UTC');
+    expect(html).toContain('Last used: 2026-01-03 04:30 UTC');
+    expect(html).toContain('Added 2026-01-02 03:00 UTC');
+
+    const errors = collectErrors(page);
+    await page.goto('/settings');
+    await expect(page.getByText('Created 1.1.2026, 17:00:00')).toBeVisible();
+    await expect(page.getByText('Last used: 2.1.2026, 18:30:00')).toBeVisible();
+    await expect(page.getByText('Added 1.1.2026, 17:00:00')).toBeVisible();
+    expect(errors).toEqual([]);
+    await context.close();
+});
+
 test('the server HTML has the right countdowns, and the route list once', async ({ page, request }) => {
     const html = await (await request.get('/anime/airing-e2e-show')).text();
     expect(appHtml(html)).toMatch(/1h (3\d|40)m/);

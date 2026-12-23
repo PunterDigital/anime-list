@@ -259,7 +259,12 @@ class E2ESeeder extends Seeder
         // Card 6406: something on /schedule and home's "recently updated", for the countdowns
         // in the server HTML (ssr.spec.ts). The last one is on this week or the next.
         $airing = $this->ratingTitle('Airing E2E Show', 'airing-e2e-show');
-        $airing->forceFill(['popularity' => 0, 'aired_from' => '2026-01-01'])->save();
+        // Card 6509: the only seeded title with a cover, from this server, so ssr.spec.ts can see when it downloads.
+        $airing->forceFill([
+            'popularity' => 0,
+            'aired_from' => '2026-01-01',
+            'cover_image_large' => '/favicon/favicon-128.png?cover',
+        ])->save();
         foreach ([[1, now()->subHours(3)], [2, now()->addMinutes(100)], [3, now()->addDays(3)]] as [$episode, $airsAt]) {
             AiringSchedule::create([
                 'anime_id' => $airing->id,

@@ -8,6 +8,7 @@ import ScoreBadge from '@/Components/ScoreBadge.vue'
 import AddToListButton from '@/Components/AddToListButton.vue'
 import ListEntryDialog from '@/Components/ListEntryDialog.vue'
 import TrailerFacade from '@/Components/TrailerFacade.vue'
+import { EMPTY_IMAGE } from '@/lib/emptyImage'
 import { whenPageSettled } from '@/lib/pageSettled'
 import { parseTrailer } from '@/lib/trailer'
 import type { AnimeDetail, RowCard, EpisodeEntry, SeasonEntry, StudioEntry, VoiceActorEntry } from '@/types/anime'
@@ -210,10 +211,9 @@ function handleDocClick(e: MouseEvent) {
 onMounted(() => document.addEventListener('mousedown', handleDocClick))
 onBeforeUnmount(() => document.removeEventListener('mousedown', handleDocClick))
 
-const EMPTY_IMAGE = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='
 const bannerReady = ref(false)
 const bannerShown = ref(false)
-const cover = ref<HTMLImageElement | null>(null)
+const coverSrc = computed(() => props.anime.cover_image_large || props.anime.cover_image_medium)
 let cancelBanner = () => {}
 
 // After an in-site visit the page has long "loaded", so the cover is waited for by name.
@@ -223,8 +223,7 @@ function onCoverDone() {
 }
 
 onMounted(() => {
-    // The server HTML's cover can be done before this code runs: no load event then.
-    if (!cover.value || cover.value.complete) onCoverDone()
+    if (!coverSrc.value) onCoverDone()
 })
 onBeforeUnmount(() => cancelBanner())
 
@@ -300,17 +299,17 @@ function displayScore(): string {
             <div class="flex flex-col items-start gap-5 md:flex-row md:items-end md:gap-8">
                 <!-- Cover -->
                 <div class="w-36 shrink-0 overflow-hidden rounded-xl bg-gray-800 shadow-2xl ring-1 ring-gray-800 md:w-48 lg:w-56">
-                    <img
-                        v-if="anime.cover_image_large || anime.cover_image_medium"
-                        ref="cover"
-                        :src="anime.cover_image_large || anime.cover_image_medium!"
-                        :alt="displayTitle(anime)"
-                        class="w-full"
-                        loading="eager"
-                        fetchpriority="high"
-                        @load="onCoverDone"
-                        @error="onCoverDone"
-                    />
+                    <!-- A fixed shape (AniList's covers are about 5:7), so nothing moves when it arrives. -->
+                    <div v-if="coverSrc" class="aspect-[5/7]">
+                        <CoverImage
+                            :src="coverSrc"
+                            :alt="displayTitle(anime)"
+                            :color="anime.cover_image_color"
+                            eager
+                            priority
+                            @done="onCoverDone"
+                        />
+                    </div>
                 </div>
 
                 <!-- Title block -->

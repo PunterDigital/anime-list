@@ -39,7 +39,13 @@ for (const [path, entry] of Object.entries(pages)) {
 
         const response = await page.goto(path);
         expect(response!.status()).toBe(200);
-        const html = await response!.text();
+        // On a first visit the CSS is inside the HTML (card 6510): it still counts as CSS.
+        let inlineCss = '';
+        const html = (await response!.text()).replace(/<style data-file="[^"]*\/([^"/]+)">[\s\S]*?<\/style>/, (_, file) => {
+            inlineCss = file;
+            return '';
+        });
+        expect(inlineCss, 'the CSS is in the HTML').toMatch(/^app-.*\.css$/);
         expect(html, 'the page is server-rendered').toContain('data-server-rendered="true"');
         await page.waitForFunction(() => performance.getEntriesByName('anitrack:ready').length > 0);
         await page.waitForLoadState('networkidle');

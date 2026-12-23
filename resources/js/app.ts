@@ -3,6 +3,7 @@ import { createInertiaApp, Link, Head } from '@inertiajs/vue3'
 import { route, ZiggyVue } from 'ziggy-js'
 import { createToast } from '@/composables/useToast'
 import { loadGoogleTag } from '@/lib/googleTag'
+import { keepStyles } from '@/lib/keepStyles'
 import '../css/app.css'
 
 // For <script setup> blocks. @routes prints the route list only (config/ziggy.php).
@@ -33,5 +34,6 @@ createInertiaApp({
         // "The page can be used" for scripts/measure-3g.mjs (card 6402).
         performance.mark('anitrack:ready')
         loadGoogleTag()
+        keepStyles()
     },
 })

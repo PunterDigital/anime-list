@@ -1,5 +1,6 @@
 # Card 6402: times the live public pages on a simulated slow 3G phone. Started by hand
 # (Actions -> Measure on slow 3G -> Run workflow); it only reads pages and changes nothing.
+# One job per page, each with its own simulated line: about 5 minutes instead of 30.
 name: Measure on slow 3G
 
 on:
@@ -17,9 +18,20 @@ concurrency:
 
 jobs:
   measure:
-    name: Measure
+    name: Measure ${{ matrix.page.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        page:
+          - { name: home, path: / }
+          - { name: browse, path: /anime }
+          - { name: anime, path: /anime/bleach }
+          - { name: seasonal, path: /seasonal }
+          - { name: top, path: /top }
+          - { name: popular, path: /top/popular }
+          - { name: schedule, path: /schedule }
 
     steps:
       - name: Checkout code
@@ -40,11 +52,12 @@ jobs:
       - name: Measure
         env:
           RUNS: ${{ inputs.runs }}
-        run: node scripts/measure-3g.mjs --runs "$RUNS" --json measure-3g.json --markdown "$GITHUB_STEP_SUMMARY"
+          PAGE: ${{ matrix.page.path }}
+        run: node scripts/measure-3g.mjs --runs "$RUNS" --pages "$PAGE" --json measure-3g.json --markdown "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the numbers
         uses: actions/upload-artifact@v7
         with:
-          name: measure-3g
+          name: measure-3g-${{ matrix.page.name }}
           path: measure-3g.json
           retention-days: 90

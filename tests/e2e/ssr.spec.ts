@@ -301,3 +301,26 @@ test.describe('the cover on the first screen', () => {
         await context.close();
     });
 });
+
+// Card 6510: the CSS comes inside the HTML, so a first visit shows without waiting for a
+// file; after that the browser has the file and the page only links to it.
+test('the CSS is in the HTML once, then comes from the browser cache', async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto('/top');
+    await expect(page.locator('head style[data-file]')).toHaveCount(1);
+    await expect(page.locator('body')).toHaveCSS('background-color', /^(?!rgba\(0, 0, 0, 0\)).+/);
+    const startedAt = () => page.evaluate(() => ({
+        css: performance.getEntriesByType('resource').find((entry) => /\/app-[^/]+\.css$/.test(entry.name))?.startTime,
+        ready: performance.getEntriesByName('anitrack:ready')[0].startTime,
+    }));
+    await expect.poll(async () => (await page.context().cookies()).find((cookie) => cookie.name === 'styles')?.value)
+        .toMatch(/^app-.+\.css$/);
+    const { css, ready } = await startedAt();
+    expect(css, 'the file waits until the page can be used').toBeGreaterThanOrEqual(ready);
+
+    await page.goto('/anime');
+    await expect(page.locator('head style[data-file]')).toHaveCount(0);
+    await expect(page.locator('head link[rel="stylesheet"][href*="/build/assets/app-"]')).toHaveCount(1);
+    await expect(page.getByPlaceholder('Search by title...').first()).toBeVisible();
+    expect(errors).toEqual([]);
+});

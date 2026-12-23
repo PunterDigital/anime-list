@@ -44,7 +44,11 @@
         {{-- The page's own code too (card 6404): otherwise the browser only finds it once app.ts
              has arrived and run, a whole round trip later on a slow connection. --}}
         @php($pageEntry = 'resources/js/Pages/'.($page['component'] ?? '').'.vue')
-        @vite(is_file(base_path($pageEntry)) ? ['resources/js/app.ts', $pageEntry] : ['resources/js/app.ts'])
+        {{-- On a first visit the CSS is printed here instead of linked (card 6510). --}}
+        {!! \App\Support\PageStyles::firstVisitInline(
+            app(\Illuminate\Foundation\Vite::class)(is_file(base_path($pageEntry)) ? ['resources/js/app.ts', $pageEntry] : ['resources/js/app.ts']),
+            request(),
+        ) !!}
         {{-- The SSR head carries the page's own title; the fallback is only for pages
              rendered without SSR, so a page never has two titles (card 4242). --}}
         <x-inertia::head>

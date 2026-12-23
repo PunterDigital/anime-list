@@ -58,10 +58,14 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 /** One shared slow line: `send` hands each chunk over when the line would have carried it. */
 function slowLine() {
     let freeAt = 0
+    // Timers round to whole milliseconds, so two of them can fire in the wrong order: that cut
+    // files short. Whichever fires, the oldest chunk goes first.
+    const queue = []
     return (chunk, deliver) => {
         const start = Math.max(performance.now(), freeAt)
         freeAt = start + chunk.length / bytesPerMs
-        setTimeout(deliver, freeAt + rtt / 2 - performance.now())
+        queue.push(deliver)
+        setTimeout(() => queue.shift()(), freeAt + rtt / 2 - performance.now())
     }
 }
 

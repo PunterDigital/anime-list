@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import AppButton from '@/Components/ui/AppButton.vue'
 
 defineOptions({ layout: AppLayout })
 
@@ -34,7 +35,7 @@ function submit() {
                     id="name"
                     v-model="form.name"
                     type="text"
-                    class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 text-gray-100 focus:border-primary-500 focus:outline-none"
+                    class="w-full bg-gray-900 border border-control-border rounded-lg px-4 py-2 text-gray-100 focus:border-primary-400 focus:outline-none"
                     required
                     autofocus
                 />
@@ -46,7 +47,7 @@ function submit() {
                     id="username"
                     v-model="form.username"
                     type="text"
-                    class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 text-gray-100 focus:border-primary-500 focus:outline-none"
+                    class="w-full bg-gray-900 border border-control-border rounded-lg px-4 py-2 text-gray-100 focus:border-primary-400 focus:outline-none"
                     required
                     placeholder="letters, numbers, hyphens, underscores"
                 />
@@ -58,7 +59,7 @@ function submit() {
                     id="email"
                     v-model="form.email"
                     type="email"
-                    class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 text-gray-100 focus:border-primary-500 focus:outline-none"
+                    class="w-full bg-gray-900 border border-control-border rounded-lg px-4 py-2 text-gray-100 focus:border-primary-400 focus:outline-none"
                     required
                 />
                 <p v-if="form.errors.email" class="text-red-400 text-sm mt-1">{{ form.errors.email }}</p>
@@ -69,7 +70,7 @@ function submit() {
                     id="password"
                     v-model="form.password"
                     type="password"
-                    class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 text-gray-100 focus:border-primary-500 focus:outline-none"
+                    class="w-full bg-gray-900 border border-control-border rounded-lg px-4 py-2 text-gray-100 focus:border-primary-400 focus:outline-none"
                     required
                 />
                 <p v-if="form.errors.password" class="text-red-400 text-sm mt-1">{{ form.errors.password }}</p>
@@ -80,20 +81,14 @@ function submit() {
                     id="password_confirmation"
                     v-model="form.password_confirmation"
                     type="password"
-                    class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 text-gray-100 focus:border-primary-500 focus:outline-none"
+                    class="w-full bg-gray-900 border border-control-border rounded-lg px-4 py-2 text-gray-100 focus:border-primary-400 focus:outline-none"
                     required
                 />
             </div>
-            <button
-                type="submit"
-                :disabled="form.processing"
-                class="w-full bg-primary-600 hover:bg-primary-700 text-white py-2 rounded-lg transition disabled:opacity-50"
-            >
-                Sign Up
-            </button>
+            <AppButton type="submit" :loading="form.processing" class="w-full" label="Sign Up" />
         </form>
         <p class="text-gray-500 text-sm mt-4 text-center">
-            Already have an account? <Link :href="route('login', redirectQuery)" class="text-primary-400 hover:text-primary-300">Login</Link>
+            Already have an account? <Link :href="route('login', redirectQuery)" class="text-primary-400 underline hover:text-primary-300">Login</Link>
         </p>
     </div>
 </template>

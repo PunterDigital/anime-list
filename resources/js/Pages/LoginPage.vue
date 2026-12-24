@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue'
 import { useForm } from '@inertiajs/vue3'
 import { Passkeys } from '@laravel/passkeys'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import AppButton from '@/Components/ui/AppButton.vue'
 
 defineOptions({ layout: AppLayout })
 
@@ -62,7 +63,7 @@ async function signInWithPasskey() {
                     id="email"
                     v-model="form.email"
                     type="email"
-                    class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 text-gray-100 focus:border-primary-500 focus:outline-none"
+                    class="w-full bg-gray-900 border border-control-border rounded-lg px-4 py-2 text-gray-100 focus:border-primary-400 focus:outline-none"
                     required
                     autofocus
                 />
@@ -74,18 +75,12 @@ async function signInWithPasskey() {
                     id="password"
                     v-model="form.password"
                     type="password"
-                    class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 text-gray-100 focus:border-primary-500 focus:outline-none"
+                    class="w-full bg-gray-900 border border-control-border rounded-lg px-4 py-2 text-gray-100 focus:border-primary-400 focus:outline-none"
                     required
                 />
                 <p v-if="form.errors.password" class="text-red-400 text-sm mt-1">{{ form.errors.password }}</p>
             </div>
-            <button
-                type="submit"
-                :disabled="form.processing"
-                class="w-full bg-primary-600 hover:bg-primary-700 text-white py-2 rounded-lg transition disabled:opacity-50"
-            >
-                Login
-            </button>
+            <AppButton type="submit" :loading="form.processing" class="w-full" label="Login" />
         </form>
 
         <template v-if="passkeySupported">
@@ -94,10 +89,11 @@ async function signInWithPasskey() {
                 <span class="text-xs text-gray-500 uppercase tracking-wider">or</span>
                 <span class="flex-1 h-px bg-gray-800" />
             </div>
-            <button
-                type="button"
+            <AppButton
+                severity="secondary"
+                outlined
                 :disabled="passkeyBusy"
-                class="w-full flex items-center justify-center gap-2 border border-gray-700 hover:bg-gray-900 text-gray-100 py-2 rounded-lg transition disabled:opacity-50"
+                class="w-full"
                 @click="signInWithPasskey"
             >
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5">
@@ -106,12 +102,12 @@ async function signInWithPasskey() {
                 </svg>
                 <span v-if="passkeyBusy">Waiting for passkey…</span>
                 <span v-else>Sign in with a passkey</span>
-            </button>
+            </AppButton>
             <p v-if="passkeyError" class="text-red-400 text-sm mt-2 text-center">{{ passkeyError }}</p>
         </template>
 
         <p class="text-gray-500 text-sm mt-6 text-center">
-            Don't have an account? <Link :href="route('register', redirectQuery)" class="text-primary-400 hover:text-primary-300">Sign up</Link>
+            Don't have an account? <Link :href="route('register', redirectQuery)" class="text-primary-400 underline hover:text-primary-300">Sign up</Link>
         </p>
     </div>
 </template>

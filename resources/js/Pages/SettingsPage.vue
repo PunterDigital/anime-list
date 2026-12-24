@@ -493,7 +493,7 @@ function summariseUserAgent(ua: string | null): string {
             <p class="text-sm text-gray-400 mb-4">
                 Issue tokens for third-party integrations.
                 Each token can read and modify your list on your behalf — treat them like passwords.
-                See the <Link :href="route('developers')" class="text-emerald-400 hover:underline">developer docs</Link>
+                See the <Link :href="route('developers')" class="text-primary-400 underline hover:text-primary-300">developer docs</Link>
                 for endpoint details.
             </p>
 

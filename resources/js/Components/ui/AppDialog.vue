@@ -115,7 +115,7 @@ onBeforeUnmount(closed)
                                 type="button"
                                 aria-label="Close"
                                 data-ui="dialog-close"
-                                class="relative flex size-10 cursor-pointer items-center justify-center rounded-full border border-transparent text-control-muted transition-[background-color,color,outline-color] duration-200 hover:bg-control-secondary focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-control-ring"
+                                class="relative flex size-10 cursor-pointer items-center justify-center rounded-full border border-transparent text-control-muted transition-[background-color,color,outline-color] duration-200 hover:bg-control-secondary-hover focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-control-ring"
                                 @click="close"
                             >
                                 <svg viewBox="0 0 14 14" fill="currentColor" class="size-4" aria-hidden="true">

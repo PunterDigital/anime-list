@@ -48,7 +48,7 @@ function progressPercent(entry: ListEntryResource): number {
                         </div>
                     </div>
                     <div class="absolute top-1.5 right-1.5">
-                        <span class="rounded bg-gray-900/80 px-1 py-0.5 text-[9px] font-medium text-gray-300">
+                        <span class="rounded bg-gray-950/90 px-1 py-0.5 text-[9px] font-medium text-gray-300">
                             {{ entry.progress }}/{{ entry.anime?.episodes ?? '?' }}
                         </span>
                     </div>

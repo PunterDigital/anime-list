@@ -344,7 +344,7 @@ const methodBadge: Record<Endpoint['method'], string> = {
                 </p>
                 <ol class="ml-6 list-decimal space-y-2 text-gray-400">
                     <li>
-                        From the <Link :href="route('settings')" class="text-emerald-400 hover:underline">Settings page</Link>
+                        From the <Link :href="route('settings')" class="text-primary-400 underline hover:text-primary-300">Settings page</Link>
                         → <strong>API Tokens</strong> — recommended for personal integrations. The
                         plain-text token is shown once; copy it immediately.
                     </li>

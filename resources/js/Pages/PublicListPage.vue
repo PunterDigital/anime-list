@@ -125,7 +125,7 @@ const sortOptions = [
             <div class="flex items-center justify-between">
                 <select
                     v-model="sortField"
-                    class="rounded border border-gray-700 bg-gray-800 px-2 py-1 text-sm text-gray-300"
+                    class="rounded border border-control-border bg-gray-800 px-2 py-1 text-sm text-gray-300"
                 >
                     <option v-for="opt in sortOptions" :key="opt.value" :value="opt.value">
                         {{ opt.label }}

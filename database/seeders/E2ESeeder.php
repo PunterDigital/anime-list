@@ -325,6 +325,12 @@ class E2ESeeder extends Seeder
             'email' => 'offline-e2e@example.com',
             'list_is_public' => true,
         ]);
+
+        // On for everyone on the live site, so the checks that go through every public
+        // page see them too (card 6684).
+        foreach (['company-pages', 'public-api', 'playlists', 'landing-page'] as $flag) {
+            app(FeatureFlagService::class)->setGlobalStatus($flag, 'everyone');
+        }
     }
 
     private function ratingTitle(string $title, string $slug): Anime

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/Layouts/AppLayout.vue'
+import AppButton from '@/Components/ui/AppButton.vue'
 
 defineOptions({ layout: AppLayout })
 
@@ -47,7 +48,7 @@ const signals = [
             <h2 class="text-xl font-semibold text-gray-200">Where the data comes from</h2>
             <p class="leading-relaxed text-gray-400">
                 Almost all of the anime data on AniTrack comes from upstream. Titles, synopses, cover art, formats, episode counts, air dates, studios, genres, trailers, streaming links and community scores are fetched from the
-                <a href="https://anilist.co" target="_blank" rel="noopener noreferrer" class="text-primary-400 transition hover:text-primary-300">AniList</a>
+                <a href="https://anilist.co" target="_blank" rel="noopener noreferrer" class="text-primary-400 underline transition hover:text-primary-300">AniList</a>
                 public GraphQL API. AniList is a community-maintained database, and we are grateful to everyone who keeps it accurate.
             </p>
             <p class="leading-relaxed text-gray-400">
@@ -93,7 +94,7 @@ const signals = [
                 On top of the scheduled syncs, a nightly job works through any show whose data has gone stale. Once a long-finished show has been refreshed it is retired from that sweep, so we spend our API budget on the shows that are actually changing.
             </p>
             <p class="leading-relaxed text-gray-400">
-                If you spot something wrong, the fix usually belongs upstream: correct it on AniList and it will flow through to AniTrack on the next sync. If it still looks wrong after a few days, or the problem is in a synopsis or title we wrote ourselves, <Link :href="route('contact')" class="text-primary-400 transition hover:text-primary-300">let us know</Link>.
+                If you spot something wrong, the fix usually belongs upstream: correct it on AniList and it will flow through to AniTrack on the next sync. If it still looks wrong after a few days, or the problem is in a synopsis or title we wrote ourselves, <Link :href="route('contact')" class="text-primary-400 underline transition hover:text-primary-300">let us know</Link>.
             </p>
         </section>
 
@@ -142,12 +143,9 @@ const signals = [
             <p class="leading-relaxed text-gray-400">
                 We are happy to go into more detail about any of this, or to hear how the recommendations are working for you.
             </p>
-            <Link
-                :href="route('contact')"
-                class="inline-block rounded-lg bg-primary-600 px-5 py-2 text-sm font-medium text-white transition hover:bg-primary-700"
-            >
-                Contact us
-            </Link>
+            <AppButton
+                :href="route('contact')" label="Contact us"
+            />
         </section>
     </div>
 </template>

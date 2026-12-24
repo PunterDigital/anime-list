@@ -4,6 +4,7 @@ import { useForm, usePage } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import TurnstileWidget from '@/Components/TurnstileWidget.vue'
 import type { BusinessInfo } from '@/types'
+import AppButton from '@/Components/ui/AppButton.vue'
 
 defineOptions({ layout: AppLayout })
 
@@ -50,7 +51,7 @@ function submit() {
     })
 }
 
-const inputClass = 'w-full rounded-lg border border-gray-700 bg-gray-900 px-4 py-2 text-gray-100 focus:border-primary-500 focus:outline-none'
+const inputClass = 'w-full rounded-lg border border-control-border bg-gray-900 px-4 py-2 text-gray-100 focus:border-primary-400 focus:outline-none'
 </script>
 
 <template>
@@ -157,13 +158,12 @@ const inputClass = 'w-full rounded-lg border border-gray-700 bg-gray-900 px-4 py
                         <p v-if="form.errors.turnstile_token" class="mt-1 text-sm text-red-400">{{ form.errors.turnstile_token }}</p>
                     </div>
 
-                    <button
+                    <AppButton
                         type="submit"
-                        :disabled="form.processing || captchaBlocked || captchaUnavailable"
-                        class="rounded-lg bg-primary-600 px-6 py-2 text-white transition hover:bg-primary-700 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                        {{ form.processing ? 'Sending…' : 'Send message' }}
-                    </button>
+                        :loading="form.processing"
+                        :disabled="captchaBlocked || captchaUnavailable"
+                        :label="form.processing ? 'Sending…' : 'Send message'"
+                    />
                 </form>
             </section>
 
@@ -173,12 +173,12 @@ const inputClass = 'w-full rounded-lg border border-gray-700 bg-gray-900 px-4 py
                     <ul class="space-y-2 text-gray-400">
                         <li>
                             Wrong or missing anime data? It comes from
-                            <a href="https://anilist.co" target="_blank" rel="noopener noreferrer" class="text-primary-400 hover:text-primary-300">AniList</a>.
+                            <a href="https://anilist.co" target="_blank" rel="noopener noreferrer" class="text-primary-400 underline hover:text-primary-300">AniList</a>.
                             Fixing it there fixes it here on the next sync, unless the synopsis or title is one we wrote ourselves, in which case tell us.
                         </li>
                         <li>
                             Curious how recommendations work?
-                            <Link :href="route('how-it-works')" class="text-primary-400 hover:text-primary-300">We explain it here</Link>.
+                            <Link :href="route('how-it-works')" class="text-primary-400 underline hover:text-primary-300">We explain it here</Link>.
                         </li>
                     </ul>
                 </div>

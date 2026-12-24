@@ -16,6 +16,7 @@ import { LIST_STATUS_LABELS, LIST_STATUSES } from '@/types'
 import { useCountdown } from '@/composables/useCountdown'
 import { useListMutations } from '@/composables/useListMutations'
 import { statusDotClass } from '@/composables/useLibraryTheme'
+import AppButton from '@/Components/ui/AppButton.vue'
 
 defineOptions({ layout: AppLayout })
 
@@ -381,27 +382,18 @@ function displayScore(): string {
 
                     <div class="flex-1" />
 
-                    <button
-                        type="button"
-                        class="inline-flex items-center gap-1.5 rounded-lg bg-primary-500 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-primary-600 disabled:cursor-not-allowed disabled:opacity-50"
+                    <AppButton
+                        size="small"
                         :disabled="!canIncrement || updateMutation.isPending.value"
+                        label="+1 episode"
                         @click="incrementProgress"
-                    >
-                        <svg viewBox="0 0 20 20" fill="currentColor" class="h-3.5 w-3.5">
-                            <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
-                        </svg>
-                        +1 episode
-                    </button>
-                    <button
-                        type="button"
-                        class="inline-flex items-center gap-1.5 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1.5 text-xs text-gray-200 transition hover:bg-gray-700"
-                        @click="editModalOpen = true"
-                    >
+                    />
+                    <AppButton size="small" severity="secondary" @click="editModalOpen = true">
                         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M14 3l3 3-9 9H5v-3l9-9zM13 4l3 3" />
                         </svg>
                         Edit
-                    </button>
+                    </AppButton>
                 </template>
                 <template v-else-if="isAuthenticated">
                     <div class="text-sm text-gray-400">Not in your list</div>
@@ -410,7 +402,7 @@ function displayScore(): string {
                 </template>
                 <template v-else>
                     <div class="text-sm text-gray-400">
-                        <Link :href="route('login', { redirect: page.url })" class="text-primary-400 transition hover:text-primary-300">Sign in</Link>
+                        <Link :href="route('login', { redirect: page.url })" class="text-primary-400 underline transition hover:text-primary-300">Sign in</Link>
                         to track this anime
                     </div>
                 </template>

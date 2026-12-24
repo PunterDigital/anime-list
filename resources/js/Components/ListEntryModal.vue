@@ -136,11 +136,11 @@ const displayTitle = computed(() => props.anime.title_english || props.anime.tit
                     Progress
                 </label>
                 <div class="flex items-center gap-2">
-                    <input
+                    <AppInputText
                         v-model.number="progress"
                         type="number"
                         min="0"
-                        class="w-20 rounded border border-gray-700 bg-gray-800 px-2 py-1.5 text-gray-200 text-sm"
+                        class="w-24"
                     />
                     <span class="text-gray-500">/ {{ anime.episodes ?? '?' }}</span>
                 </div>

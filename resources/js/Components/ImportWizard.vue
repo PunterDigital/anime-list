@@ -187,7 +187,7 @@ function reset() {
             </p>
 
             <label class="flex items-center gap-2 text-sm text-gray-300">
-                <input v-model="overwrite" type="checkbox" class="rounded border-gray-600" />
+                <input v-model="overwrite" type="checkbox" class="rounded border-control-border" />
                 Overwrite existing entries
             </label>
 

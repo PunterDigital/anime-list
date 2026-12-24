@@ -22,14 +22,14 @@ const clamped = computed(() => Math.min(100, Math.max(0, props.value)))
         aria-valuemin="0"
         aria-valuemax="100"
         :aria-valuenow="mode === 'determinate' ? clamped : undefined"
-        class="relative h-5 overflow-hidden rounded-md bg-control-track"
+        class="relative h-5 overflow-hidden rounded-lg border border-control-border bg-gray-950"
     >
         <div
             v-if="mode === 'determinate'"
             class="absolute inset-y-0 left-0 flex items-center justify-center overflow-hidden bg-control-accent transition-[width] duration-1000 ease-in-out"
             :style="{ width: `${clamped}%` }"
         >
-            <span v-if="showValue && clamped > 0" class="text-xs font-semibold leading-5 text-control-on-accent">{{ clamped }}%</span>
+            <span v-if="showValue && clamped > 0" class="text-xs font-semibold leading-none text-control-on-accent">{{ clamped }}%</span>
         </div>
         <template v-else>
             <div class="app-progress-bar-long absolute inset-y-0 bg-control-accent" />

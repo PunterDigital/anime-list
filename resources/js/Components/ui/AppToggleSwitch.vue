@@ -23,7 +23,7 @@ const { rootClass, rootStyle, controlAttrs } = useSplitAttrs()
         />
         <span
             aria-hidden="true"
-            class="absolute inset-0 rounded-[30px] border border-transparent bg-control-track shadow-[0_1px_2px_0_rgba(18,18,23,0.05)] transition-[background-color,color,border-color,outline-color,box-shadow] duration-200 group-hover:bg-control-track-hover peer-checked:bg-control-accent group-hover:peer-checked:bg-control-accent-hover peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-control-accent peer-disabled:opacity-60"
+            class="absolute inset-0 rounded-[30px] border border-control-border bg-control-track shadow-[0_1px_2px_0_rgba(18,18,23,0.05)] transition-[background-color,color,border-color,outline-color,box-shadow] duration-200 group-hover:bg-control-track-hover peer-checked:border-control-accent-text peer-checked:bg-control-accent group-hover:peer-checked:bg-control-accent-hover peer-focus-visible:outline peer-focus-visible:outline-1 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-control-accent-text peer-disabled:opacity-60"
         />
         <span
             aria-hidden="true"

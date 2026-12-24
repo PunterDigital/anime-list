@@ -4,6 +4,7 @@ import { router } from '@inertiajs/vue3'
 import type { User } from '@/types'
 import UserAvatar from '@/Components/UserAvatar.vue'
 import { useFeature } from '@/composables/useFeature'
+import AppButton from '@/Components/ui/AppButton.vue'
 
 defineProps<{
     user: User | null
@@ -84,7 +85,7 @@ function handleLogout() {
                 </template>
                 <template v-else>
                     <Link :href="route('login')" class="text-gray-400 hover:text-gray-100 transition">Login</Link>
-                    <Link :href="route('register')" class="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg transition text-sm">Sign Up</Link>
+                    <AppButton :href="route('register')" size="small" label="Sign Up" />
                 </template>
             </div>
         </div>

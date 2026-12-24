@@ -5,7 +5,7 @@ import { fieldClasses } from './fieldClasses'
 // placeholder, disabled, class, listeners) go straight to the input.
 withDefaults(defineProps<{ invalid?: boolean }>(), { invalid: false })
 
-const model = defineModel<string | null | undefined>()
+const model = defineModel<string | number | null | undefined>()
 </script>
 
 <template>

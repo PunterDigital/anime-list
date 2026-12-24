@@ -13,46 +13,43 @@
     --color-primary-900: #312e81;
     --color-primary-950: #1e1b4b;
 
-    --color-surface-0: #030712;
-    --color-surface-50: #111827;
-    --color-surface-100: #1f2937;
-    --color-surface-200: #374151;
-    --color-surface-300: #4b5563;
-    --color-surface-400: #6b7280;
-    --color-surface-500: #9ca3af;
-    --color-surface-600: #d1d5db;
-    --color-surface-700: #e5e7eb;
-    --color-surface-800: #f3f4f6;
-    --color-surface-900: #f9fafb;
-
     /*
-     * Form controls (card 4272): the colours PrimeVue's Aura dark theme gave
-     * them, so the local components in resources/js/Components/ui look the
-     * same. Aura uses Tailwind 3's hex palette (emerald, zinc, red), which
-     * differs slightly from Tailwind 4's OKLCH one, hence plain hex values.
+     * Form controls (cards 4272 and 6706), in the site's own indigo and navy. Indigo
+     * comes in two: `accent` is a fill with white text on it (6.29:1), `accent-text`
+     * is for text, thin lines and focus rings, where the fill is too dark (2.8:1 on a
+     * card). `border` is 3:1 or more on the page, a card and a dialog (card 6684).
      */
-    --color-control-accent: #34d399;
-    --color-control-accent-hover: #6ee7b7;
-    --color-control-accent-active: #a7f3d0;
-    --color-control-on-accent: #18181b;
-    --color-control-field: #09090b;
-    --color-control-border: #52525b;
-    --color-control-border-hover: #71717a;
-    --color-control-muted: #a1a1aa;
-    --color-control-secondary: #27272a;
-    --color-control-secondary-hover: #3f3f46;
-    --color-control-secondary-active: #52525b;
-    --color-control-secondary-text: #d4d4d8;
-    --color-control-secondary-text-hover: #e4e4e7;
-    --color-control-track: #3f3f46;
-    --color-control-track-hover: #52525b;
-    --color-control-knob-hover: #d4d4d8;
+    --color-control-accent: #4f46e5;
+    --color-control-accent-hover: #4338ca;
+    --color-control-accent-active: #3730a3;
+    --color-control-accent-text: #818cf8;
+    --color-control-on-accent: #ffffff;
+    --color-control-field: #101828;
+    --color-control-border: #6a7282;
+    --color-control-border-hover: #99a1af;
+    --color-control-muted: #99a1af;
+    --color-control-secondary: #1e2939;
+    --color-control-secondary-hover: #364153;
+    --color-control-secondary-active: #4a5565;
+    --color-control-secondary-text: #d1d5dc;
+    --color-control-secondary-text-hover: #f3f4f6;
+    --color-control-track: #364153;
+    --color-control-track-hover: #4a5565;
+    --color-control-knob-hover: #d1d5dc;
     --color-control-danger: #f87171;
     --color-control-danger-border: #b91c1c;
-    /* Part 2: Select, Dialog, Slider and Toast. */
     --color-control-invalid: #fca5a5;
-    --color-control-overlay: #18181b;
-    --color-control-ring: #d4d4d8;
+    --color-control-overlay: #1e2939;
+    --color-control-ring: #d1d5dc;
+
+    /*
+     * Card 6684: gray-500 and gray-600 are too dark for text on this site (4.16:1 and
+     * 2.66:1 on the page, less on cards), so as a text colour both give gray-400
+     * (7.74:1). Lines and backgrounds keep the real values.
+     */
+    --text-color-gray-500: var(--color-gray-400);
+    --text-color-gray-600: var(--color-gray-400);
+
     --color-toast-success: #22c55e;
     --color-toast-success-border: #15803d;
     --color-toast-info: #3b82f6;
@@ -64,7 +61,7 @@
 }
 
 body {
-    font-family: Inter, system-ui, -apple-system, sans-serif;
+    font-family: system-ui, -apple-system, sans-serif;
 }
 
 /* PrimeVue's dark theme set this (card 4272): native controls such as the

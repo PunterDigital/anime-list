@@ -265,7 +265,7 @@ async function deletePlaylist() {
                             <input
                                 type="checkbox"
                                 :checked="item.is_optional"
-                                class="rounded border-gray-600"
+                                class="rounded border-control-border"
                                 @change="updateItem(item, { is_optional: !item.is_optional })"
                             />
                             Optional
@@ -282,7 +282,7 @@ async function deletePlaylist() {
                         <input
                             :value="item.note ?? ''"
                             type="text"
-                            class="w-full bg-transparent border-0 border-b border-gray-800 text-sm text-gray-400 placeholder-gray-600 focus:border-primary-500 focus:ring-0 px-0 py-1"
+                            class="w-full bg-transparent border-0 border-b border-gray-800 text-sm text-gray-400 placeholder-gray-400 focus:border-primary-400 focus:ring-0 px-0 py-1"
                             placeholder="Add a note (e.g. 'Watch after Season 1 episode 12')..."
                             @blur="($event.target as HTMLInputElement).value !== (item.note ?? '') && updateItem(item, { note: ($event.target as HTMLInputElement).value || null })"
                         />

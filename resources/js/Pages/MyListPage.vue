@@ -122,6 +122,9 @@ const { visible: visibleEntries, remaining, showMore } = useRenderLimit(filtered
 
 const totalCount = computed(() => Object.values(props.counts).reduce((n, c) => n + c, 0))
 
+// A new list shows where to start, not zeros and filters (card 6688).
+const isEmpty = computed(() => props.entries.length === 0)
+
 const stats = computed(() => {
     const watching = props.counts?.watching ?? 0
     const completed = props.counts?.completed ?? 0
@@ -215,7 +218,7 @@ const sortOptions = [
             <h1 class="text-3xl font-bold tracking-tight text-gray-100 sm:text-4xl">
                 Your collection
             </h1>
-            <p class="mt-2 max-w-2xl text-sm text-gray-400">
+            <p v-if="!isEmpty" class="mt-2 max-w-2xl text-sm text-gray-400">
                 {{ totalCount }} titles · {{ stats.totalEp.toLocaleString('en-US') }} episodes watched · {{ stats.days }} days of your life.
             </p>
         </div>
@@ -242,12 +245,12 @@ const sortOptions = [
                 </svg>
                 {{ copied ? 'Copied!' : 'Share' }}
             </button>
-            <a :href="route('list.export')" class="text-sm text-gray-400 transition hover:text-gray-200">Export XML</a>
-            <Link :href="route('import')" class="text-sm text-gray-400 transition hover:text-gray-200">Import</Link>
+            <a v-if="!isEmpty" :href="route('list.export')" class="text-sm text-gray-400 transition hover:text-gray-200">Export XML</a>
+            <Link v-if="!isEmpty" :href="route('import')" class="text-sm text-gray-400 transition hover:text-gray-200">Import</Link>
         </div>
 
         <!-- Stats grid -->
-        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div v-if="!isEmpty" class="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div class="rounded-lg border border-gray-800 bg-gray-900/50 p-4">
                 <p class="mb-2 font-mono text-[11px] uppercase tracking-wider text-gray-500">Watching</p>
                 <p class="text-2xl font-bold text-primary-400">{{ stats.watching }}</p>
@@ -271,7 +274,7 @@ const sortOptions = [
         </div>
 
         <!-- Status tabs -->
-        <div class="flex items-center gap-1 overflow-x-auto border-b border-gray-800">
+        <div v-if="!isEmpty" class="flex items-center gap-1 overflow-x-auto border-b border-gray-800">
             <button
                 v-for="t in tabs"
                 :key="t.key"
@@ -292,7 +295,7 @@ const sortOptions = [
         </div>
 
         <!-- Toolbar -->
-        <div class="flex flex-wrap items-center gap-2">
+        <div v-if="!isEmpty" class="flex flex-wrap items-center gap-2">
             <div class="flex min-w-[220px] max-w-[340px] flex-1 items-center gap-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1.5 text-gray-400 focus-within:border-gray-600">
                 <svg viewBox="0 0 20 20" fill="currentColor" class="h-3.5 w-3.5">
                     <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd" />
@@ -366,11 +369,22 @@ const sortOptions = [
             v-if="filteredEntries.length === 0"
             class="rounded-xl border border-dashed border-gray-700 bg-gray-900/30 px-6 py-16 text-center"
         >
-            <p class="text-lg font-medium text-gray-200">Nothing here yet</p>
-            <p class="mt-1 text-sm text-gray-500">
-                <template v-if="filterText || selectedGenres.length">No entries match your filters.</template>
-                <template v-else>Start by searching for an anime or importing from MAL.</template>
-            </p>
+            <template v-if="isEmpty">
+                <p class="text-lg font-medium text-gray-200">Your list is empty</p>
+                <p class="mt-1 text-sm text-gray-400">Find something you're watching, or bring your list with you.</p>
+                <div class="mt-6 flex flex-wrap justify-center gap-3">
+                    <AppButton label="Browse anime" :href="route('anime.index')" />
+                    <AppButton label="Import from MyAnimeList" severity="secondary" :href="route('import')" />
+                </div>
+            </template>
+            <template v-else-if="filterText || selectedGenres.length">
+                <p class="text-lg font-medium text-gray-200">No matches</p>
+                <p class="mt-1 text-sm text-gray-400">No entries match your filters.</p>
+            </template>
+            <template v-else-if="activeStatus !== 'all'">
+                <p class="text-lg font-medium text-gray-200">Nothing in {{ LIST_STATUS_LABELS[activeStatus] }}</p>
+                <p class="mt-1 text-sm text-gray-400">Titles you give this status show up here.</p>
+            </template>
         </div>
 
         <LibraryCardsView

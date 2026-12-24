@@ -6,6 +6,7 @@ import CoverImage from '@/Components/CoverImage.vue'
 import { useFeature } from '@/composables/useFeature'
 import ScoreBadge from '@/Components/ScoreBadge.vue'
 import AddToListButton from '@/Components/AddToListButton.vue'
+import AppButton from '@/Components/ui/AppButton.vue'
 import ListEntryDialog from '@/Components/ListEntryDialog.vue'
 import TrailerFacade from '@/Components/TrailerFacade.vue'
 import { EMPTY_IMAGE } from '@/lib/emptyImage'
@@ -409,10 +410,14 @@ function displayScore(): string {
                     <AddToListButton :anime="anime" :initial-entry="null" />
                 </template>
                 <template v-else>
-                    <div class="text-sm text-gray-400">
+                    <div class="min-w-0 flex-1 text-sm text-gray-400">
+                        <Link :href="route('register', { redirect: page.url })" class="text-primary-400 transition hover:text-primary-300">Create a free account</Link>
+                        or
                         <Link :href="route('login', { redirect: page.url })" class="text-primary-400 transition hover:text-primary-300">Sign in</Link>
                         to track this anime
                     </div>
+                    <!-- The same button as for a member, in the same place (card 6688). -->
+                    <AppButton label="Add to List" size="small" :href="route('register', { redirect: page.url })" />
                 </template>
             </div>
 

@@ -119,6 +119,7 @@ class PlaylistController extends Controller
             'anime_id' => ['required', 'integer', 'exists:anime,id'],
             'note' => ['nullable', 'string', 'max:500'],
             'is_optional' => ['boolean'],
+            'position' => ['sometimes', 'integer', 'min:1'],
         ]);
 
         $item = $this->playlistService->addItem(
@@ -126,6 +127,7 @@ class PlaylistController extends Controller
             $request->input('anime_id'),
             $request->input('note'),
             $request->boolean('is_optional'),
+            $request->has('position') ? $request->integer('position') : null,
         );
 
         $item->load('anime:id,slug,title_romaji,title_english,cover_image_medium,cover_image_large,cover_image_color,format,status,episodes,average_score,season,season_year,anilist_id');

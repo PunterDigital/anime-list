@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useListStatuses } from '@/composables/useListStatuses'
 import type { ListStatus } from '@/types'
-import { LIST_STATUS_LABELS } from '@/types'
+import { LIST_STATUS_LABELS, LIST_STATUSES } from '@/types'
 
-const props = defineProps<{
+defineProps<{
     activeStatus: ListStatus | 'all'
     counts: Record<string, number>
 }>()
@@ -13,9 +11,7 @@ const emit = defineEmits<{
     change: [status: ListStatus | 'all']
 }>()
 
-const available = useListStatuses()
-const STATUSES: (ListStatus | 'all')[] = ['all', 'watching', 'ready_to_watch', 'completed', 'plan_to_watch', 'on_hold', 'dropped']
-const statuses = computed(() => available(STATUSES, (props.counts.ready_to_watch ?? 0) > 0))
+const statuses: (ListStatus | 'all')[] = ['all', ...LIST_STATUSES]
 
 function label(status: ListStatus | 'all'): string {
     return status === 'all' ? 'All' : LIST_STATUS_LABELS[status]

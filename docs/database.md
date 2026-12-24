@@ -418,7 +418,7 @@ Stores each user's personal anime list entries with status, score, progress, and
 | `user_id` | `bigint unsigned` | No | -- | FK to `users.id` |
 | `anime_id` | `bigint unsigned` | No | -- | FK to `anime.id` |
 | `status` | `varchar(20)` | No | -- | Watch status: `watching`, `completed`, `on_hold`, `dropped`, `plan_to_watch`, `ready_to_watch` |
-| `score` | `tinyint unsigned` | No | `0` | User score (0-100 internal scale; 0 = unscored) |
+| `score` | `tinyint unsigned` | No | `0` | User score (0-10; 0 = unscored) |
 | `progress` | `smallint unsigned` | No | `0` | Episodes watched |
 | `rewatch_count` | `smallint unsigned` | No | `0` | Number of rewatches |
 | `started_at` | `date` | Yes | `NULL` | Date user started watching |
@@ -454,7 +454,7 @@ Stores each user's personal anime list entries with status, score, progress, and
 - `on_hold` -- Temporarily paused
 - `dropped` -- Stopped watching
 - `plan_to_watch` -- Intend to watch later
-- `ready_to_watch` -- Downloaded, not started (flag `ready-to-watch`)
+- `ready_to_watch` -- Downloaded, not started
 
 ---
 
@@ -712,7 +712,7 @@ Laravel failed job log table.
 | User | `user()` | `BelongsTo` | `User` | `user_id` |
 | Anime | `anime()` | `BelongsTo` | `Anime` | `anime_id` |
 
-**Accessor:** `display_score` -- returns score divided by 10 (0-10 scale)
+**Accessor:** `display_score` -- the stored score (0-10)
 
 ### AiringSchedule (`App\Models\AiringSchedule`)
 
@@ -807,22 +807,25 @@ Complete list of all custom and notable indexes across the schema.
 
 ## 5. Score Storage
 
-AniTrack uses a **two-tier score system** to balance precision and display simplicity.
+AniList's scores and the users' own list scores are on different scales.
 
-### Internal Storage (0-100 integer)
+### AniList Scores (0-100 integer)
 
-All scores are stored as unsigned integers on a 0-100 scale in the database:
+AniList's scores are stored as unsigned integers on a 0-100 scale:
 
 - **`anime.average_score`** -- AniList's average score, stored as-is (0-100)
 - **`anime.mean_score`** -- AniList's mean score, stored as-is (0-100)
 - **`anime.bayesian_score`** -- Calculated internally (0-100)
-- **`user_anime_lists.score`** -- User's personal score (0-100, where 0 means unscored)
 
 Using integers avoids floating-point precision issues in the database and allows efficient indexing and comparisons.
 
+### List Scores (0-10 integer)
+
+**`user_anime_lists.score`** is the user's own score, a whole number from 0 to 10 where 0 means unscored. It is stored, sent and shown the same (since April 2026).
+
 ### Display (0-10 float)
 
-Scores are divided by 10 when displayed to the user, yielding a **0.0 to 10.0 scale** with one decimal place (matching MAL's familiar 10-point system).
+AniList's scores are divided by 10 when displayed to the user, yielding a **0.0 to 10.0 scale** with one decimal place (matching MAL's familiar 10-point system).
 
 ### Normalization Methods
 
@@ -838,9 +841,9 @@ public static function normalizeScore(?int $score): ?float
 **`UserAnimeList::$display_score`** (accessor on the UserAnimeList model):
 
 ```php
-public function getDisplayScoreAttribute(): ?float
+public function getDisplayScoreAttribute(): ?int
 {
-    return $this->score !== null ? round($this->score / 10, 1) : null;
+    return $this->score;
 }
 ```
 

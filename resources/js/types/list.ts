@@ -81,10 +81,13 @@ export interface ImportStatus {
 }
 
 export const LIST_STATUS_LABELS: Record<ListStatus, string> = {
-    watching: 'Watching',
+    plan_to_watch: 'Plan to Watch',
     ready_to_watch: 'Ready to Watch',
+    watching: 'Watching',
     completed: 'Completed',
     on_hold: 'On Hold',
     dropped: 'Dropped',
-    plan_to_watch: 'Plan to Watch',
 }
+
+/** Every status in the order Shay chose (card 6640). Each tab row and menu reads this. */
+export const LIST_STATUSES = Object.keys(LIST_STATUS_LABELS) as ListStatus[]

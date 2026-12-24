@@ -613,7 +613,7 @@ Parses a MAL XML export file and caches the entries for confirmation.
 Unknown statuses default to `STATUS_PLAN_TO_WATCH`. An entry that is `STATUS_READY_TO_WATCH` here stays so when MAL says
 `Plan to Watch`, because the export writes it that way.
 
-**Score conversion:** MAL score (0-10 integer) multiplied by 10, capped at 100. A score of 0 remains 0 (treated as "unscored").
+**Score conversion:** MAL score (0-10 integer) is kept as it is, capped at 10. A score of 0 remains 0 (treated as "unscored").
 
 **Date handling:** `0000-00-00` dates are converted to `null`.
 
@@ -654,7 +654,7 @@ Generates MAL-compatible XML from the user's anime list.
    - `series_episodes`: episode count (0 if null)
    - `my_watched_episodes`: progress
    - `my_start_date` / `my_finish_date`: `Y-m-d` format or `0000-00-00`
-   - `my_score`: internal score (0-100) divided by 10, rounded (back to 0-10 scale)
+   - `my_score`: the list score as stored (0-10)
    - `my_status`: reverse-mapped from internal constants to MAL strings
    - `my_rewatching`: `1` or `0`
    - `my_rewatching_ep`: always `0`

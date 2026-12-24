@@ -12,11 +12,10 @@ import { EMPTY_IMAGE } from '@/lib/emptyImage'
 import { parseTrailer } from '@/lib/trailer'
 import type { AnimeDetail, RowCard, EpisodeEntry, SeasonEntry, StudioEntry, VoiceActorEntry } from '@/types/anime'
 import type { ListEntryResource, ListStatus, User } from '@/types'
-import { LIST_STATUS_LABELS } from '@/types'
+import { LIST_STATUS_LABELS, LIST_STATUSES } from '@/types'
 import { useCountdown } from '@/composables/useCountdown'
 import { useListMutations } from '@/composables/useListMutations'
 import { statusDotClass } from '@/composables/useLibraryTheme'
-import { useListStatuses } from '@/composables/useListStatuses'
 
 defineOptions({ layout: AppLayout })
 
@@ -166,9 +165,6 @@ function setTab(key: TabKey) {
 }
 
 // Status dropdown + quick actions
-const available = useListStatuses()
-const STATUS_OPTIONS: ListStatus[] = ['watching', 'ready_to_watch', 'completed', 'on_hold', 'dropped', 'plan_to_watch']
-const statusOptions = computed(() => available(STATUS_OPTIONS, props.list_entry?.status === 'ready_to_watch'))
 const statusMenuOpen = ref(false)
 const statusMenuRef = ref<HTMLElement | null>(null)
 const editModalOpen = ref(false)
@@ -349,7 +345,7 @@ function displayScore(): string {
                             class="absolute left-0 top-full z-50 mt-1 min-w-[170px] rounded-lg border border-gray-700 bg-gray-900 p-1 shadow-lg"
                         >
                             <button
-                                v-for="s in statusOptions"
+                                v-for="s in LIST_STATUSES"
                                 :key="s"
                                 type="button"
                                 class="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-xs text-gray-200 transition hover:bg-gray-800"

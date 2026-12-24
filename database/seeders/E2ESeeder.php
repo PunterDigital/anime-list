@@ -318,14 +318,13 @@ class E2ESeeder extends Seeder
             'last_used_at' => '2026-01-03 04:30:00',
         ])->save();
 
-        // Card 6603: the "Ready to Watch" status, for this user only (ready-to-watch.spec.ts).
-        $offline = User::factory()->create([
+        // Card 6603: an empty list for ready-to-watch.spec.ts.
+        User::factory()->create([
             'name' => 'Offline E2E',
             'username' => 'offline-e2e',
             'email' => 'offline-e2e@example.com',
             'list_is_public' => true,
         ]);
-        app(FeatureFlagService::class)->activateForUser('ready-to-watch', $offline);
     }
 
     private function ratingTitle(string $title, string $slug): Anime

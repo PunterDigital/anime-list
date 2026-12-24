@@ -26,9 +26,8 @@ function handleStatusChange(entry: ListEntryResource, status: ListStatus) {
 
 function handleScoreChange(entry: ListEntryResource, event: Event) {
     const input = event.target as HTMLInputElement
-    const displayScore = parseFloat(input.value)
-    if (isNaN(displayScore) || displayScore < 0 || displayScore > 10) return
-    const score = Math.round(displayScore * 10)
+    const score = Math.round(parseFloat(input.value))
+    if (isNaN(score) || score < 0 || score > 10) return
     emit('update', entry.id, { score })
 }
 
@@ -100,7 +99,7 @@ function incrementProgress(entry: ListEntryResource) {
                             type="number"
                             min="0"
                             max="10"
-                            step="0.5"
+                            step="1"
                             :value="entry.display_score ?? ''"
                             class="w-16 rounded border border-gray-700 bg-gray-800 px-2 py-1 text-center text-gray-200 text-xs"
                             @change="handleScoreChange(entry, $event)"

@@ -456,7 +456,7 @@ These routes are wrapped in `middleware('auth')`.
 
 | Accessor | Description |
 |----------|-------------|
-| `getDisplayScoreAttribute(): ?float` | Converts internal 0-100 score to 0-10 display scale. |
+| `getDisplayScoreAttribute(): ?int` | The list score as it is stored (0-10). |
 
 ---
 
@@ -733,9 +733,9 @@ Compact anime representation for cards/lists.
 |-----|------|-------|
 | `id` | int | |
 | `anime_id` | int | |
-| `status` | string | One of the 5 MAL statuses |
-| `score` | int/null | Raw 0-100 |
-| `display_score` | float/null | Normalized 0-10 |
+| `status` | string | One of the 6 statuses |
+| `score` | int/null | 0-10, 0 = no score |
+| `display_score` | int/null | Same as `score` |
 | `progress` | int | Episodes watched |
 | `rewatch_count` | int | |
 | `is_rewatching` | bool | |
@@ -843,8 +843,8 @@ Represents a single airing schedule entry with embedded anime data. Logs a warni
 | Field | Rules |
 |-------|-------|
 | `anime_id` | required, integer, exists:anime,id, unique:user_anime_lists (scoped to user_id, excluding soft-deleted) |
-| `status` | required, string, in: watching, completed, on_hold, dropped, plan_to_watch, and ready_to_watch with the `ready-to-watch` flag |
-| `score` | nullable, integer, min:0, max:100 |
+| `status` | required, string, in: plan_to_watch, ready_to_watch, watching, completed, on_hold, dropped |
+| `score` | nullable, integer, min:0, max:10 |
 | `progress` | nullable, integer, min:0 |
 | `started_at` | nullable, date |
 | `completed_at` | nullable, date |
@@ -863,8 +863,8 @@ Represents a single airing schedule entry with embedded anime data. Logs a warni
 
 | Field | Rules |
 |-------|-------|
-| `status` | sometimes, string, in: watching, completed, on_hold, dropped, plan_to_watch, and ready_to_watch with the `ready-to-watch` flag |
-| `score` | nullable, integer, min:0, max:100 |
+| `status` | sometimes, string, in: plan_to_watch, ready_to_watch, watching, completed, on_hold, dropped |
+| `score` | nullable, integer, min:0, max:10 |
 | `progress` | nullable, integer, min:0 |
 | `started_at` | nullable, date |
 | `completed_at` | nullable, date |

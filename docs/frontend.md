@@ -224,7 +224,7 @@ Full anime detail view. Displays:
 
 **Behavior:**
 The user's anime list. Features:
-- Status tabs (`ListStatusTabs`) for filtering by status (`all`, `watching`, `completed`, `plan_to_watch`, `on_hold`, `dropped`)
+- Status tabs (`ListStatusTabs`) for filtering by status (`all`, then `LIST_STATUSES`: `plan_to_watch`, `ready_to_watch`, `watching`, `completed`, `on_hold`, `dropped`)
 - Three view modes (`table`, `card`, `compact`) persisted to `localStorage` under key `list_view`
 - Client-side sorting by: last updated, score, title, or progress
 - Inline editing: status changes and progress increments via `useListMutations`
@@ -628,8 +628,8 @@ Clicking either opens the `ListEntryModal`.
 
 **Behavior:**
 `AppDialog` modal with form fields:
-- **Status:** dropdown (`Select`) with all 5 MAL statuses
-- **Score:** slider (`Slider`) from 0-10 in 0.5 increments (stored as 0-100 internally)
+- **Status:** dropdown (`Select`) with the 6 statuses
+- **Score:** slider (`Slider`) from 0-10 in steps of 1
 - **Progress:** number input with total episode count displayed
 - **Start/Finish dates:** date inputs
 - **Notes:** expandable textarea (collapsed by default)
@@ -1338,8 +1338,8 @@ interface ListEntryResource {
     id: number
     anime_id: number
     status: ListStatus
-    score: number | null           // internal 0-100
-    display_score: number | null   // display 0-10
+    score: number | null           // 0-10, 0 = no score
+    display_score: number | null   // same as score
     progress: number
     rewatch_count: number
     is_rewatching: boolean
@@ -1435,13 +1435,15 @@ interface ImportStatus {
 
 ```ts
 const LIST_STATUS_LABELS: Record<ListStatus, string> = {
-    watching: 'Watching',
+    plan_to_watch: 'Plan to Watch',
     ready_to_watch: 'Ready to Watch',
+    watching: 'Watching',
     completed: 'Completed',
     on_hold: 'On Hold',
     dropped: 'Dropped',
-    plan_to_watch: 'Plan to Watch',
 }
+
+const LIST_STATUSES = Object.keys(LIST_STATUS_LABELS) as ListStatus[]   // the order of every tab row and menu
 ```
 
 ---
@@ -1726,7 +1728,7 @@ List management uses `useListMutations` (TanStack Vue Query mutations via axios)
 2. `ListEntryModal` opens with default status `plan_to_watch`.
 3. User sets status, score (0-10 slider), progress, dates, and notes.
 4. On save, `storeMutation` fires `POST /api/list` with `ListEntryPayload`.
-5. Score is converted from display (0-10) to internal (0-100) before sending: `Math.round(displayScore * 10)`.
+5. The score is sent as it is (0-10); 0 goes out as `null` (no score).
 6. On success, the `['myList']` query cache is invalidated.
 
 ### Editing an Entry
@@ -1739,7 +1741,7 @@ List management uses `useListMutations` (TanStack Vue Query mutations via axios)
 ### Inline Editing (MyListPage)
 
 - **Status change:** `ListTableView` and `ListCompactView` have inline `Select` dropdowns. Changes emit `update` with `{ status }`.
-- **Score change:** `ListTableView` has an inline number input. Changes emit `update` with `{ score }` (converted to 0-100).
+- **Score change:** `ListTableView` has an inline number input. Changes emit `update` with `{ score }` (0-10).
 - **Progress increment:** "+" button emits `update` with `{ progress: currentProgress + 1 }`.
 - All inline updates go through `updateMutation.mutate()`.
 

@@ -431,6 +431,9 @@ as `php <that dir>/composer/composer.phar`.
   `watchedEpisodes()` / `sumWatchedEpisodes()`: some old rows are over the total. Remove is a soft delete with Undo
   (`POST /api/list/{entry}/restore`). Toasts take an `action` and stay while they have the pointer or the focus.
   E2E: `list-rules.spec.ts`.
+- Home's "Continue watching" (card 6679, flag `continue-watching`): `UserListService::continueWatching()`, drawn by
+  `ContinueWatchingRow.vue`, which downloads only when the page got entries. The `continueWatching` prop is left out for guests
+  and empty lists. The order is settled when the row appears. E2E: `continue-watching.spec.ts`.
 - My List under SSR (card 6282): the Share link is `route('profile.list', …)`, never `window.location`,
   and the first status tab comes from `page.url`, so the server and the browser draw the same list.
   `ssr.spec.ts` signs in as `shelf-e2e` and checks `/list` and `/list?status=watching`.

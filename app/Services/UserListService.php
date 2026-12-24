@@ -29,6 +29,25 @@ class UserListService
     }
 
     /**
+     * Home's "Continue watching" row (card 6679): the last ones someone changed.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function continueWatching(User $user, int $limit = 12): array
+    {
+        $entries = $user->animeList()
+            ->where('status', UserAnimeList::STATUS_WATCHING)
+            ->whereHas('anime', fn ($anime) => $anime->visible())
+            ->with(['anime:id,slug,title_romaji,title_english,format,episodes,cover_image_large,cover_image_medium,cover_image_color,average_score'])
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get();
+
+        return ListPageEntryResource::collection($entries)->resolve();
+    }
+
+    /**
      * The entries anyone may see. Signed-out viewers don't get titles an
      * admin marked NSFW (card 4198), in the entries or the counts.
      */

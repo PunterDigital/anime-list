@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\DiscoverService;
 use App\Services\FeatureFlagService;
+use App\Services\UserListService;
 use App\Support\CardFields;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ class DiscoverController extends Controller
         private readonly FeatureFlagService $featureFlags,
     ) {}
 
-    public function index(): Response
+    public function index(UserListService $lists): Response
     {
         $user = Auth::user();
         $moreLikeIt = $user ? $this->service->moreLikeIt($user) : null;
@@ -44,8 +45,17 @@ class DiscoverController extends Controller
                 'anchor' => CardFields::card($moreLikeIt['anchor'], CardFields::ROW),
                 'similar' => CardFields::only($moreLikeIt['similar'], CardFields::GRID),
             ] : null,
-            'pickedForYou' => $picked ? ['items' => CardFields::only($picked['items'], CardFields::GRID)] + $picked : null,
+            'pickedForYou' => $picked ? [
+                'items' => CardFields::only($picked['items'], CardFields::GRID),
+                // Without a score of their own these are only popular titles (card 6679).
+                'tuned' => $user->animeList()->where('score', '>', 0)->exists(),
+            ] + $picked : null,
         ];
+
+        // Left out, not null, for everyone else: guests get no extra bytes (card 6679).
+        if ($user && $this->featureFlags->active('continue-watching', $user) && ($watching = $lists->continueWatching($user))) {
+            $props['continueWatching'] = $watching;
+        }
 
         return Inertia::render('DiscoverPage', $props);
     }

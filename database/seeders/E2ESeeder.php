@@ -351,6 +351,21 @@ class E2ESeeder extends Seeder
         User::factory()->create(['name' => 'Rules E2E', 'username' => 'rules-e2e', 'email' => 'rules-e2e@example.com']);
         app(FeatureFlagService::class)->activateForUser('playlists', $tracker);
 
+        // Card 6679: home's "Continue watching" (continue-watching.spec.ts).
+        $watcher = User::factory()->create(['name' => 'Watcher E2E', 'username' => 'watcher-e2e', 'email' => 'watcher-e2e@example.com']);
+        app(FeatureFlagService::class)->activateForUser('continue-watching', $watcher);
+        app(FeatureFlagService::class)->activateForUser('picked-for-you', $watcher);
+        foreach (['Older' => ['watching', 3], 'Newer' => ['watching', 10], 'Planned' => ['plan_to_watch', 0]] as $name => [$status, $progress]) {
+            UserAnimeList::factory()->create([
+                'user_id' => $watcher->id,
+                'anime_id' => $this->ratingTitle("Continue E2E {$name}", 'continue-e2e-'.strtolower($name))->id,
+                'status' => $status,
+                'progress' => $progress,
+                'score' => 0,
+                'updated_at' => now()->subDays($name === 'Older' ? 5 : 2),
+            ]);
+        }
+
         // Card 6662: switches the list between public and private (list-visibility.spec.ts).
         $visibility = User::factory()->create([
             'name' => 'Visibility E2E',

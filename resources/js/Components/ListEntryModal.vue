@@ -38,8 +38,10 @@ const toast = useToast()
 const { storeMutation, updateMutation, destroyMutation } = useListMutations()
 
 const saving = computed(() => storeMutation.isPending.value || updateMutation.isPending.value)
+const removing = destroyMutation.isPending
 
 function save() {
+    if (removing.value) return
     const score = displayScore.value > 0 ? displayScore.value : null
     const payload = {
         status: status.value,
@@ -73,8 +75,8 @@ function save() {
 }
 
 function remove() {
-    if (!props.entry) return
-    destroyMutation.mutate(props.entry.id, {
+    if (!props.entry || saving.value) return
+    destroyMutation.mutate(props.entry, {
         onSuccess: () => emit('deleted'),
         onError: () => {
             toast.add({
@@ -188,12 +190,14 @@ const displayTitle = computed(() => props.anime.title_english || props.anime.tit
                     severity="danger"
                     text
                     size="small"
+                    :loading="removing"
+                    :disabled="saving"
                     @click="remove"
                 />
                 <span v-else />
                 <div class="flex gap-2">
                     <AppButton label="Cancel" severity="secondary" text @click="close" />
-                    <AppButton label="Save" :loading="saving" @click="save" />
+                    <AppButton label="Save" :loading="saving" :disabled="removing" @click="save" />
                 </div>
             </div>
         </template>

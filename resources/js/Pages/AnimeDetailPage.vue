@@ -9,7 +9,6 @@ import AddToListButton from '@/Components/AddToListButton.vue'
 import ListEntryDialog from '@/Components/ListEntryDialog.vue'
 import TrailerFacade from '@/Components/TrailerFacade.vue'
 import { EMPTY_IMAGE } from '@/lib/emptyImage'
-import { whenPageSettled } from '@/lib/pageSettled'
 import { parseTrailer } from '@/lib/trailer'
 import type { AnimeDetail, RowCard, EpisodeEntry, SeasonEntry, StudioEntry, VoiceActorEntry } from '@/types/anime'
 import type { ListEntryResource, ListStatus, User } from '@/types'
@@ -211,21 +210,7 @@ function handleDocClick(e: MouseEvent) {
 onMounted(() => document.addEventListener('mousedown', handleDocClick))
 onBeforeUnmount(() => document.removeEventListener('mousedown', handleDocClick))
 
-const bannerReady = ref(false)
-const bannerShown = ref(false)
 const coverSrc = computed(() => props.anime.cover_image_large || props.anime.cover_image_medium)
-let cancelBanner = () => {}
-
-// After an in-site visit the page has long "loaded", so the cover is waited for by name.
-function onCoverDone() {
-    cancelBanner()
-    cancelBanner = whenPageSettled(() => { bannerReady.value = true })
-}
-
-onMounted(() => {
-    if (!coverSrc.value) onCoverDone()
-})
-onBeforeUnmount(() => cancelBanner())
 
 function goBack() {
     if (window.history.length > 1) {
@@ -266,18 +251,16 @@ function displayScore(): string {
                     ? `background: radial-gradient(circle at 30% 50%, ${anime.cover_image_color}33, transparent 60%), linear-gradient(135deg, ${anime.cover_image_color}55, #111827);`
                     : 'background: linear-gradient(135deg, #1f2937, #030712);'"
             />
-            <!-- Phones start with the colour above and get the banner (180 KB on average) once the
-                 page can be used (card 6407). The source is in the server HTML, so wider screens
-                 download it right away. -->
-            <picture v-if="anime.banner_image" class="absolute inset-0">
+            <!-- No banner on phones (Shay, card 6428): it's 180 KB on average, so they keep the
+                 colour above. Hiding it isn't enough, a browser downloads hidden images too:
+                 only the source for wider screens names the file. -->
+            <picture v-if="anime.banner_image" class="absolute inset-0 max-md:hidden">
                 <source media="(min-width: 768px)" :srcset="anime.banner_image" />
                 <img
-                    :src="bannerReady ? anime.banner_image : EMPTY_IMAGE"
+                    :src="EMPTY_IMAGE"
                     :alt="displayTitle(anime)"
-                    class="h-full w-full object-cover transition-opacity duration-500 motion-reduce:transition-none"
-                    :class="bannerShown ? '' : 'max-md:opacity-0'"
+                    class="h-full w-full object-cover"
                     data-test="anime-banner"
-                    @load="bannerShown = bannerReady"
                 />
             </picture>
             <div class="absolute inset-0 bg-gradient-to-b from-black/20 via-black/40 to-gray-950" />
@@ -307,7 +290,6 @@ function displayScore(): string {
                             :color="anime.cover_image_color"
                             eager
                             priority
-                            @done="onCoverDone"
                         />
                     </div>
                 </div>

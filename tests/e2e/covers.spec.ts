@@ -1,7 +1,7 @@
 import { devices, expect, test, type Page } from '@playwright/test';
 
 // Card 6407: covers download only when they're nearly on screen, and the anime page's
-// banner waits on phones. Seeded titles have no pictures, so the page data gets some here
+// banner is for wide screens only (card 6428). Seeded titles have no pictures, so the page data gets some here
 // and AniList's CDN is answered by the test.
 const COVER = 'https://s4.anilist.co/e2e/cover.png';
 const BANNER = 'https://s4.anilist.co/e2e/banner.png';
@@ -57,25 +57,17 @@ test.describe('on a phone', () => {
         expect((await last.boundingBox())!.height).toBe(before!.height);
     });
 
-    test('the banner waits until the page can be used, after the cover', async ({ page }) => {
+    test('the anime page never downloads its banner', async ({ page }) => {
         const requested = await withPictures(page);
-        let release = () => {};
-        const held = new Promise<void>((resolve) => { release = resolve; });
-        await page.route('https://s4.anilist.co/e2e/cover.png*', async (route) => {
-            requested.push(route.request().url());
-            await held;
-            await route.fulfill({ contentType: 'image/png', body: PIXEL });
-        });
-
-        await page.goto('/anime/kumo-e2e-show', { waitUntil: 'commit' });
+        await page.goto('/anime/kumo-e2e-show');
         await page.waitForFunction(() => performance.getEntriesByName('anitrack:ready').length > 0);
+        // The cover comes, so the pictures work.
         await expect.poll(() => requested.length).toBeGreaterThan(0);
-        await page.waitForTimeout(500);
+        await page.mouse.wheel(0, 1500);
+        await page.waitForLoadState('networkidle');
+        await page.waitForTimeout(1500);
         expect(requested).not.toContain(BANNER);
-
-        release();
-        await expect.poll(() => requested).toContain(BANNER);
-        await expect(page.locator('[data-test="anime-banner"]')).toHaveCSS('opacity', '1');
+        await expect(page.locator('[data-test="anime-banner"]')).toBeHidden();
     });
 });
 
@@ -83,5 +75,5 @@ test('a wide screen shows the banner without waiting', async ({ page }) => {
     const requested = await withPictures(page);
     await page.goto('/anime/kumo-e2e-show');
     await expect.poll(() => requested).toContain(BANNER);
-    await expect(page.locator('[data-test="anime-banner"]')).toHaveCSS('opacity', '1');
+    await expect(page.locator('[data-test="anime-banner"]')).toBeVisible();
 });

@@ -33,8 +33,9 @@ class SecurityHardeningTest extends TestCase
     public function test_profile_stats_leave_out_private_entries_for_other_viewers(): void
     {
         $owner = User::factory()->create(['list_is_public' => true]);
-        UserAnimeList::factory()->for($owner)->create(['status' => UserAnimeList::STATUS_WATCHING, 'score' => 6, 'progress' => 3]);
-        UserAnimeList::factory()->for($owner)->create(['status' => UserAnimeList::STATUS_COMPLETED, 'score' => 10, 'progress' => 24, 'is_private' => true]);
+        $anime = Anime::factory()->state(['episodes' => 24]);
+        UserAnimeList::factory()->for($owner)->for($anime)->create(['status' => UserAnimeList::STATUS_WATCHING, 'score' => 6, 'progress' => 3]);
+        UserAnimeList::factory()->for($owner)->for($anime)->create(['status' => UserAnimeList::STATUS_COMPLETED, 'score' => 10, 'progress' => 24, 'is_private' => true]);
 
         $this->get(route('profile.show', $owner))
             ->assertOk()

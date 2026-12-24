@@ -30,7 +30,7 @@ function statusFromQuery(query: string): ListStatus | 'all' {
         : 'all'
 }
 
-const { addEpisode } = useListEntries()
+const { addEpisode, offerUndo } = useListEntries(openEdit)
 const entries = computed(() => currentEntries(props.entries))
 
 const page = usePage<{ auth: { user: import('@/types').User } }>()
@@ -215,6 +215,12 @@ function onSaved(entry: ListEntryResource) {
         detail: `${anime?.title_english || anime?.title_romaji} — ${LIST_STATUS_LABELS[entry.status]}`,
         life: 3000,
     })
+}
+
+function onDeleted() {
+    showEditModal.value = false
+    const entry = editingEntry.value!
+    offerUndo(entry, entry.anime?.title_english || entry.anime?.title_romaji || '')
 }
 
 const sortOptions = [
@@ -421,7 +427,7 @@ const sortOptions = [
             :entry="editingEntry"
             @close="showEditModal = false"
             @saved="onSaved"
-            @deleted="showEditModal = false"
+            @deleted="onDeleted"
         />
     </div>
 </template>

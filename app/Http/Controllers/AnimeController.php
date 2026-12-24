@@ -23,6 +23,7 @@ use App\Support\AnimePageFields;
 use App\Support\CardFields;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
@@ -165,11 +166,13 @@ class AnimeController extends Controller
             $listEntry = UserAnimeList::where('user_id', $request->user()->id)
                 ->where('anime_id', $anime->id)
                 ->first();
+            // For the episode cap; the page already has the anime itself.
+            $listEntry?->setRelation('anime', $anime);
         }
 
         return Inertia::render('AnimeDetailPage', [
             'anime' => $page['anime'],
-            'list_entry' => $listEntry ? (new ListEntryResource($listEntry))->resolve() : null,
+            'list_entry' => $listEntry ? Arr::except((new ListEntryResource($listEntry))->resolve(), 'anime') : null,
             'seasons' => $page['seasons'],
             'recommendations' => $this->listableCards($page['recommendations']),
             // Card 4476: outside the cached page, so a new score shows at once.

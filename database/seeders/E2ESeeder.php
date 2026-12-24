@@ -298,9 +298,12 @@ class E2ESeeder extends Seeder
             'list_is_public' => true,
             'created_at' => '2026-01-02 03:00:00',
         ]);
+        // No total: 1,234 of 12 episodes would count as 12 (card 6677).
+        $endless = $this->ratingTitle('Endless E2E Show', 'endless-e2e-show');
+        $endless->forceFill(['episodes' => null, 'popularity' => 0])->save();
         UserAnimeList::factory()->create([
             'user_id' => $far->id,
-            'anime_id' => $kumo->id,
+            'anime_id' => $endless->id,
             'status' => UserAnimeList::STATUS_WATCHING,
             'progress' => 1234,
         ]);
@@ -344,6 +347,8 @@ class E2ESeeder extends Seeder
             ]);
         }
         $this->ratingTitle('Track E2E New', 'track-e2e-new');
+        $this->ratingTitle('Rules E2E Show', 'rules-e2e-show');
+        User::factory()->create(['name' => 'Rules E2E', 'username' => 'rules-e2e', 'email' => 'rules-e2e@example.com']);
         app(FeatureFlagService::class)->activateForUser('playlists', $tracker);
 
         // Card 6662: switches the list between public and private (list-visibility.spec.ts).

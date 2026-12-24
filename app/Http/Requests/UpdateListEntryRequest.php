@@ -2,12 +2,15 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\ChecksListEntry;
 use App\Models\UserAnimeList;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class UpdateListEntryRequest extends FormRequest
 {
+    use ChecksListEntry;
+
     public function authorize(): bool
     {
         $entry = $this->route('entry');
@@ -18,18 +21,10 @@ class UpdateListEntryRequest extends FormRequest
 
     public function rules(): array
     {
-        $entry = $this->route('entry');
-        $maxEpisodes = $entry instanceof UserAnimeList ? $entry->anime?->episodes : null;
-
-        $progressRules = ['nullable', 'integer', 'min:0'];
-        if ($maxEpisodes !== null) {
-            $progressRules[] = "max:{$maxEpisodes}";
-        }
-
         return [
             'status' => ['sometimes', 'string', Rule::in(UserAnimeList::STATUSES)],
             'score' => ['nullable', 'integer', 'min:0', 'max:10'],
-            'progress' => $progressRules,
+            'progress' => $this->progressRules(),
             'started_at' => ['nullable', 'date'],
             'completed_at' => ['nullable', 'date'],
             'notes' => ['nullable', 'string', 'max:2000'],
@@ -41,15 +36,15 @@ class UpdateListEntryRequest extends FormRequest
         ];
     }
 
-    public function messages(): array
+    protected function totalEpisodes(): ?int
+    {
+        return $this->storedEntry()?->anime?->episodes ?: null;
+    }
+
+    protected function storedEntry(): ?UserAnimeList
     {
         $entry = $this->route('entry');
-        $maxEpisodes = $entry instanceof UserAnimeList ? $entry->anime?->episodes : null;
 
-        return [
-            'progress.max' => $maxEpisodes !== null
-                ? "Progress cannot exceed the total of {$maxEpisodes} episodes."
-                : 'Progress cannot exceed the total number of episodes.',
-        ];
+        return $entry instanceof UserAnimeList ? $entry : null;
     }
 }

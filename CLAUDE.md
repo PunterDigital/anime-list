@@ -424,6 +424,13 @@ as `php <that dir>/composer/composer.phar`.
   `AppButton :loading` keeps its width and focus and swallows presses. The pressed look of all buttons is one rule in
   `app.css`. A failed Inertia request shows one toast (`networkError` in `app.ts`). E2E: `list-actions.spec.ts`; use its
   `trackSaves()`, since `networkidle` doesn't wait after the first load.
+- List rules (cards 6668, 6677, 6673): `UserListService` completes an entry only when that save raised the progress to the
+  total and nobody picked another status in it; a save with only a higher progress moves a planned or ready title to Watching
+  (`useListEntries.addEpisode` shows the same before the answer: keep the two alike). Add and edit share `ChecksListEntry`
+  (episode limit, date order, messages); the dialog shows a 422's messages at the field. Show and add up episodes with
+  `watchedEpisodes()` / `sumWatchedEpisodes()`: some old rows are over the total. Remove is a soft delete with Undo
+  (`POST /api/list/{entry}/restore`). Toasts take an `action` and stay while they have the pointer or the focus.
+  E2E: `list-rules.spec.ts`.
 - My List under SSR (card 6282): the Share link is `route('profile.list', …)`, never `window.location`,
   and the first status tab comes from `page.url`, so the server and the browser draw the same list.
   `ssr.spec.ts` signs in as `shelf-e2e` and checks `/list` and `/list?status=watching`.

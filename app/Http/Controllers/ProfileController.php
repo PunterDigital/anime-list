@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Resources\UserProfileResource;
 use App\Models\User;
+use App\Models\UserAnimeList;
 use App\Services\UserListService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -43,7 +44,7 @@ class ProfileController extends Controller
             ->selectRaw('AVG(score) as avg_score, COUNT(*) as scored_count')
             ->first();
 
-        $episodesWatched = (int) $entries()->sum('progress');
+        $episodesWatched = UserAnimeList::sumWatchedEpisodes($entries());
 
         return Inertia::render('ProfilePage', [
             'profile' => new UserProfileResource($user),

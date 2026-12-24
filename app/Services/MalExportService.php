@@ -42,7 +42,7 @@ class MalExportService
             $node->appendChild($doc->createElement('series_animedb_id', (string) $anime->mal_id));
             $node->appendChild($doc->createElement('series_title', htmlspecialchars($anime->title_romaji)));
             $node->appendChild($doc->createElement('series_episodes', (string) ($anime->episodes ?? 0)));
-            $node->appendChild($doc->createElement('my_watched_episodes', (string) $entry->progress));
+            $node->appendChild($doc->createElement('my_watched_episodes', (string) $entry->watchedEpisodes()));
             $node->appendChild($doc->createElement('my_start_date', $entry->started_at?->format('Y-m-d') ?? '0000-00-00'));
             $node->appendChild($doc->createElement('my_finish_date', $entry->completed_at?->format('Y-m-d') ?? '0000-00-00'));
             $node->appendChild($doc->createElement('my_score', (string) ($entry->score ?? 0)));

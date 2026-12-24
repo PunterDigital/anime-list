@@ -58,11 +58,13 @@ class UserListService
     public function store(User $user, array $data): UserAnimeList
     {
         $data['score'] = $data['score'] ?? 0;
+        $data['progress'] = $data['progress'] ?? 0;
 
         // If creating as "watching" and no start date was supplied, default to today.
         if (
             ($data['status'] ?? null) === UserAnimeList::STATUS_WATCHING
             && empty($data['started_at'])
+            && empty($data['completed_at'])
         ) {
             $data['started_at'] = now();
         }
@@ -99,7 +101,11 @@ class UserListService
 
         $entry->load('anime');
 
-        return $this->applyAutoComplete($entry);
+        // Adding always sends a status. On Hold and Dropped are kept as picked, also with every
+        // episode watched; the others mean "I'm done" then.
+        $keepStatus = in_array($entry->status, [UserAnimeList::STATUS_ON_HOLD, UserAnimeList::STATUS_DROPPED], true);
+
+        return $this->applyAutoComplete($entry, raised: $entry->progress > 0 && ! $keepStatus);
     }
 
     public function update(UserAnimeList $entry, array $data): UserAnimeList
@@ -108,13 +114,25 @@ class UserListService
             $data['score'] = $data['score'] ?? 0;
         }
 
-        // If status is changing to "watching" and no start date is set
-        // (neither in the payload nor already on the entry), default to today.
+        $before = $entry->status;
+        $notStarted = in_array($before, UserAnimeList::NOT_STARTED, true);
+        $raised = ($data['progress'] ?? 0) > $entry->progress;
+        $picked = isset($data['status']) && $data['status'] !== $before;
+
+        // Card 6668: +1 (a save without a status) on something planned starts it.
+        if ($raised && $notStarted && ! isset($data['status'])) {
+            $data['status'] = UserAnimeList::STATUS_WATCHING;
+        }
+
+        // Starting something new without a start date means today. Going back to it from
+        // Completed or On Hold doesn't: when that started, we don't know.
         if (
-            array_key_exists('status', $data)
-            && $data['status'] === UserAnimeList::STATUS_WATCHING
-            && empty($data['started_at'])
+            ($data['status'] ?? null) === UserAnimeList::STATUS_WATCHING
+            && $notStarted
+            && $entry->progress === 0
             && $entry->started_at === null
+            && empty($data['started_at'])
+            && empty($data['completed_at'])
         ) {
             $data['started_at'] = now();
         }
@@ -122,7 +140,17 @@ class UserListService
         $entry->update($data);
         $entry->load('anime');
 
-        return $this->applyAutoComplete($entry);
+        return $this->applyAutoComplete($entry, raised: $raised && ! $picked);
+    }
+
+    /** Undo for a removed entry (card 6673): the row comes back as it was. */
+    public function restore(UserAnimeList $entry): UserAnimeList
+    {
+        if ($entry->trashed()) {
+            $entry->restore();
+        }
+
+        return $entry;
     }
 
     public function delete(UserAnimeList $entry): void
@@ -130,7 +158,11 @@ class UserListService
         $entry->delete();
     }
 
-    private function applyAutoComplete(UserAnimeList $entry): UserAnimeList
+    /**
+     * @param  bool  $raised  this save raised the progress and nobody picked another status:
+     *                        reaching the last episode then completes the entry (card 6668)
+     */
+    private function applyAutoComplete(UserAnimeList $entry, bool $raised): UserAnimeList
     {
         $anime = $entry->anime;
         $dirty = false;
@@ -149,8 +181,8 @@ class UserListService
             }
         }
 
-        // When progress reaches total, auto-mark as completed
-        if ($anime && $anime->episodes !== null && $entry->progress >= $anime->episodes && $anime->episodes > 0) {
+        // When this save brought the progress to the total, auto-mark as completed
+        if ($raised && $anime && $anime->episodes !== null && $entry->progress >= $anime->episodes && $anime->episodes > 0) {
             if ($entry->status !== UserAnimeList::STATUS_COMPLETED) {
                 $entry->status = UserAnimeList::STATUS_COMPLETED;
                 $dirty = true;

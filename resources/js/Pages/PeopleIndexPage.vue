@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import EmptyState from '@/Components/EmptyState.vue'
 import PaginationBar from '@/Components/PaginationBar.vue'
 import type { PersonCard } from '@/types/anime'
 
@@ -51,6 +52,11 @@ function onSearchSubmit() {
         searchDebounce = null
     }
     applySearch()
+}
+
+function clearSearch() {
+    search.value = ''
+    onSearchSubmit()
 }
 
 function personUrl(person: PersonCard): string {
@@ -112,9 +118,13 @@ function personUrl(person: PersonCard): string {
                 </div>
             </Link>
         </div>
-        <div v-else class="py-16 text-center">
-            <p class="text-gray-500">No voice actors found.</p>
-        </div>
+        <EmptyState
+            v-else
+            title="No voice actors found"
+            :text="filters.search ? `Nothing matches &quot;${filters.search}&quot;.` : undefined"
+            :action="filters.search ? 'Clear search' : undefined"
+            @action="clearSearch"
+        />
 
         <div class="mt-8">
             <PaginationBar

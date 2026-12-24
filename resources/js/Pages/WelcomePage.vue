@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import EmptyState from '@/Components/EmptyState.vue'
 import { useAnimeSearch } from '@/composables/useAnimeSearch'
 import type { AnimeCard } from '@/types/anime'
 
@@ -8,7 +9,7 @@ const props = defineProps<{
     totalAnime: number
 }>()
 
-const { query, results, isLoading } = useAnimeSearch()
+const { query, results, isLoading, isError, retry } = useAnimeSearch()
 
 const displayed = computed<AnimeCard[]>(() => {
     if (query.value.trim().length >= 2) {
@@ -185,12 +186,11 @@ const stats = computed(() => [
                         </div>
 
                         <div class="p-4 sm:p-6">
-                            <div v-if="showingSearch && isLoading && displayed.length === 0" class="py-12 text-center text-sm text-gray-500">
+                            <div v-if="showingSearch && isLoading" role="status" class="py-12 text-center text-sm text-gray-500">
                                 Searching...
                             </div>
-                            <div v-else-if="showingSearch && displayed.length === 0" class="py-12 text-center text-sm text-gray-500">
-                                No anime matched "{{ query }}". Try another title.
-                            </div>
+                            <EmptyState v-else-if="showingSearch && isError" failed @action="retry" />
+                            <EmptyState v-else-if="showingSearch && displayed.length === 0" title="No results found" :text="`Nothing matches &quot;${query}&quot;. Try another title.`" />
                             <div v-else class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-6">
                                 <Link
                                     v-for="anime in displayed"

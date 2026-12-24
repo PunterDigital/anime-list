@@ -8,7 +8,7 @@ export function useAnimeSearch(query: Ref<string> = ref('')) {
     const debouncedQuery = useDebounce(query, 300)
     const key = computed(() => (debouncedQuery.value.length >= 2 ? `anime-search:${debouncedQuery.value}` : null))
 
-    const { data, isFetching, isError } = useQuery<SearchResponse>(
+    const { data, isFetching, isError, retry } = useQuery<SearchResponse>(
         key,
         async (signal) => (await http.get<SearchResponse>('/api/search', {
             params: { q: debouncedQuery.value },
@@ -33,5 +33,6 @@ export function useAnimeSearch(query: Ref<string> = ref('')) {
         // "Searching..." from the first letter until the first answer for these words; a refetch keeps it.
         isLoading: computed(() => query.value !== debouncedQuery.value || (isFetching.value && !data.value)),
         isError,
+        retry,
     }
 }

@@ -325,6 +325,15 @@ class E2ESeeder extends Seeder
             'email' => 'offline-e2e@example.com',
             'list_is_public' => true,
         ]);
+
+        // Cards 6665 and 6709: sees the pages behind the playlists and landing-page flags.
+        $browse = User::factory()->create([
+            'name' => 'Browse E2E',
+            'username' => 'browse-e2e',
+            'email' => 'browse-e2e@example.com',
+        ]);
+        app(FeatureFlagService::class)->activateForUser('playlists', $browse);
+        app(FeatureFlagService::class)->activateForUser('landing-page', $browse);
     }
 
     private function ratingTitle(string $title, string $slug): Anime

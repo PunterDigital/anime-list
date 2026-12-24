@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import type { AnimeCard } from '@/types/anime'
+import EmptyState from '@/Components/EmptyState.vue'
 import { useAnimeSearch } from '@/composables/useAnimeSearch'
 
 // The list under SearchBar (card 6670). Focus stays in the box: it asks `move()` for the
@@ -14,7 +15,7 @@ const activeId = defineModel<string>('activeId')
 
 // Starts empty, so the first letters wait for the typing to pause like the rest do.
 const words = ref('')
-const { results, total, isLoading } = useAnimeSearch(words)
+const { results, total, isLoading, isError, retry } = useAnimeSearch(words)
 watch(() => props.query, (query) => { words.value = query }, { immediate: true })
 
 const list = ref<HTMLElement | null>(null)
@@ -54,17 +55,16 @@ function animeUrl(anime: AnimeCard): string {
     <div
         :id="id"
         ref="list"
-        role="listbox"
-        aria-label="Search results"
+        :role="results.length ? 'listbox' : undefined"
+        :aria-label="results.length ? 'Search results' : undefined"
         class="absolute left-0 right-0 top-full z-50 mt-1 max-h-96 overflow-y-auto rounded-lg border border-gray-700 bg-gray-900 text-left shadow-xl"
         @mousedown.prevent
     >
-        <div v-if="isLoading" class="p-4 text-center text-sm text-gray-500">
+        <div v-if="isLoading" role="status" class="p-4 text-center text-sm text-gray-500">
             Searching...
         </div>
-        <div v-else-if="results.length === 0" class="p-4 text-center text-sm text-gray-500">
-            No results found
-        </div>
+        <EmptyState v-else-if="isError" failed @action="retry" />
+        <EmptyState v-else-if="results.length === 0" title="No results found" :text="`Nothing matches &quot;${query}&quot;.`" />
         <template v-else>
             <Link
                 v-for="(anime, index) in results"

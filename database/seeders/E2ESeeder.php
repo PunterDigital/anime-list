@@ -331,6 +331,19 @@ class E2ESeeder extends Seeder
         foreach (['company-pages', 'public-api', 'playlists', 'landing-page'] as $flag) {
             app(FeatureFlagService::class)->setGlobalStatus($flag, 'everyone');
         }
+
+        // Card 6662: switches the list between public and private (list-visibility.spec.ts).
+        $visibility = User::factory()->create([
+            'name' => 'Visibility E2E',
+            'username' => 'visibility-e2e',
+            'email' => 'visibility-e2e@example.com',
+            'list_is_public' => true,
+        ]);
+        UserAnimeList::factory()->create([
+            'user_id' => $visibility->id,
+            'anime_id' => $kumo->id,
+            'status' => UserAnimeList::STATUS_WATCHING,
+        ]);
     }
 
     private function ratingTitle(string $title, string $slug): Anime

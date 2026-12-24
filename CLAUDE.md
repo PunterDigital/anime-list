@@ -420,6 +420,8 @@ as `php <that dir>/composer/composer.phar`.
   the shared `server_now` prop and UTC, and switches to the visitor's clock and zone after mount. Numbers need
   `toLocaleString('en-US')`, date-only values `timeZone: 'UTC'` (ESLint refuses a bare `toLocaleString()` in templates, admin pages excepted). `ssr.spec.ts` loads the public pages as a German
   visitor in Honolulu with a wrong clock and fails on "Hydration completed but contains mismatches".
+- The public/private switch (card 6662) saves by itself through `useListVisibility()` and `PATCH /settings/list-visibility`,
+  on My List and in Settings. "Save Profile" doesn't send it. Show anything that depends on it from `savedPublic`.
 - My List under SSR (card 6282): the Share link is `route('profile.list', …)`, never `window.location`,
   and the first status tab comes from `page.url`, so the server and the browser draw the same list.
   `ssr.spec.ts` signs in as `shelf-e2e` and checks `/list` and `/list?status=watching`.

@@ -8,6 +8,7 @@ import LibraryRowsView from '@/Components/LibraryRowsView.vue'
 import LibraryDataTable from '@/Components/LibraryDataTable.vue'
 import ListEntryDialog from '@/Components/ListEntryDialog.vue'
 import { useListMutations } from '@/composables/useListMutations'
+import { useListVisibility } from '@/composables/useListVisibility'
 import { useRenderLimit } from '@/composables/useRenderLimit'
 import AppButton from '@/Components/ui/AppButton.vue'
 import { statusDotClass } from '@/composables/useLibraryTheme'
@@ -159,18 +160,12 @@ function toggleGenre(g: string) {
 const user = computed(() => page.props.auth.user)
 const username = computed(() => user.value?.username ?? 'you')
 
+const { isPublic: listIsPublic, savedPublic, save: saveVisibility } = useListVisibility()
+
 const publicUrl = computed(() => {
-    if (!user.value?.list_is_public || !user.value?.username) return null
+    if (!savedPublic.value || !user.value?.username) return null
     return route('profile.list', { user: user.value.username })
 })
-
-const listIsPublic = ref(user.value?.list_is_public ?? false)
-
-function togglePublic() {
-    router.patch(route('settings.profile'), {
-        list_is_public: listIsPublic.value,
-    }, { preserveState: true, preserveScroll: true })
-}
 
 const copied = ref(false)
 function copyUrl() {
@@ -228,8 +223,8 @@ const sortOptions = [
         <!-- Top actions -->
         <div class="flex flex-wrap items-center gap-3 border-b border-gray-800 pb-5">
             <div class="flex items-center gap-2">
-                <AppToggleSwitch v-model="listIsPublic" @update:model-value="togglePublic" />
-                <span class="text-sm text-gray-400">Public</span>
+                <AppToggleSwitch id="list-is-public" v-model="listIsPublic" @update:model-value="saveVisibility" />
+                <label for="list-is-public" class="text-sm text-gray-400">Public</label>
             </div>
             <AppButton
                 v-if="publicUrl"

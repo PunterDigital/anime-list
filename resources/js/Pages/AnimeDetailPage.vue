@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
+import { computed, nextTick, ref, onMounted, onBeforeUnmount } from 'vue'
 import { usePage, router } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import CoverImage from '@/Components/CoverImage.vue'
 import { useFeature } from '@/composables/useFeature'
+import AppButton from '@/Components/ui/AppButton.vue'
 import ScoreBadge from '@/Components/ScoreBadge.vue'
-import AddToListButton from '@/Components/AddToListButton.vue'
 import ListEntryDialog from '@/Components/ListEntryDialog.vue'
 import TrailerFacade from '@/Components/TrailerFacade.vue'
 import { EMPTY_IMAGE } from '@/lib/emptyImage'
@@ -14,9 +14,10 @@ import type { AnimeDetail, RowCard, EpisodeEntry, SeasonEntry, StudioEntry, Voic
 import type { ListEntryResource, ListStatus, User } from '@/types'
 import { LIST_STATUS_LABELS, LIST_STATUSES } from '@/types'
 import { useCountdown } from '@/composables/useCountdown'
-import { useListMutations } from '@/composables/useListMutations'
+import { useToast } from '@/composables/useToast'
+import { useListEntries } from '@/composables/useListEntries'
+import { currentEntryFor } from '@/lib/listEntries'
 import { statusDotClass } from '@/composables/useLibraryTheme'
-import AppButton from '@/Components/ui/AppButton.vue'
 
 defineOptions({ layout: AppLayout })
 
@@ -169,11 +170,45 @@ function setTab(key: TabKey) {
 const statusMenuOpen = ref(false)
 const statusMenuRef = ref<HTMLElement | null>(null)
 const editModalOpen = ref(false)
-const { updateMutation } = useListMutations()
+const { addEpisode, setStatus } = useListEntries()
+const entry = computed(() => currentEntryFor(props.anime.id!, props.list_entry))
 
 function reloadEntry() {
     // The AniTrack rating too: a new or changed score moves it.
     router.reload({ only: ['list_entry', 'anitrack_rating'] })
+}
+
+const toast = useToast()
+const actionBar = ref<HTMLElement | null>(null)
+let editingNew = false
+
+function openEditModal() {
+    editingNew = !entry.value
+    editModalOpen.value = true
+}
+
+async function closeEditModal() {
+    editModalOpen.value = false
+    // Adding and removing swap the buttons, so the one that opened the dialog is gone.
+    await nextTick()
+    if (document.activeElement === document.body) actionBar.value?.querySelector('button')?.focus()
+}
+
+function onSaved(saved: ListEntryResource) {
+    toast.add({
+        severity: 'success',
+        summary: editingNew ? 'Added to List' : 'List Updated',
+        detail: `${displayTitle(props.anime)} — ${LIST_STATUS_LABELS[saved.status]}`,
+        life: 3000,
+    })
+    closeEditModal()
+    reloadEntry()
+}
+
+function onDeleted() {
+    toast.add({ severity: 'info', summary: 'Removed from List', detail: displayTitle(props.anime), life: 3000 })
+    closeEditModal()
+    reloadEntry()
 }
 
 function toggleStatusMenu() {
@@ -182,24 +217,17 @@ function toggleStatusMenu() {
 
 function changeStatus(status: ListStatus) {
     statusMenuOpen.value = false
-    if (!props.list_entry || props.list_entry.status === status) return
-    updateMutation.mutate({ id: props.list_entry.id, status }, { onSuccess: reloadEntry })
+    if (entry.value) setStatus(entry.value, status, props.anime.episodes)
 }
 
 function incrementProgress() {
-    if (!props.list_entry) return
-    const total = props.anime.episodes
-    const next = total != null
-        ? Math.min(total, props.list_entry.progress + 1)
-        : props.list_entry.progress + 1
-    if (next === props.list_entry.progress) return
-    updateMutation.mutate({ id: props.list_entry.id, progress: next }, { onSuccess: reloadEntry })
+    if (entry.value) addEpisode(entry.value, props.anime.episodes)
 }
 
 const canIncrement = computed(() => {
-    if (!props.list_entry) return false
+    if (!entry.value) return false
     const total = props.anime.episodes
-    return total == null || props.list_entry.progress < total
+    return total == null || entry.value.progress < total
 })
 
 function handleDocClick(e: MouseEvent) {
@@ -326,8 +354,8 @@ function displayScore(): string {
             </div>
 
             <!-- Action bar -->
-            <div class="mt-8 flex flex-wrap items-center gap-3 rounded-xl border border-gray-800 bg-gray-900/70 px-4 py-3 backdrop-blur-sm md:px-5">
-                <template v-if="isAuthenticated && list_entry">
+            <div ref="actionBar" class="mt-8 flex flex-wrap items-center gap-3 rounded-xl border border-gray-800 bg-gray-900/70 px-4 py-3 backdrop-blur-sm md:px-5">
+                <template v-if="isAuthenticated && entry">
                     <!-- Status dropdown -->
                     <div ref="statusMenuRef" class="relative">
                         <button
@@ -335,8 +363,8 @@ function displayScore(): string {
                             class="inline-flex items-center gap-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1.5 text-xs text-gray-200 transition hover:bg-gray-700"
                             @click="toggleStatusMenu"
                         >
-                            <span class="h-1.5 w-1.5 rounded-full" :class="statusDotClass(list_entry.status)" />
-                            {{ LIST_STATUS_LABELS[list_entry.status] }}
+                            <span class="h-1.5 w-1.5 rounded-full" :class="statusDotClass(entry.status)" />
+                            {{ LIST_STATUS_LABELS[entry.status] }}
                             <svg viewBox="0 0 20 20" fill="currentColor" class="h-3 w-3 text-gray-400">
                                 <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
                             </svg>
@@ -350,13 +378,13 @@ function displayScore(): string {
                                 :key="s"
                                 type="button"
                                 class="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-xs text-gray-200 transition hover:bg-gray-800"
-                                :class="list_entry.status === s ? 'bg-gray-800' : ''"
+                                :class="entry.status === s ? 'bg-gray-800' : ''"
                                 @click="changeStatus(s)"
                             >
                                 <span class="h-1.5 w-1.5 rounded-full" :class="statusDotClass(s)" />
                                 {{ LIST_STATUS_LABELS[s] }}
                                 <svg
-                                    v-if="list_entry.status === s"
+                                    v-if="entry.status === s"
                                     viewBox="0 0 20 20"
                                     fill="currentColor"
                                     class="ml-auto h-3 w-3 text-gray-400"
@@ -369,13 +397,13 @@ function displayScore(): string {
 
                     <div class="hidden h-6 w-px bg-gray-800 sm:block" />
                     <div class="text-sm">
-                        <span class="font-mono font-medium text-gray-100">{{ list_entry.progress }} / {{ anime.episodes ?? '?' }}</span>
+                        <span class="font-mono font-medium text-gray-100">{{ entry.progress }} / {{ anime.episodes ?? '?' }}</span>
                         <span class="ml-2 text-gray-500">episodes</span>
                     </div>
-                    <template v-if="list_entry.display_score != null">
+                    <template v-if="entry.display_score != null">
                         <div class="hidden h-6 w-px bg-gray-800 sm:block" />
                         <div class="text-sm">
-                            <span class="font-mono text-gray-100">★ {{ list_entry.display_score }}</span>
+                            <span class="font-mono text-gray-100">★ {{ entry.display_score }}</span>
                             <span class="ml-2 text-gray-500">your score</span>
                         </div>
                     </template>
@@ -384,11 +412,12 @@ function displayScore(): string {
 
                     <AppButton
                         size="small"
-                        :disabled="!canIncrement || updateMutation.isPending.value"
+                        class="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                        :aria-disabled="!canIncrement || undefined"
                         label="+1 episode"
                         @click="incrementProgress"
                     />
-                    <AppButton size="small" severity="secondary" @click="editModalOpen = true">
+                    <AppButton size="small" severity="secondary" @click="openEditModal">
                         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M14 3l3 3-9 9H5v-3l9-9zM13 4l3 3" />
                         </svg>
@@ -398,7 +427,7 @@ function displayScore(): string {
                 <template v-else-if="isAuthenticated">
                     <div class="text-sm text-gray-400">Not in your list</div>
                     <div class="flex-1" />
-                    <AddToListButton :anime="anime" :initial-entry="null" />
+                    <AppButton label="Add to List" size="small" @click="openEditModal" />
                 </template>
                 <template v-else>
                     <div class="text-sm text-gray-400">
@@ -409,12 +438,12 @@ function displayScore(): string {
             </div>
 
             <ListEntryDialog
-                v-if="editModalOpen && list_entry"
+                v-if="editModalOpen"
                 :anime="anime"
-                :entry="list_entry"
-                @close="editModalOpen = false"
-                @saved="() => { editModalOpen = false; reloadEntry() }"
-                @deleted="() => { editModalOpen = false; reloadEntry() }"
+                :entry="entry"
+                @close="closeEditModal"
+                @saved="onSaved"
+                @deleted="onDeleted"
             />
         </div>
 

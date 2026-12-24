@@ -39,13 +39,15 @@ const bgColor = computed(() => {
 <template>
     <img
         v-if="avatarUrl"
+        data-ui="avatar"
         :src="avatarUrl"
         :alt="name"
-        :class="['rounded-full object-cover', sizeClasses]"
+        :class="['shrink-0 rounded-full object-cover', sizeClasses]"
     />
     <div
         v-else
-        :class="['rounded-full flex items-center justify-center font-semibold text-white', sizeClasses]"
+        data-ui="avatar"
+        :class="['shrink-0 rounded-full flex items-center justify-center font-semibold text-white', sizeClasses]"
         :style="{ backgroundColor: bgColor }"
     >
         {{ initials }}

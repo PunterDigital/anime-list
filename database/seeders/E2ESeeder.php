@@ -344,6 +344,19 @@ class E2ESeeder extends Seeder
             'anime_id' => $kumo->id,
             'status' => UserAnimeList::STATUS_WATCHING,
         ]);
+
+        // Card 6721: the longest display name people can have, for layout.spec.ts.
+        $long = User::factory()->create([
+            'name' => 'Maximiliana Alexandrina Featherstonehaugh-Cholmondeley-Smythe',
+            'username' => 'long-e2e',
+            'email' => 'long-e2e@example.com',
+            'list_is_public' => true,
+        ]);
+        UserAnimeList::factory()->create([
+            'user_id' => $long->id,
+            'anime_id' => $kumo->id,
+            'status' => UserAnimeList::STATUS_WATCHING,
+        ]);
     }
 
     private function ratingTitle(string $title, string $slug): Anime

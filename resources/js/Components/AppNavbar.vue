@@ -46,7 +46,7 @@ function handleLogout() {
                             @blur="closeDropdown"
                         >
                             <UserAvatar :name="user.name" :avatar-url="user.avatar_url" size="sm" />
-                            <span class="hidden sm:inline">{{ user.name }}</span>
+                            <span class="hidden max-w-32 truncate sm:inline">{{ user.name }}</span>
                         </button>
                         <div
                             v-if="showDropdown"

@@ -64,10 +64,12 @@ function formatBirthdate(date: string | null): string {
             <span>{{ person.name_full }}</span>
         </div>
 
-        <div class="flex flex-col gap-6 md:flex-row">
+        <!-- Phones: a small photo with the name and facts next to it, the roles below (the two
+             columns are `contents` there). Wider: photo and facts left, name and roles right. -->
+        <div class="grid grid-cols-[8rem_minmax(0,1fr)] grid-rows-[auto_1fr] gap-x-4 gap-y-3 md:flex md:gap-6">
             <!-- Portrait + metadata -->
-            <div class="w-full shrink-0 md:w-56">
-                <div class="overflow-hidden rounded-lg bg-gray-800">
+            <div class="contents md:block md:w-56 md:shrink-0">
+                <div data-test="person-photo" class="row-span-2 self-start overflow-hidden rounded-lg bg-gray-800">
                     <img
                         v-if="person.image_large || person.image_medium"
                         :src="person.image_large || person.image_medium!"
@@ -80,7 +82,7 @@ function formatBirthdate(date: string | null): string {
                     </div>
                 </div>
 
-                <div class="mt-4 rounded-lg border border-gray-800 p-3 space-y-2 text-sm">
+                <div class="col-start-2 row-start-2 self-start rounded-lg border border-gray-800 p-3 space-y-2 text-sm md:mt-4">
                     <div v-if="person.gender" class="flex items-start justify-between gap-3">
                         <span class="text-gray-500 shrink-0">Gender</span>
                         <span class="text-gray-200 text-right">{{ person.gender }}</span>
@@ -107,13 +109,13 @@ function formatBirthdate(date: string | null): string {
             </div>
 
             <!-- Main content -->
-            <div class="min-w-0 flex-1 space-y-6">
-                <div>
+            <div class="contents md:block md:min-w-0 md:flex-1 md:space-y-6">
+                <div class="col-start-2 row-start-1">
                     <h1 class="text-2xl font-bold text-gray-100 md:text-3xl">{{ person.name_full }}</h1>
                     <p v-if="person.name_native" class="mt-1 text-gray-400">{{ person.name_native }}</p>
                 </div>
 
-                <div v-if="roles.data.length">
+                <div v-if="roles.data.length" class="col-span-2 mt-3 md:mt-0">
                     <h2 class="mb-3 text-sm font-semibold uppercase tracking-wider text-gray-400">
                         Voice Acting Roles
                     </h2>
@@ -177,7 +179,7 @@ function formatBirthdate(date: string | null): string {
                         />
                     </div>
                 </div>
-                <div v-else class="py-16 text-center">
+                <div v-else class="col-span-2 py-16 text-center">
                     <p class="text-gray-500">No roles recorded yet.</p>
                 </div>
             </div>

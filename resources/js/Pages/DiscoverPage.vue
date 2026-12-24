@@ -131,7 +131,7 @@ function airedAgo(iso: string): string {
                     v-for="mood in moods"
                     :key="mood.slug"
                     type="button"
-                    class="relative overflow-hidden rounded-xl border p-4 text-left transition"
+                    class="relative flex items-start overflow-hidden rounded-xl border p-4 text-left transition"
                     :class="[
                         activeMood === mood.slug
                             ? 'border-primary-400 ring-2 ring-primary-400/40'

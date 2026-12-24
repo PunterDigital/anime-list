@@ -209,4 +209,18 @@ class SecurityHardeningTest extends TestCase
         $this->assertStringContainsString('"analytics_storage":"denied"', $html);
         $this->assertStringContainsString('"GB"', $html);
     }
+
+    // Card 6687: usernames are unique, the name shown is not.
+    public function test_two_people_can_have_the_same_display_name(): void
+    {
+        User::factory()->create(['name' => 'Alex', 'username' => 'alex_one']);
+        $second = User::factory()->create(['name' => 'Alex', 'username' => 'alex_two', 'email' => 'alex@example.com']);
+        $profile = ['name' => 'Alex', 'username' => 'alex_two', 'email' => 'Alex@Example.com', 'timezone' => 'UTC', 'bio' => 'Second Alex'];
+
+        $this->actingAs($second)->patch(route('settings.profile'), $profile)->assertSessionHasNoErrors();
+        $this->assertSame('Second Alex', $second->fresh()->bio);
+        $this->assertSame('alex@example.com', $second->fresh()->email);
+
+        $this->patch(route('settings.profile'), ['username' => 'alex_one'] + $profile)->assertSessionHasErrors('username');
+    }
 }

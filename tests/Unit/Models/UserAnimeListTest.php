@@ -13,12 +13,12 @@ class UserAnimeListTest extends TestCase
     public function test_status_constants_expose_the_full_status_set(): void
     {
         $expected = [
-            'watching',
+            'plan_to_watch',
             'ready_to_watch',
+            'watching',
             'completed',
             'on_hold',
             'dropped',
-            'plan_to_watch',
         ];
 
         $this->assertSame($expected, UserAnimeList::STATUSES);

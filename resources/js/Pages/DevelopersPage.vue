@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import AppButton from '@/Components/ui/AppButton.vue'
-import { useListStatuses } from '@/composables/useListStatuses'
+import { LIST_STATUSES } from '@/types'
 
 defineOptions({ layout: AppLayout })
 
@@ -27,7 +27,6 @@ interface Section {
     endpoints: Endpoint[]
 }
 
-const listStatuses = useListStatuses()(['watching', 'ready_to_watch', 'completed', 'on_hold', 'dropped', 'plan_to_watch'])
 
 const sections: Section[] = [
     {
@@ -164,7 +163,7 @@ const sections: Section[] = [
                         name: 'status',
                         in: 'query',
                         type: 'string',
-                        notes: `One of ${listStatuses.join(', ')}`,
+                        notes: `One of ${LIST_STATUSES.join(', ')}`,
                     },
                     {
                         name: 'page',
@@ -201,11 +200,11 @@ const sections: Section[] = [
                 path: '/list',
                 title: 'Add an anime to your list',
                 auth: 'bearer',
-                description: 'Scores are stored on a 0–100 scale. Progress is auto-completed when it reaches the anime\'s episode count.',
+                description: 'Scores are whole numbers from 0 to 10; 0 means no score. Progress is auto-completed when it reaches the anime\'s episode count.',
                 params: [
                     { name: 'anime_id', in: 'body', type: 'integer', required: true },
-                    { name: 'status', in: 'body', type: 'string', required: true, notes: listStatuses.join(' | ') },
-                    { name: 'score', in: 'body', type: 'integer', notes: '0–100' },
+                    { name: 'status', in: 'body', type: 'string', required: true, notes: LIST_STATUSES.join(' | ') },
+                    { name: 'score', in: 'body', type: 'integer', notes: '0–10' },
                     { name: 'progress', in: 'body', type: 'integer' },
                     { name: 'started_at', in: 'body', type: 'date' },
                     { name: 'completed_at', in: 'body', type: 'date' },
@@ -227,7 +226,7 @@ const sections: Section[] = [
                 params: [
                     { name: 'entryId', in: 'path', type: 'integer', required: true },
                     { name: 'status', in: 'body', type: 'string' },
-                    { name: 'score', in: 'body', type: 'integer', notes: '0–100' },
+                    { name: 'score', in: 'body', type: 'integer', notes: '0–10' },
                     { name: 'progress', in: 'body', type: 'integer' },
                     { name: 'is_rewatching', in: 'body', type: 'boolean' },
                     { name: 'rewatch_count', in: 'body', type: 'integer' },
@@ -236,7 +235,7 @@ const sections: Section[] = [
                 example: `curl -X PATCH {BASE}/list/987 \\
   -H "Authorization: Bearer YOUR_TOKEN" \\
   -H "Content-Type: application/json" \\
-  -d '{"progress":12,"score":85}'`,
+  -d '{"progress":12,"score":8}'`,
             },
             {
                 id: 'list-destroy',
@@ -372,8 +371,8 @@ const methodBadge: Record<Endpoint['method'], string> = {
 Content-Type: application/json
 Accept: application/json</code></pre>
                 <p class="text-gray-400 leading-relaxed">
-                    All dates are ISO-8601 (UTC). Scores are stored on a 0–100 scale; the UI divides
-                    by ten for display.
+                    All dates are ISO-8601 (UTC). List scores are whole numbers from 0 to
+                    10; 0 means no score.
                 </p>
             </section>
 

@@ -7,6 +7,7 @@ import {
     titleFor,
     updateEntry,
 } from '@/lib/api';
+import { parseScore, SCORE_ERROR } from '@/lib/score';
 import type { ListEntry, ListStatus } from '@/types/api';
 
 const props = defineProps<{ entry: ListEntry }>();
@@ -47,8 +48,12 @@ async function changeStatus(status: ListStatus) {
 }
 
 async function setScore(raw: string) {
-    const parsed = raw === '' ? null : Math.round(Number(raw) * 10);
-    await guarded(() => updateEntry(props.entry.id, { score: parsed }));
+    const score = parseScore(raw);
+    if (score === undefined) {
+        error.value = SCORE_ERROR;
+        return;
+    }
+    await guarded(() => updateEntry(props.entry.id, { score }));
 }
 
 async function remove() {
@@ -78,7 +83,7 @@ async function remove() {
             <div class="title" :title="titleFor(entry.anime)">{{ titleFor(entry.anime) }}</div>
             <div class="progress">
                 <span>{{ entry.progress }} / {{ total ?? '?' }} ep</span>
-                <span v-if="entry.display_score !== null" class="score">
+                <span v-if="entry.display_score" class="score">
                     ★ {{ entry.display_score }}
                 </span>
             </div>
@@ -105,12 +110,12 @@ async function remove() {
                         :disabled="busy"
                         @change="(e) => changeStatus((e.target as HTMLSelectElement).value as ListStatus)"
                     >
-                        <option value="watching">Watching</option>
+                        <option value="plan_to_watch">Plan to Watch</option>
                         <option value="ready_to_watch">Ready to Watch</option>
+                        <option value="watching">Watching</option>
                         <option value="completed">Completed</option>
                         <option value="on_hold">On Hold</option>
                         <option value="dropped">Dropped</option>
-                        <option value="plan_to_watch">Plan to Watch</option>
                     </select>
                 </div>
                 <div class="field">
@@ -119,7 +124,7 @@ async function remove() {
                         type="number"
                         min="0"
                         max="10"
-                        step="0.1"
+                        step="1"
                         :value="entry.display_score ?? ''"
                         :disabled="busy"
                         @change="(e) => setScore((e.target as HTMLInputElement).value)"

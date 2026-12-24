@@ -16,17 +16,9 @@ use Tests\TestCase;
  */
 class ReadyToWatchTest extends TestCase
 {
-    private function userWithFlag(): User
+    public function test_it_can_be_added_and_set(): void
     {
         $user = User::factory()->create();
-        app(FeatureFlagService::class)->activateForUser('ready-to-watch', $user);
-
-        return $user;
-    }
-
-    public function test_it_can_be_added_and_set_with_the_flag(): void
-    {
-        $user = $this->userWithFlag();
         [$first, $second] = Anime::factory()->count(2)->create(['episodes' => 12]);
 
         $this->actingAs($user)
@@ -45,7 +37,7 @@ class ReadyToWatchTest extends TestCase
 
     public function test_adding_progress_keeps_the_status_until_the_last_episode(): void
     {
-        $user = $this->userWithFlag();
+        $user = User::factory()->create();
         $anime = Anime::factory()->create(['episodes' => 12]);
         $entry = UserAnimeList::factory()->for($user)->for($anime)->create(['status' => 'ready_to_watch', 'progress' => 0]);
 
@@ -55,33 +47,22 @@ class ReadyToWatchTest extends TestCase
             ->assertOk()->assertJsonPath('status', 'completed');
     }
 
-    public function test_it_is_refused_without_the_flag(): void
+    public function test_an_unknown_status_is_refused(): void
     {
         $user = User::factory()->create();
         $anime = Anime::factory()->create();
         $entry = UserAnimeList::factory()->for($user)->create();
 
         $this->actingAs($user)
-            ->postJson('/api/list', ['anime_id' => $anime->id, 'status' => 'ready_to_watch'])
+            ->postJson('/api/list', ['anime_id' => $anime->id, 'status' => 'someday'])
             ->assertUnprocessable()->assertJsonValidationErrors('status');
-        $this->patchJson("/api/list/{$entry->id}", ['status' => 'ready_to_watch'])
+        $this->patchJson("/api/list/{$entry->id}", ['status' => 'someday'])
             ->assertUnprocessable()->assertJsonValidationErrors('status');
-    }
-
-    public function test_an_entry_that_has_it_can_still_be_saved_with_the_flag_off(): void
-    {
-        $user = User::factory()->create();
-        $entry = UserAnimeList::factory()->for($user)->create(['status' => 'ready_to_watch']);
-
-        $this->actingAs($user)
-            ->patchJson("/api/list/{$entry->id}", ['status' => 'ready_to_watch', 'notes' => 'On the tablet'])
-            ->assertOk()
-            ->assertJsonPath('notes', 'On the tablet');
     }
 
     public function test_the_public_api_sets_and_filters_by_it(): void
     {
-        $user = $this->userWithFlag();
+        $user = User::factory()->create();
         app(FeatureFlagService::class)->activateForUser('public-api', $user);
         $anime = Anime::factory()->create();
         UserAnimeList::factory()->for($user)->create();

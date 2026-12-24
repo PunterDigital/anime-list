@@ -99,7 +99,10 @@ test('register, add an anime to the list and see it on My List', async ({ page }
     await status.focus();
     await page.keyboard.press('Home'); // closed: Home does nothing
     await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('End');
     await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
     await expect(status).toHaveText('Watching');
     // Escape on an open list closes the list, not the dialog.

@@ -102,6 +102,5 @@ class AppServiceProvider extends ServiceProvider
         Feature::define('error-pages', fn ($user) => false);
         Feature::define('anitrack-rating', fn ($user) => false);
         Feature::define('blog', fn ($user) => false);
-        Feature::define('ready-to-watch', fn ($user) => false);
     }
 }

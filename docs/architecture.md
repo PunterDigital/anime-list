@@ -10,7 +10,7 @@ AniTrack is a personal anime tracking application built as a **Laravel 12 monoli
 - **No Vue Router**: Page navigation uses Inertia's `<Link>` component and Ziggy's `route()` helper to generate Laravel named route URLs on the client side.
 - **No separate API**: Controllers return `Inertia::render()` for GET requests and `redirect()` for POST requests. The only JSON endpoints are lightweight internal APIs for search and list mutations (`/api/search`, `/api/list/*`).
 - **Dark mode only**: The application enforces dark mode via the `.dark` CSS class on the root `<html>` element. There is no light theme and no theme toggle.
-- **10-point scoring**: Follows the MAL (MyAnimeList) standard. Scores are stored internally as integers 0-100 and displayed to users as 0-10.
+- **10-point scoring**: Follows the MAL (MyAnimeList) standard. List scores are whole numbers from 0 to 10, stored and shown the same. AniList's own scores on `anime` are 0-100.
 - **Personal use**: This is a single-user personal project. There is no public API, no marketing site, and no SEO optimization.
 
 ### Data Source
@@ -449,9 +449,9 @@ The `HandleInertiaRequests` middleware (`app/Http/Middleware/HandleInertiaReques
 ],
 ```
 
-### Score Storage: 0-100 Internal, 0-10 Display
+### Score Storage: List Scores 0-10, AniList Scores 0-100
 
-Scores are stored as integers in the range 0-100 in the database. This allows for future granularity (e.g., decimal scores) without schema changes. The frontend divides by 10 for display, showing users a familiar 0-10 scale matching the MAL standard.
+A user's list score is an integer from 0 to 10 (0 = no score), stored, sent and shown the same, like MAL. AniList's scores on `anime` are stored as they arrive (0-100) and divided by 10 for display.
 
 ### Tiered Caching Strategy
 
@@ -507,16 +507,16 @@ All timestamps are stored in UTC in the database. The authenticated user's `time
 
 Anime cover images and banners are hotlinked directly from AniList's CDN rather than being downloaded and stored locally. This eliminates storage costs, avoids image processing complexity, and leverages AniList's existing CDN infrastructure.
 
-### Five MAL-Standard Statuses
+### Six Statuses
 
-User anime list entries use exactly five statuses matching the MAL standard:
+User anime list entries use the five MAL statuses plus `ready_to_watch` (downloaded, not started). Every page shows them in this order:
 
-1. `watching`
-2. `completed`
-3. `on_hold`
-4. `dropped`
-5. `plan_to_watch`
-6. `ready_to_watch` (flag `ready-to-watch`)
+1. `plan_to_watch`
+2. `ready_to_watch`
+3. `watching`
+4. `completed`
+5. `on_hold`
+6. `dropped`
 
 ---
 

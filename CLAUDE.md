@@ -420,8 +420,9 @@ as `php <that dir>/composer/composer.phar`.
 - Stored pages (card 6475): on Dec 22, 2026 a Cloudflare rule made browsers keep every page for a year.
   `ClearStoredPages` (first in the web group) sends `Clear-Site-Data: "cache"` once per browser, marked by
   the plain cookie `pages-cleared`. It stops by itself on 2027-12-23; delete the class after that.
-- "Ready to Watch" (card 6603, flag `ready-to-watch`): a list status for something downloaded but not started. Without the
-  flag the menus leave it out (`useListStatuses()`) and the API answers 422 (`UserAnimeList::statusesFor()`), but an entry
-  that already has it keeps it and still shows. A new place that lists the statuses goes through `useListStatuses()`. MAL has
-  no such status: it's exported as "Plan to Watch", and importing that doesn't undo it. The extension doesn't know the
-  flags, so it always offers the status. E2E: `ready-to-watch.spec.ts`, with the flag on for `offline-e2e` only.
+- List statuses: `LIST_STATUSES` in `resources/js/types/list.ts` is the one order for every tab row and menu (card 6640),
+  the same as `UserAnimeList::STATUSES`; the extension's menu is by hand in `ListEntryCard.vue`. "Ready to Watch" (card
+  6603) is something downloaded but not started. MAL has no such status: it's exported as "Plan to Watch", and importing
+  that doesn't undo it. E2E: `ready-to-watch.spec.ts`, on the empty list of `offline-e2e`.
+- List scores are whole numbers from 0 to 10, stored, sent and shown the same (card 6634); only AniList's own scores
+  on `anime` are 0-100. The extension checks its score field in `chrome-extension/src/lib/score.ts` (`npm test` there).

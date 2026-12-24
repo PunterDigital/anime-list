@@ -24,7 +24,7 @@ class StoreListEntryRequest extends FormRequest
                     ->where('user_id', $this->user()->id)
                     ->whereNull('deleted_at'),
             ],
-            'status' => ['required', 'string', Rule::in(UserAnimeList::statusesFor($this->user()))],
+            'status' => ['required', 'string', Rule::in(UserAnimeList::STATUSES)],
             'score' => ['nullable', 'integer', 'min:0', 'max:10'],
             'progress' => ['nullable', 'integer', 'min:0'],
             'started_at' => ['nullable', 'date'],

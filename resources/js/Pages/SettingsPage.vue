@@ -9,6 +9,7 @@ import AppSelect from '@/Components/ui/AppSelect.vue'
 import AppPassword from '@/Components/ui/AppPassword.vue'
 import AppButton from '@/Components/ui/AppButton.vue'
 import AppToggleSwitch from '@/Components/ui/AppToggleSwitch.vue'
+import { useListVisibility } from '@/composables/useListVisibility'
 import { Passkeys } from '@laravel/passkeys'
 import { http, isHttpError } from '@/lib/http'
 
@@ -56,9 +57,11 @@ const profileForm = useForm({
     bio: user.value.bio ?? '',
     timezone: user.value.timezone,
     avatar_url: user.value.avatar_url ?? '',
-    list_is_public: user.value.list_is_public ?? false,
     current_password: '',
 })
+
+// Saves by itself, not with "Save Profile" (card 6662).
+const { isPublic: listIsPublic, save: saveVisibility } = useListVisibility()
 
 // A new email address needs the current password (card 5529).
 const emailChanged = computed(
@@ -343,8 +346,10 @@ function summariseUserAgent(ua: string | null): string {
                 </div>
 
                 <div class="flex items-center gap-3">
-                    <AppToggleSwitch v-model="profileForm.list_is_public" />
-                    <label class="text-sm text-gray-400">Make my anime list public</label>
+                    <AppToggleSwitch id="settings-list-is-public" v-model="listIsPublic" @update:model-value="saveVisibility" />
+                    <label for="settings-list-is-public" class="text-sm text-gray-400">
+                        Make my anime list public <span class="text-gray-500">(saves right away)</span>
+                    </label>
                 </div>
 
                 <AppButton

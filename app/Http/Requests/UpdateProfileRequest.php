@@ -45,7 +45,6 @@ class UpdateProfileRequest extends FormRequest
             'bio' => ['nullable', 'string', 'max:1000'],
             'timezone' => ['required', 'string', Rule::in(timezone_identifiers_list())],
             'avatar_url' => ['nullable', 'url:https', 'max:2048'],
-            'list_is_public' => ['sometimes', 'boolean'],
         ];
     }
 

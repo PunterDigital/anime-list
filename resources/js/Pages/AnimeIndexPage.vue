@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import AnimeCard from '@/Components/AnimeCard.vue'
 import FilterSidebar from '@/Components/FilterSidebar.vue'
+import EmptyState from '@/Components/EmptyState.vue'
 import SortBar from '@/Components/SortBar.vue'
 import PaginationBar from '@/Components/PaginationBar.vue'
 import { useBrowseFilters } from '@/composables/useBrowseFilters'
@@ -15,17 +16,17 @@ defineProps<{
     anime: Pick<PaginatedResponse<BrowseCard>, 'data' | 'meta'>
 }>()
 
-const { filters, applyFilters, clearFilters } = useBrowseFilters()
+const { filters, applyFilters, clearFilters, hasActiveFilters } = useBrowseFilters()
 
-const viewMode = ref<'grid' | 'list'>(
-    (typeof window !== 'undefined' && localStorage.getItem('browse_view') as 'grid' | 'list') || 'grid'
-)
+// The server doesn't know the saved view, so the page starts as a grid on both sides.
+const viewMode = ref<'grid' | 'list'>('grid')
+onMounted(() => {
+    if (localStorage.getItem('browse_view') === 'list') viewMode.value = 'list'
+})
 
 function setViewMode(mode: 'grid' | 'list') {
     viewMode.value = mode
-    if (typeof window !== 'undefined') {
-        localStorage.setItem('browse_view', mode)
-    }
+    localStorage.setItem('browse_view', mode)
 }
 
 function updateSort(sort: string | undefined) {
@@ -85,6 +86,7 @@ const showMobileFilters = ref(false)
                 <h2 class="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-400">Filters</h2>
                 <FilterSidebar
                     :filters="filters"
+                    :can-clear="hasActiveFilters"
                     @update:filters="updateFilters"
                     @apply="applyFilters"
                     @clear="clearFilters"
@@ -106,6 +108,7 @@ const showMobileFilters = ref(false)
             <div v-if="showMobileFilters" class="mb-4 rounded-lg border border-gray-800 p-4 lg:hidden">
                 <FilterSidebar
                     :filters="filters"
+                    :can-clear="hasActiveFilters"
                     @update:filters="updateFilters"
                     @apply="applyFilters"
                     @clear="clearFilters"
@@ -135,15 +138,13 @@ const showMobileFilters = ref(false)
                         :eager="index < 2"
                     />
                 </div>
-                <div v-else class="py-16 text-center">
-                    <p class="text-gray-500">No anime found matching your filters.</p>
-                    <button
-                        class="mt-2 text-sm text-primary-400 hover:text-primary-300"
-                        @click="clearFilters"
-                    >
-                        Clear all filters
-                    </button>
-                </div>
+                <EmptyState
+                    v-else
+                    title="No anime found"
+                    :text="hasActiveFilters ? 'Nothing matches your search and filters.' : undefined"
+                    :action="hasActiveFilters ? 'Clear all filters' : undefined"
+                    @action="clearFilters"
+                />
             </div>
 
             <div class="mt-8">

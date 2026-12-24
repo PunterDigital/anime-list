@@ -1,12 +1,11 @@
 import { computed, reactive } from 'vue'
-import { router } from '@inertiajs/vue3'
+import { router, usePage } from '@inertiajs/vue3'
 import type { BrowseFilters } from '@/types'
 
 export function useBrowseFilters() {
-    // Initialize from current URL query params
-    const params = typeof window !== 'undefined'
-        ? new URLSearchParams(window.location.search)
-        : new URLSearchParams()
+    // From the page's own address, which the server knows too (card 6707): with
+    // window.location the browser's first render disagreed with the server's HTML.
+    const params = new URLSearchParams(usePage().url.split('?')[1])
 
     const filters = reactive<BrowseFilters>({
         search: params.get('filter[search]') || undefined,

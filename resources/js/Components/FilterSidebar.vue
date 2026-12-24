@@ -6,6 +6,7 @@ import type { BrowseFilters, FilterOption } from '@/types/anime'
 
 const props = defineProps<{
     filters: BrowseFilters
+    canClear: boolean
 }>()
 
 const root = ref<HTMLElement | null>(null)
@@ -122,6 +123,7 @@ function updateFilter(key: keyof BrowseFilters, value: unknown) {
                 option-value="id"
                 placeholder="Any"
                 show-clear
+                filter
                 class="w-full"
                 @update:model-value="updateFilter('season_year', $event)"
             />
@@ -164,6 +166,8 @@ function updateFilter(key: keyof BrowseFilters, value: unknown) {
         </div>
 
         <button
+            v-if="canClear"
+            type="button"
             class="w-full rounded-lg border border-gray-700 px-4 py-2 text-sm text-gray-400 transition hover:bg-gray-800 hover:text-gray-200"
             @click="$emit('clear')"
         >

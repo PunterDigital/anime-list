@@ -414,6 +414,16 @@ as `php <that dir>/composer/composer.phar`.
   the shared `server_now` prop and UTC, and switches to the visitor's clock and zone after mount. Numbers need
   `toLocaleString('en-US')`, date-only values `timeZone: 'UTC'` (ESLint refuses a bare `toLocaleString()` in templates, admin pages excepted). `ssr.spec.ts` loads the public pages as a German
   visitor in Honolulu with a wrong clock and fails on "Hydration completed but contains mismatches".
+- The public/private switch (card 6662) saves by itself through `useListVisibility()` and `PATCH /settings/list-visibility`,
+  on My List and in Settings. "Save Profile" doesn't send it. Show anything that depends on it from `savedPublic`.
+- Changing list entries (cards 6666, 6667, 6714, 6672): pages show `currentEntries(props.entries)` or `currentEntryFor()` from
+  `lib/listEntries.ts`, never the prop itself, and change entries with `useListEntries()` (+1, status) or
+  `useListMutations()` (the dialog). A change shows at once, is saved in order per entry, and goes back with a toast when it
+  fails; nothing is reloaded. My List settles its order when someone picks a tab, sort or filter, so cards don't move under a
+  finger. A +1 button at the last episode is `aria-disabled`, not `disabled`, which would drop the focus.
+  `AppButton :loading` keeps its width and focus and swallows presses. The pressed look of all buttons is one rule in
+  `app.css`. A failed Inertia request shows one toast (`networkError` in `app.ts`). E2E: `list-actions.spec.ts`; use its
+  `trackSaves()`, since `networkidle` doesn't wait after the first load.
 - My List under SSR (card 6282): the Share link is `route('profile.list', …)`, never `window.location`,
   and the first status tab comes from `page.url`, so the server and the browser draw the same list.
   `ssr.spec.ts` signs in as `shelf-e2e` and checks `/list` and `/list?status=watching`.

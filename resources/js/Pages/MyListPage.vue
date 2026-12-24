@@ -1,14 +1,17 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
-import { usePage, router } from '@inertiajs/vue3'
+import { ref, computed, onMounted, watch } from 'vue'
+import { usePage } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import AppToggleSwitch from '@/Components/ui/AppToggleSwitch.vue'
 import LibraryCardsView from '@/Components/LibraryCardsView.vue'
 import LibraryRowsView from '@/Components/LibraryRowsView.vue'
 import LibraryDataTable from '@/Components/LibraryDataTable.vue'
 import ListEntryDialog from '@/Components/ListEntryDialog.vue'
-import { useListMutations } from '@/composables/useListMutations'
+import { useListEntries } from '@/composables/useListEntries'
+import { useListVisibility } from '@/composables/useListVisibility'
 import { useRenderLimit } from '@/composables/useRenderLimit'
+import { useToast } from '@/composables/useToast'
+import { currentEntries } from '@/lib/listEntries'
 import AppButton from '@/Components/ui/AppButton.vue'
 import { statusDotClass } from '@/composables/useLibraryTheme'
 import type { ListEntryResource, ListStatus, ListViewMode } from '@/types'
@@ -18,7 +21,6 @@ defineOptions({ layout: AppLayout })
 
 const props = defineProps<{
     entries: ListEntryResource[]
-    counts: Record<string, number>
 }>()
 
 function statusFromQuery(query: string): ListStatus | 'all' {
@@ -27,6 +29,9 @@ function statusFromQuery(query: string): ListStatus | 'all' {
         ? (param as ListStatus)
         : 'all'
 }
+
+const { addEpisode } = useListEntries()
+const entries = computed(() => currentEntries(props.entries))
 
 const page = usePage<{ auth: { user: import('@/types').User } }>()
 
@@ -63,11 +68,11 @@ function setViewMode(mode: ListViewMode) {
 
 const statusFiltered = computed(() =>
     activeStatus.value === 'all'
-        ? props.entries
-        : props.entries.filter(e => e.status === activeStatus.value),
+        ? entries.value
+        : entries.value.filter(e => e.status === activeStatus.value),
 )
 
-const filteredEntries = computed(() => {
+function matchingEntries() {
     let entries = statusFiltered.value
 
     if (filterText.value.trim()) {
@@ -114,23 +119,40 @@ const filteredEntries = computed(() => {
         if (aVal > bVal) return dir === 'asc' ? 1 : -1
         return 0
     })
+}
+
+// Card 6666: which titles are shown, and their order, is settled when someone picks a tab, a
+// sort or a filter. +1 used to move the card to the top, and the next press hit another title.
+const shownIds = ref<number[]>(matchingEntries().map(e => e.id))
+watch([activeStatus, sortField, filterText, selectedGenres, () => props.entries], () => {
+    shownIds.value = matchingEntries().map(e => e.id)
+})
+const filteredEntries = computed(() => {
+    const byId = new Map(entries.value.map(e => [e.id, e]))
+    return shownIds.value.map(id => byId.get(id)).filter(e => e !== undefined)
 })
 
 // Card 5718: draw a slice of a long list; filters and sorting still see all of it.
 const { visible: visibleEntries, remaining, showMore } = useRenderLimit(filteredEntries, [activeStatus, sortField, filterText, selectedGenres])
 
-const totalCount = computed(() => Object.values(props.counts).reduce((n, c) => n + c, 0))
+const counts = computed(() => {
+    const byStatus: Partial<Record<ListStatus, number>> = {}
+    for (const entry of entries.value) byStatus[entry.status] = (byStatus[entry.status] ?? 0) + 1
+    return byStatus
+})
+
+const totalCount = computed(() => entries.value.length)
 
 const stats = computed(() => {
-    const watching = props.counts?.watching ?? 0
-    const completed = props.counts?.completed ?? 0
+    const watching = counts.value.watching ?? 0
+    const completed = counts.value.completed ?? 0
 
-    const scored = props.entries.filter(e => e.display_score != null && e.display_score > 0)
+    const scored = entries.value.filter(e => e.display_score != null && e.display_score > 0)
     const avg = scored.length
         ? scored.reduce((n, e) => n + (e.display_score as number), 0) / scored.length
         : 0
 
-    const totalEp = props.entries.reduce((n, e) => n + e.progress, 0)
+    const totalEp = entries.value.reduce((n, e) => n + e.progress, 0)
     const days = Math.round((totalEp * 24) / 60 / 24 * 10) / 10
 
     return { watching, completed, avg, totalEp, days }
@@ -140,13 +162,13 @@ const tabs = computed(() => {
     const base: { key: ListStatus | 'all'; label: string; count: number }[] = [
         { key: 'all', label: 'All', count: totalCount.value },
     ]
-    LIST_STATUSES.forEach(s => base.push({ key: s, label: LIST_STATUS_LABELS[s], count: props.counts?.[s] ?? 0 }))
+    LIST_STATUSES.forEach(s => base.push({ key: s, label: LIST_STATUS_LABELS[s], count: counts.value[s] ?? 0 }))
     return base
 })
 
 const allGenres = computed(() => {
     const s = new Set<string>()
-    props.entries.forEach(e => (e.anime?.genres ?? []).forEach(g => s.add(g.name)))
+    entries.value.forEach(e => (e.anime?.genres ?? []).forEach(g => s.add(g.name)))
     return [...s].sort()
 })
 
@@ -159,18 +181,12 @@ function toggleGenre(g: string) {
 const user = computed(() => page.props.auth.user)
 const username = computed(() => user.value?.username ?? 'you')
 
+const { isPublic: listIsPublic, savedPublic, save: saveVisibility } = useListVisibility()
+
 const publicUrl = computed(() => {
-    if (!user.value?.list_is_public || !user.value?.username) return null
+    if (!savedPublic.value || !user.value?.username) return null
     return route('profile.list', { user: user.value.username })
 })
-
-const listIsPublic = ref(user.value?.list_is_public ?? false)
-
-function togglePublic() {
-    router.patch(route('settings.profile'), {
-        list_is_public: listIsPublic.value,
-    }, { preserveState: true, preserveScroll: true })
-}
 
 const copied = ref(false)
 function copyUrl() {
@@ -180,25 +196,25 @@ function copyUrl() {
     setTimeout(() => { copied.value = false }, 2000)
 }
 
-const { updateMutation } = useListMutations()
-
-function reloadProps() {
-    router.reload({ only: ['entries', 'counts'] })
-}
-
-function handleProgress(entry: ListEntryResource, delta: number) {
-    const total = entry.anime?.episodes
-    const next = Math.max(0, total != null ? Math.min(total, entry.progress + delta) : entry.progress + delta)
-    if (next === entry.progress) return
-    updateMutation.mutate({ id: entry.id, progress: next }, { onSuccess: reloadProps })
-}
-
 const editingEntry = ref<ListEntryResource | null>(null)
 const showEditModal = ref(false)
 
 function openEdit(entry: ListEntryResource) {
     editingEntry.value = entry
     showEditModal.value = true
+}
+
+const toast = useToast()
+
+function onSaved(entry: ListEntryResource) {
+    showEditModal.value = false
+    const anime = editingEntry.value?.anime
+    toast.add({
+        severity: 'success',
+        summary: 'List Updated',
+        detail: `${anime?.title_english || anime?.title_romaji} — ${LIST_STATUS_LABELS[entry.status]}`,
+        life: 3000,
+    })
 }
 
 const sortOptions = [
@@ -228,8 +244,8 @@ const sortOptions = [
         <!-- Top actions -->
         <div class="flex flex-wrap items-center gap-3 border-b border-gray-800 pb-5">
             <div class="flex items-center gap-2">
-                <AppToggleSwitch v-model="listIsPublic" @update:model-value="togglePublic" />
-                <span class="text-sm text-gray-400">Public</span>
+                <AppToggleSwitch id="list-is-public" v-model="listIsPublic" @update:model-value="saveVisibility" />
+                <label for="list-is-public" class="text-sm text-gray-400">Public</label>
             </div>
             <button
                 v-if="publicUrl"
@@ -382,13 +398,13 @@ const sortOptions = [
             v-else-if="viewMode === 'card'"
             :entries="visibleEntries"
             @edit="openEdit"
-            @progress="handleProgress"
+            @progress="(entry) => addEpisode(entry, entry.anime?.episodes)"
         />
         <LibraryRowsView
             v-else-if="viewMode === 'compact'"
             :entries="visibleEntries"
             @edit="openEdit"
-            @progress="handleProgress"
+            @progress="(entry) => addEpisode(entry, entry.anime?.episodes)"
         />
         <LibraryDataTable
             v-else
@@ -404,8 +420,8 @@ const sortOptions = [
             :anime="editingEntry.anime"
             :entry="editingEntry"
             @close="showEditModal = false"
-            @saved="() => { showEditModal = false; reloadProps() }"
-            @deleted="() => { showEditModal = false; reloadProps() }"
+            @saved="onSaved"
+            @deleted="showEditModal = false"
         />
     </div>
 </template>

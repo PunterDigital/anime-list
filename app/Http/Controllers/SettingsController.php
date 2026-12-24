@@ -40,6 +40,19 @@ class SettingsController extends Controller
     }
 
     /**
+     * Who can see the list, on its own (card 6662): My List used to send only
+     * this value to updateProfile(), which refused it for the missing name.
+     */
+    public function updateListVisibility(Request $request): JsonResponse
+    {
+        $validated = $request->validate(['list_is_public' => ['required', 'boolean']]);
+
+        $request->user()->update($validated);
+
+        return response()->json(['list_is_public' => $request->user()->list_is_public]);
+    }
+
+    /**
      * A new password signs the account out everywhere else (card 5529): other
      * browsers through AuthenticateSession in the web group (their session's
      * password hash no longer matches), and every API token, the Chrome

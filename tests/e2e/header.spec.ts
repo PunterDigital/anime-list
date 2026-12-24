@@ -177,10 +177,11 @@ test.describe('on a phone', () => {
     });
 
     test('My List and Playlists are in the menu when signed in', async ({ page }) => {
-        await login(page, 'offline-e2e@example.com');
+        await login(page, 'browse-e2e@example.com');
+        const playlists = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Playlists' });
+        await expect(playlists).toBeHidden();
         await page.getByRole('button', { name: 'Menu', exact: true }).click();
-        const items = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'My List' });
-        await expect(items.first()).toBeVisible();
+        await expect(playlists.first()).toBeVisible();
         for (const width of [320, 390, 767]) {
             await page.setViewportSize({ width, height: 700 });
             expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);

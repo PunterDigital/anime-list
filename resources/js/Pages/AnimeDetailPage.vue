@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
+import { computed, ref, onBeforeUnmount, watch } from 'vue'
 import { usePage, router } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import CoverImage from '@/Components/CoverImage.vue'
@@ -13,6 +13,7 @@ import { parseTrailer } from '@/lib/trailer'
 import type { AnimeDetail, RowCard, EpisodeEntry, SeasonEntry, StudioEntry, VoiceActorEntry } from '@/types/anime'
 import type { ListEntryResource, ListStatus, User } from '@/types'
 import { LIST_STATUS_LABELS, LIST_STATUSES } from '@/types'
+import { onViewChange, placeNear, useDisclosure } from '@/composables/useDisclosure'
 import { useCountdown } from '@/composables/useCountdown'
 import { useListMutations } from '@/composables/useListMutations'
 import { statusDotClass } from '@/composables/useLibraryTheme'
@@ -165,18 +166,24 @@ function setTab(key: TabKey) {
 }
 
 // Status dropdown + quick actions
-const statusMenuOpen = ref(false)
-const statusMenuRef = ref<HTMLElement | null>(null)
+const statusMenuOpen = useDisclosure('statusMenu')
+const statusButton = ref<HTMLElement | null>(null)
+const statusPlace = ref({ up: false, maxHeight: 0 })
+const placeStatusMenu = () => {
+    // Six rows of 28 px and the frame.
+    if (statusButton.value) statusPlace.value = placeNear(statusButton.value.getBoundingClientRect(), LIST_STATUSES.length * 28 + 10)
+}
+watch(statusMenuOpen, (open) => {
+    if (open) placeStatusMenu()
+    onViewChange(placeStatusMenu, open)
+})
+onBeforeUnmount(() => onViewChange(placeStatusMenu, false))
 const editModalOpen = ref(false)
 const { updateMutation } = useListMutations()
 
 function reloadEntry() {
     // The AniTrack rating too: a new or changed score moves it.
     router.reload({ only: ['list_entry', 'anitrack_rating'] })
-}
-
-function toggleStatusMenu() {
-    statusMenuOpen.value = !statusMenuOpen.value
 }
 
 function changeStatus(status: ListStatus) {
@@ -200,14 +207,6 @@ const canIncrement = computed(() => {
     const total = props.anime.episodes
     return total == null || props.list_entry.progress < total
 })
-
-function handleDocClick(e: MouseEvent) {
-    if (statusMenuOpen.value && statusMenuRef.value && !statusMenuRef.value.contains(e.target as Node)) {
-        statusMenuOpen.value = false
-    }
-}
-onMounted(() => document.addEventListener('mousedown', handleDocClick))
-onBeforeUnmount(() => document.removeEventListener('mousedown', handleDocClick))
 
 const coverSrc = computed(() => props.anime.cover_image_large || props.anime.cover_image_medium)
 
@@ -328,11 +327,13 @@ function displayScore(): string {
             <div class="mt-8 flex flex-wrap items-center gap-3 rounded-xl border border-gray-800 bg-gray-900/70 px-4 py-3 backdrop-blur-sm md:px-5">
                 <template v-if="isAuthenticated && list_entry">
                     <!-- Status dropdown -->
-                    <div ref="statusMenuRef" class="relative">
+                    <div ref="statusMenu" class="relative">
                         <button
+                            ref="statusButton"
                             type="button"
                             class="inline-flex items-center gap-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1.5 text-xs text-gray-200 transition hover:bg-gray-700"
-                            @click="toggleStatusMenu"
+                            :aria-expanded="statusMenuOpen"
+                            @click="statusMenuOpen = !statusMenuOpen"
                         >
                             <span class="h-1.5 w-1.5 rounded-full" :class="statusDotClass(list_entry.status)" />
                             {{ LIST_STATUS_LABELS[list_entry.status] }}
@@ -342,7 +343,9 @@ function displayScore(): string {
                         </button>
                         <div
                             v-if="statusMenuOpen"
-                            class="absolute left-0 top-full z-50 mt-1 min-w-[170px] rounded-lg border border-gray-700 bg-gray-900 p-1 shadow-lg"
+                            :class="statusPlace.up ? 'bottom-full mb-1' : 'top-full mt-1'"
+                            :style="{ maxHeight: `${statusPlace.maxHeight}px` }"
+                            class="absolute left-0 z-50 min-w-[170px] overflow-y-auto rounded-lg border border-gray-700 bg-gray-900 p-1 shadow-lg"
                         >
                             <button
                                 v-for="s in LIST_STATUSES"

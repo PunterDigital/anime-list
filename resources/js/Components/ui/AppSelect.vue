@@ -1,11 +1,13 @@
 <script setup lang="ts" generic="T extends object">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { onViewChange, placeNear } from '@/composables/useDisclosure'
 import { useSplitAttrs } from './splitAttrs'
 
 // Card 4272: replaces PrimeVue's Select with the props AniTrack used. The
 // trigger is a combobox (WAI-ARIA "select-only combobox"): Enter, Space or
 // ArrowDown opens it, the arrows/Home/End move, Enter picks, Escape and Tab
-// close it, Delete/Backspace clear it when `showClear` is on. The list goes
+// close it, Delete/Backspace clear it when `showClear` is on. Typing jumps to
+// the option that starts with it, or fills the `filter` box. The list goes
 // to <body> so table and card containers with overflow don't clip it.
 // `class`/`style` go on the outer box, other attributes on the combobox.
 // Layers (card 4329): the list (z 1103) sits above AppDialog's mask (1101)
@@ -49,7 +51,8 @@ const open = ref(false)
 const mounted = ref(false)
 const query = ref('')
 const focusedIndex = ref(-1)
-const position = ref<{ top: number, left: number, minWidth: number }>({ top: 0, left: 0, minWidth: 0 })
+const position = ref({ top: 0, left: 0, minWidth: 0, maxHeight: 0 })
+let isUp: boolean | undefined
 
 const labelOf = (option: T) => String((option as Record<string, unknown>)[props.optionLabel] ?? '')
 const valueOf = (option: T) => (option as Record<string, unknown>)[props.optionValue]
@@ -63,16 +66,25 @@ const visibleOptions = computed(() => {
 })
 const optionId = (index: number) => `${id}-option-${index}`
 
+// Always inside the screen (card 6713): called again when the options arrive, and on every
+// scroll or resize, so the list moves along with its box.
 function place() {
-    if (!root.value) return
+    if (!root.value || !overlay.value) return
     const rect = root.value.getBoundingClientRect()
-    const height = overlay.value?.offsetHeight ?? 0
-    const below = window.innerHeight - rect.bottom
-    // Flip above when it doesn't fit below and there is more room above.
-    const top = below < height + 2 && rect.top > below
-        ? rect.top + window.scrollY - height - 2
-        : rect.bottom + window.scrollY + 2
-    position.value = { top, left: rect.left + window.scrollX, minWidth: rect.width }
+    // The height it would like: the filter box, and up to 14rem of options.
+    const options = listContainer.value!
+    const height = options.offsetTop + Math.min(224, options.scrollHeight) + 2
+    const { up, maxHeight } = placeNear(rect, height, isUp)
+    isUp = up
+    const screen = document.documentElement.clientWidth
+    const minWidth = Math.min(rect.width, screen - 16)
+    const left = Math.max(8, Math.min(rect.left, screen - 8 - Math.max(minWidth, overlay.value.offsetWidth)))
+    position.value = {
+        top: window.scrollY + (up ? rect.top - Math.min(height, maxHeight) - 2 : rect.bottom + 2),
+        left: left + window.scrollX,
+        minWidth,
+        maxHeight,
+    }
 }
 
 async function show() {
@@ -82,11 +94,12 @@ async function show() {
     focusedIndex.value = index
     open.value = true
     emit('open')
-    place()
+    isUp = undefined
     await nextTick()
     place()
+    await nextTick()
     scrollToFocused()
-    if (props.filter) filterInput.value?.focus()
+    if (props.filter) filterInput.value?.focus({ preventScroll: true })
 }
 
 function hide(refocus = true) {
@@ -118,6 +131,24 @@ function move(to: number) {
     if (count === 0) return
     focusedIndex.value = Math.max(0, Math.min(count - 1, to))
     nextTick(scrollToFocused)
+}
+
+let typed = ''
+let typedTimer: ReturnType<typeof setTimeout> | undefined
+function typeAhead(key: string) {
+    show()
+    clearTimeout(typedTimer)
+    typedTimer = setTimeout(() => { typed = '' }, 600)
+    typed += key.toLocaleLowerCase()
+    // The same letter again goes to the next option with it.
+    const again = [...typed].every((letter) => letter === typed[0])
+    const word = again ? typed[0]! : typed
+    const count = props.options.length
+    const from = again ? focusedIndex.value + 1 : Math.max(0, focusedIndex.value)
+    for (let step = 0; step < count; step++) {
+        const index = (from + step) % count
+        if (labelOf(props.options[index]!).toLocaleLowerCase().startsWith(word)) return move(index)
+    }
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -177,6 +208,11 @@ function onKeydown(event: KeyboardEvent) {
                 clear()
             }
             break
+        default:
+            if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey || event.target === filterInput.value) break
+            event.preventDefault()
+            if (props.filter) show().then(() => { query.value = event.key })
+            else if (props.options.length) typeAhead(event.key)
     }
 }
 
@@ -187,27 +223,24 @@ function onDocumentPointerDown(event: PointerEvent) {
 }
 
 function onWindowChange(event: Event) {
-    // The list's own scroll keeps it open; any other scroll or a resize closes it.
-    if (event.type === 'scroll' && overlay.value?.contains(event.target as Node)) return
-    hide(false)
+    // Not for the list's own scroll.
+    if (event.target instanceof Node && overlay.value?.contains(event.target)) return
+    place()
 }
 
 watch(open, (isOpen) => {
+    onViewChange(onWindowChange, isOpen)
     if (isOpen) {
         document.addEventListener('pointerdown', onDocumentPointerDown, true)
-        window.addEventListener('scroll', onWindowChange, true)
-        window.addEventListener('resize', onWindowChange)
     } else {
         document.removeEventListener('pointerdown', onDocumentPointerDown, true)
-        window.removeEventListener('scroll', onWindowChange, true)
-        window.removeEventListener('resize', onWindowChange)
     }
 })
 
 watch(query, () => {
     focusedIndex.value = visibleOptions.value.length > 0 ? 0 : -1
-    nextTick(place)
 })
+watch(visibleOptions, place, { flush: 'post' })
 
 // Teleport only after mount, so the server-rendered HTML and hydration agree.
 onMounted(() => { mounted.value = true })
@@ -268,8 +301,8 @@ onBeforeUnmount(() => hide(false))
                 v-if="open"
                 ref="overlay"
                 data-ui="select-overlay"
-                class="absolute z-[1103] cursor-default rounded-md border border-control-track bg-control-overlay text-base leading-normal text-white shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1),0_2px_4px_-2px_rgba(0,0,0,0.1)]"
-                :style="{ top: `${position.top}px`, left: `${position.left}px`, minWidth: `${position.minWidth}px` }"
+                class="absolute z-[1103] flex w-max max-w-[calc(100vw-1rem)] cursor-default flex-col rounded-md border border-control-track bg-control-overlay text-base leading-normal text-white shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1),0_2px_4px_-2px_rgba(0,0,0,0.1)]"
+                :style="{ top: `${position.top}px`, left: `${position.left}px`, minWidth: `${position.minWidth}px`, maxHeight: `${position.maxHeight}px` }"
                 @click.stop
             >
                 <div v-if="filter" data-ui="select-header" class="px-4 pb-1 pt-2">
@@ -292,7 +325,7 @@ onBeforeUnmount(() => hide(false))
                         </svg>
                     </div>
                 </div>
-                <div ref="listContainer" data-ui="select-list-container" class="max-h-56 overflow-auto">
+                <div ref="listContainer" data-ui="select-list-container" class="max-h-56 min-h-0 overflow-y-auto">
                     <ul :id="listId" data-ui="select-list" role="listbox" class="m-0 flex list-none flex-col gap-0.5 p-1">
                         <li
                             v-for="(option, index) in visibleOptions"
@@ -302,7 +335,7 @@ onBeforeUnmount(() => hide(false))
                             role="option"
                             :aria-selected="valueOf(option) === model"
                             :data-focused="index === focusedIndex || undefined"
-                            class="relative flex cursor-pointer items-center whitespace-nowrap rounded-sm px-3 py-2 transition-colors duration-200"
+                            class="relative flex cursor-pointer items-center rounded-sm [overflow-wrap:anywhere] px-3 py-2 transition-colors duration-200"
                             :class="valueOf(option) === model
                                 ? (index === focusedIndex ? 'bg-control-accent/24 text-white/87' : 'bg-control-accent/16 text-white/87')
                                 : (index === focusedIndex ? 'bg-control-secondary text-white' : 'text-white hover:bg-control-secondary')"

@@ -375,8 +375,8 @@ as `php <that dir>/composer/composer.phar`.
   HTML: only the first phone row (two). Phones still download it only once the page can be used (card 6509: with
   pictures refused, /anime was usable 1.1 s sooner on slow 3G), wider screens right away; a noscript copy covers
   visitors without JS. E2E: `ssr.spec.ts`. Size: `cover_image_medium` (100 px, ~19 KB) for thumbnails,
-  `cover_image_large` (230 px, ~83 KB) for cards. The anime banner waits for `whenPageSettled()`
-  on phones (`<picture>`: 768 px and up get it straight away). E2E: `covers.spec.ts`.
+  `cover_image_large` (230 px, ~83 KB) for cards. The anime banner is for 768 px and up only
+  (Shay, card 6428): phones never download it and keep the colour gradient. E2E: `covers.spec.ts`.
 - Lighter shared JS (card 6404): no Pinia, no TanStack Query. `lib/query.ts` (`useQuery`: a key, a
   fetcher, staleTime, optional refetch; nothing during SSR) and `lib/mutation.ts` (`useMutation`:
   `mutate` with onSuccess/onError, `mutateAsync`, `isPending`) cover what the app used.

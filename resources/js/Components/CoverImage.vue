@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useNearScreen } from '@/composables/useNearScreen'
 import { EMPTY_IMAGE } from '@/lib/emptyImage'
 
@@ -22,18 +22,9 @@ const props = defineProps<{
     priority?: boolean
     imgClass?: string
 }>()
-/** The cover has arrived, or won't. */
-const emit = defineEmits<{ done: [] }>()
 
 const box = ref<HTMLElement | null>(null)
-const image = ref<HTMLImageElement | null>(null)
 const near = useNearScreen(box)
-
-function checkDone() {
-    if (image.value?.complete && image.value.currentSrc !== EMPTY_IMAGE) emit('done')
-}
-// The server HTML's cover can be done before this code runs: no load event then.
-onMounted(checkDone)
 
 const escape = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
 const withoutScript = computed(() =>
@@ -46,15 +37,12 @@ const withoutScript = computed(() =>
             <picture>
                 <source media="(min-width: 768px)" :srcset="src" />
                 <img
-                    ref="image"
                     :src="near ? src : EMPTY_IMAGE"
                     :alt="alt"
                     class="h-full w-full object-cover"
                     :class="imgClass"
                     :fetchpriority="priority ? 'high' : undefined"
                     decoding="async"
-                    @load="checkDone"
-                    @error="checkDone"
                 />
             </picture>
             <!-- Both values are escaped above. A browser with JavaScript reads this as plain text. -->

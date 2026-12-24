@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import AppButton from '@/Components/ui/AppButton.vue'
+import { useListStatuses } from '@/composables/useListStatuses'
 
 defineOptions({ layout: AppLayout })
 
@@ -25,6 +26,8 @@ interface Section {
     title: string
     endpoints: Endpoint[]
 }
+
+const listStatuses = useListStatuses()(['watching', 'ready_to_watch', 'completed', 'on_hold', 'dropped', 'plan_to_watch'])
 
 const sections: Section[] = [
     {
@@ -161,7 +164,7 @@ const sections: Section[] = [
                         name: 'status',
                         in: 'query',
                         type: 'string',
-                        notes: 'One of watching, completed, on_hold, dropped, plan_to_watch',
+                        notes: `One of ${listStatuses.join(', ')}`,
                     },
                     {
                         name: 'page',
@@ -201,7 +204,7 @@ const sections: Section[] = [
                 description: 'Scores are stored on a 0–100 scale. Progress is auto-completed when it reaches the anime\'s episode count.',
                 params: [
                     { name: 'anime_id', in: 'body', type: 'integer', required: true },
-                    { name: 'status', in: 'body', type: 'string', required: true, notes: 'watching | completed | on_hold | dropped | plan_to_watch' },
+                    { name: 'status', in: 'body', type: 'string', required: true, notes: listStatuses.join(' | ') },
                     { name: 'score', in: 'body', type: 'integer', notes: '0–100' },
                     { name: 'progress', in: 'body', type: 'integer' },
                     { name: 'started_at', in: 'body', type: 'date' },

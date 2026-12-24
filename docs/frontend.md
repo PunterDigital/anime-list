@@ -1323,7 +1323,7 @@ type AnimeSeason = 'WINTER' | 'SPRING' | 'SUMMER' | 'FALL'
 **Type Aliases:**
 
 ```ts
-type ListStatus = 'watching' | 'completed' | 'on_hold' | 'dropped' | 'plan_to_watch'
+type ListStatus = 'watching' | 'ready_to_watch' | 'completed' | 'on_hold' | 'dropped' | 'plan_to_watch'
 type ListViewMode = 'table' | 'card' | 'compact'
 ```
 
@@ -1436,6 +1436,7 @@ interface ImportStatus {
 ```ts
 const LIST_STATUS_LABELS: Record<ListStatus, string> = {
     watching: 'Watching',
+    ready_to_watch: 'Ready to Watch',
     completed: 'Completed',
     on_hold: 'On Hold',
     dropped: 'Dropped',

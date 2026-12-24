@@ -58,7 +58,7 @@ class TasteProfileService
 
             $weight = $this->weightFor($entry);
 
-            if ($entry->status === UserAnimeList::STATUS_PLAN_TO_WATCH) {
+            if (in_array($entry->status, [UserAnimeList::STATUS_PLAN_TO_WATCH, UserAnimeList::STATUS_READY_TO_WATCH], true)) {
                 foreach ($anime->genres as $genre) {
                     $planToWatchGenres[$genre->name] = true;
                 }

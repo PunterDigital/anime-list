@@ -420,3 +420,8 @@ as `php <that dir>/composer/composer.phar`.
 - Stored pages (card 6475): on Dec 22, 2026 a Cloudflare rule made browsers keep every page for a year.
   `ClearStoredPages` (first in the web group) sends `Clear-Site-Data: "cache"` once per browser, marked by
   the plain cookie `pages-cleared`. It stops by itself on 2027-12-23; delete the class after that.
+- "Ready to Watch" (card 6603, flag `ready-to-watch`): a list status for something downloaded but not started. Without the
+  flag the menus leave it out (`useListStatuses()`) and the API answers 422 (`UserAnimeList::statusesFor()`), but an entry
+  that already has it keeps it and still shows. A new place that lists the statuses goes through `useListStatuses()`. MAL has
+  no such status: it's exported as "Plan to Watch", and importing that doesn't undo it. The extension doesn't know the
+  flags, so it always offers the status. E2E: `ready-to-watch.spec.ts`, with the flag on for `offline-e2e` only.

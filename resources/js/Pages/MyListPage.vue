@@ -8,6 +8,7 @@ import LibraryRowsView from '@/Components/LibraryRowsView.vue'
 import LibraryDataTable from '@/Components/LibraryDataTable.vue'
 import ListEntryDialog from '@/Components/ListEntryDialog.vue'
 import { useListMutations } from '@/composables/useListMutations'
+import { useListStatuses } from '@/composables/useListStatuses'
 import { useRenderLimit } from '@/composables/useRenderLimit'
 import AppButton from '@/Components/ui/AppButton.vue'
 import { statusDotClass } from '@/composables/useLibraryTheme'
@@ -21,12 +22,14 @@ const props = defineProps<{
     counts: Record<string, number>
 }>()
 
-const VALID_STATUSES = ['all', 'watching', 'completed', 'plan_to_watch', 'on_hold', 'dropped'] as const
+const available = useListStatuses()
+const STATUSES: ListStatus[] = ['watching', 'ready_to_watch', 'completed', 'plan_to_watch', 'on_hold', 'dropped']
+const statuses = computed(() => available(STATUSES, (props.counts?.ready_to_watch ?? 0) > 0))
 
 function statusFromQuery(query: string): ListStatus | 'all' {
     const param = new URLSearchParams(query).get('status')
-    return (VALID_STATUSES as readonly string[]).includes(param ?? '')
-        ? (param as ListStatus | 'all')
+    return (statuses.value as string[]).includes(param ?? '')
+        ? (param as ListStatus)
         : 'all'
 }
 
@@ -142,8 +145,7 @@ const tabs = computed(() => {
     const base: { key: ListStatus | 'all'; label: string; count: number }[] = [
         { key: 'all', label: 'All', count: totalCount.value },
     ]
-    const statuses: ListStatus[] = ['watching', 'completed', 'plan_to_watch', 'on_hold', 'dropped']
-    statuses.forEach(s => base.push({ key: s, label: LIST_STATUS_LABELS[s], count: props.counts?.[s] ?? 0 }))
+    statuses.value.forEach(s => base.push({ key: s, label: LIST_STATUS_LABELS[s], count: props.counts?.[s] ?? 0 }))
     return base
 })
 

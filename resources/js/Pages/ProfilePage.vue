@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import UserAvatar from '@/Components/UserAvatar.vue'
+import { useListStatuses } from '@/composables/useListStatuses'
 import type { UserProfile } from '@/types'
 import { LIST_STATUS_LABELS } from '@/types'
 import type { ListStatus } from '@/types'
@@ -25,7 +26,9 @@ const memberSince = computed(() => {
     })
 })
 
-const statuses: ListStatus[] = ['watching', 'completed', 'plan_to_watch', 'on_hold', 'dropped']
+const available = useListStatuses()
+const STATUSES: ListStatus[] = ['watching', 'ready_to_watch', 'completed', 'plan_to_watch', 'on_hold', 'dropped']
+const statuses = computed(() => available(STATUSES, (props.stats.ready_to_watch ?? 0) > 0))
 
 const totalEntries = computed(() => {
     return Object.values(props.stats).reduce((sum, count) => sum + count, 0)
@@ -69,7 +72,7 @@ const totalEntries = computed(() => {
             <p v-if="stats_hidden" class="text-gray-500" data-test="profile-stats-hidden">
                 {{ profile.name }}'s list is private.
             </p>
-            <div v-else-if="totalEntries > 0" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+            <div v-else-if="totalEntries > 0" class="grid grid-cols-2 sm:grid-cols-3 gap-4" :class="statuses.length > 5 ? 'md:grid-cols-6' : 'md:grid-cols-5'">
                 <div
                     v-for="status in statuses"
                     :key="status"

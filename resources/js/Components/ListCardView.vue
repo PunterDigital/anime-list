@@ -17,6 +17,7 @@ function displayTitle(entry: ListEntryResource): string {
 
 const statusColors: Record<string, string> = {
     watching: 'border-blue-500',
+    ready_to_watch: 'border-cyan-500',
     completed: 'border-green-500',
     on_hold: 'border-yellow-500',
     dropped: 'border-red-500',
@@ -25,6 +26,7 @@ const statusColors: Record<string, string> = {
 
 const statusBadgeColors: Record<string, string> = {
     watching: 'bg-blue-500/20 text-blue-400',
+    ready_to_watch: 'bg-cyan-500/20 text-cyan-400',
     completed: 'bg-green-500/20 text-green-400',
     on_hold: 'bg-yellow-500/20 text-yellow-400',
     dropped: 'bg-red-500/20 text-red-400',

@@ -1,6 +1,6 @@
 import type { AnimeCard } from './anime'
 
-export type ListStatus = 'watching' | 'completed' | 'on_hold' | 'dropped' | 'plan_to_watch'
+export type ListStatus = 'watching' | 'ready_to_watch' | 'completed' | 'on_hold' | 'dropped' | 'plan_to_watch'
 
 export type ListViewMode = 'table' | 'card' | 'compact'
 
@@ -82,6 +82,7 @@ export interface ImportStatus {
 
 export const LIST_STATUS_LABELS: Record<ListStatus, string> = {
     watching: 'Watching',
+    ready_to_watch: 'Ready to Watch',
     completed: 'Completed',
     on_hold: 'On Hold',
     dropped: 'Dropped',

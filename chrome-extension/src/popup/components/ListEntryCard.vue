@@ -106,6 +106,7 @@ async function remove() {
                         @change="(e) => changeStatus((e.target as HTMLSelectElement).value as ListStatus)"
                     >
                         <option value="watching">Watching</option>
+                        <option value="ready_to_watch">Ready to Watch</option>
                         <option value="completed">Completed</option>
                         <option value="on_hold">On Hold</option>
                         <option value="dropped">Dropped</option>

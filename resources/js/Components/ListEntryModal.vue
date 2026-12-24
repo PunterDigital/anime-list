@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import { useToast } from '@/composables/useToast'
 import { useListMutations } from '@/composables/useListMutations'
+import { useListStatuses } from '@/composables/useListStatuses'
 import type { AnimeCard, ListEntryResource, ListStatus } from '@/types'
 import { LIST_STATUS_LABELS } from '@/types'
 import AppDialog from '@/Components/ui/AppDialog.vue'
@@ -24,7 +25,11 @@ const emit = defineEmits<{
 
 const visible = ref(true)
 
-const statusOptions = Object.entries(LIST_STATUS_LABELS).map(([value, label]) => ({ value, label }))
+const available = useListStatuses()
+const statusOptions = computed(() =>
+    available(Object.keys(LIST_STATUS_LABELS) as ListStatus[], props.entry?.status === 'ready_to_watch')
+        .map(value => ({ value, label: LIST_STATUS_LABELS[value] })),
+)
 
 const status = ref<ListStatus>(props.entry?.status ?? 'plan_to_watch')
 const displayScore = ref<number>(props.entry?.display_score ?? 0)

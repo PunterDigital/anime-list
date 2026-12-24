@@ -417,7 +417,7 @@ Stores each user's personal anime list entries with status, score, progress, and
 | `id` | `bigint unsigned` | No | Auto-increment | Primary key |
 | `user_id` | `bigint unsigned` | No | -- | FK to `users.id` |
 | `anime_id` | `bigint unsigned` | No | -- | FK to `anime.id` |
-| `status` | `varchar(20)` | No | -- | Watch status: `watching`, `completed`, `on_hold`, `dropped`, `plan_to_watch` |
+| `status` | `varchar(20)` | No | -- | Watch status: `watching`, `completed`, `on_hold`, `dropped`, `plan_to_watch`, `ready_to_watch` |
 | `score` | `tinyint unsigned` | No | `0` | User score (0-100 internal scale; 0 = unscored) |
 | `progress` | `smallint unsigned` | No | `0` | Episodes watched |
 | `rewatch_count` | `smallint unsigned` | No | `0` | Number of rewatches |
@@ -454,6 +454,7 @@ Stores each user's personal anime list entries with status, score, progress, and
 - `on_hold` -- Temporarily paused
 - `dropped` -- Stopped watching
 - `plan_to_watch` -- Intend to watch later
+- `ready_to_watch` -- Downloaded, not started (flag `ready-to-watch`)
 
 ---
 

@@ -27,7 +27,7 @@ class UpdateListEntryRequest extends FormRequest
         }
 
         return [
-            'status' => ['sometimes', 'string', Rule::in(UserAnimeList::STATUSES)],
+            'status' => ['sometimes', 'string', Rule::in(UserAnimeList::statusesFor($this->user(), $entry instanceof UserAnimeList ? $entry : null))],
             'score' => ['nullable', 'integer', 'min:0', 'max:10'],
             'progress' => $progressRules,
             'started_at' => ['nullable', 'date'],

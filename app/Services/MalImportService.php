@@ -155,8 +155,7 @@ class MalImportService
 
         $existing = $user->animeList()
             ->whereIn('anime_id', $animeMap->values())
-            ->pluck('anime_id')
-            ->flip()
+            ->pluck('status', 'anime_id')
             ->toArray();
 
         $imported = 0;
@@ -182,10 +181,20 @@ class MalImportService
                 continue;
             }
 
+            // MyAnimeList can't say "ready to watch" (we export it as "Plan to
+            // Watch"), so its "Plan to Watch" doesn't undo it (card 6603).
+            $status = $entry['status'];
+            if (
+                $status === UserAnimeList::STATUS_PLAN_TO_WATCH
+                && ($existing[$animeId] ?? null) === UserAnimeList::STATUS_READY_TO_WATCH
+            ) {
+                $status = UserAnimeList::STATUS_READY_TO_WATCH;
+            }
+
             $data = [
                 'user_id' => $user->id,
                 'anime_id' => $animeId,
-                'status' => $entry['status'],
+                'status' => $status,
                 'score' => $entry['score'] > 0 ? $entry['score'] : 0,
                 'progress' => $entry['progress'],
                 'started_at' => $entry['started_at'],

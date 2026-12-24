@@ -9,6 +9,9 @@ use App\Services\FeatureFlagService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -62,9 +65,18 @@ class SettingsController extends Controller
     {
         $user = $request->user();
 
-        $user->update([
+        $user->forceFill([
             'password' => $request->validated('password'),
-        ]);
+            // Ends "Keep me signed in" in every browser (card 6689), and a reset link
+            // that is still open.
+            'remember_token' => Str::random(60),
+        ])->save();
+        Password::deleteToken($user);
+
+        // This browser keeps the choice it made: its cookie holds the old password's hash.
+        if ($request->hasCookie(Auth::guard('web')->getRecallerName())) {
+            Auth::guard('web')->login($user, remember: true);
+        }
 
         $revoked = $user->tokens()->delete();
 

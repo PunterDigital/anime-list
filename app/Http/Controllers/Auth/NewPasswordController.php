@@ -3,38 +3,49 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
-use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
 
+/**
+ * The page behind the link in the password reset email (card 6669).
+ */
 class NewPasswordController extends Controller
 {
+    public function create(Request $request, string $token): Response
+    {
+        $email = $request->query('email');
+
+        return Inertia::render('ResetPasswordPage', [
+            'token' => $token,
+            'email' => is_string($email) ? $email : '',
+        ]);
+    }
+
     /**
-     * Handle an incoming new password request.
-     *
      * @throws ValidationException
      */
-    public function store(Request $request): JsonResponse
+    public function store(Request $request): RedirectResponse
     {
-        $request->validate([
-            'token' => ['required'],
-            'email' => ['required', 'email'],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
+        $data = $request->validate([
+            'token' => ['required', 'string'],
+            'email' => ['required', 'string', 'email'],
+            'password' => ['required', 'string', 'confirmed', Rules\Password::defaults()],
         ]);
 
-        // Here we will attempt to reset the user's password. If it is successful we
-        // will update the password on an actual user model and persist it to the
-        // database. Otherwise we will parse the error and return the response.
         $status = Password::reset(
-            $request->only('email', 'password', 'password_confirmation', 'token'),
-            function ($user) use ($request) {
+            [...$data, 'email' => Str::lower($data['email'])],
+            function (User $user, string $password): void {
                 $user->forceFill([
-                    'password' => Hash::make($request->string('password')),
+                    'password' => $password,
                     'remember_token' => Str::random(60),
                 ])->save();
 
@@ -46,12 +57,20 @@ class NewPasswordController extends Controller
             }
         );
 
-        if ($status != Password::PASSWORD_RESET) {
+        // One answer for every failure: "no such user" would say which addresses have an account.
+        if ($status !== Password::PASSWORD_RESET) {
             throw ValidationException::withMessages([
-                'email' => [__($status)],
+                'token' => 'This link has expired or was already used. Ask for a new one.',
             ]);
         }
 
-        return response()->json(['status' => __($status)]);
+        // The link also works in a browser that is still signed in: start clean there.
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login')
+            ->with('status', 'success')
+            ->with('message', 'Your password is changed. Sign in with the new one.');
     }
 }

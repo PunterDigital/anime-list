@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useForm, usePage } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import TurnstileWidget from '@/Components/TurnstileWidget.vue'
+import { useFormErrors } from '@/composables/useFormErrors'
 import type { BusinessInfo } from '@/types'
 
 defineOptions({ layout: AppLayout })
@@ -34,6 +35,8 @@ const form = useForm({
     website: '',
     turnstile_token: '',
 })
+
+const { throttle } = useFormErrors(form)
 
 const captchaBlocked = computed(() => props.requiresCaptcha && !form.turnstile_token)
 const captchaUnavailable = computed(() => props.requiresCaptcha && !props.turnstileSiteKey)
@@ -157,6 +160,7 @@ const inputClass = 'w-full rounded-lg border border-gray-700 bg-gray-900 px-4 py
                         <p v-if="form.errors.turnstile_token" class="mt-1 text-sm text-red-400">{{ form.errors.turnstile_token }}</p>
                     </div>
 
+                    <p v-if="throttle" role="alert" class="text-sm text-red-400">{{ throttle }}</p>
                     <button
                         type="submit"
                         :disabled="form.processing || captchaBlocked || captchaUnavailable"

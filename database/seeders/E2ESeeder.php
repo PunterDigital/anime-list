@@ -318,6 +318,11 @@ class E2ESeeder extends Seeder
             'last_used_at' => '2026-01-03 04:30:00',
         ])->save();
 
+        // Card 6664: still on UTC without having picked it (schedule.spec.ts).
+        foreach (['zone-yes-e2e', 'zone-no-e2e'] as $username) {
+            User::factory()->create(['name' => 'Zone E2E', 'username' => $username, 'email' => "{$username}@example.com", 'timezone' => 'UTC']);
+        }
+
         // Card 6603: an empty list for ready-to-watch.spec.ts.
         User::factory()->create([
             'name' => 'Offline E2E',

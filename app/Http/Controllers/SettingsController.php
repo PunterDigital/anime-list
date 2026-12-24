@@ -9,6 +9,7 @@ use App\Services\FeatureFlagService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -50,6 +51,21 @@ class SettingsController extends Controller
         $request->user()->update($validated);
 
         return response()->json(['list_is_public' => $request->user()->list_is_public]);
+    }
+
+    /**
+     * The answer to "Show times in ...?" on /schedule (card 6664). UTC is an answer too: it is
+     * remembered, so nobody is asked twice.
+     */
+    public function updateTimezone(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'timezone' => ['required', 'string', Rule::in(timezone_identifiers_list())],
+        ]);
+
+        $request->user()->forceFill([...$validated, 'timezone_chosen_at' => now()])->save();
+
+        return response()->json($validated);
     }
 
     /**

@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { onMounted } from 'vue'
 import { useForm } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import { browserZone } from '@/lib/timeZones'
 
 defineOptions({ layout: AppLayout })
 
@@ -9,7 +11,11 @@ const props = defineProps<{ redirect?: string | null }>()
 
 const redirectQuery = props.redirect ? { redirect: props.redirect } : {}
 
+// Card 6664: the account starts in the browser's time zone, which only the browser knows.
+onMounted(() => { form.timezone = browserZone() })
+
 const form = useForm({
+    timezone: '',
     name: '',
     username: '',
     email: '',

@@ -130,3 +130,63 @@ test('local dates and weeks survive the change to and from summer time', () => {
     expect(zoneLabel('UTC', 0)).toBe('UTC');
     expect(zoneLabel('Etc/GMT+5', 0)).toBe('GMT-5');
 });
+
+// Card 6664: accounts used to start on UTC without a word.
+test.describe('an account on UTC in a browser in Los Angeles', () => {
+    test.use({ timezoneId: 'America/Los_Angeles' });
+
+    for (const { user, button, label } of [
+        { user: 'zone-yes-e2e', button: 'Yes, use my time', label: /Times in Los Angeles \(GMT-[78]\)/ },
+        { user: 'zone-no-e2e', button: 'Keep UTC', label: 'Times in UTC' },
+    ]) {
+        test(`is asked once: "${button}"`, async ({ page }) => {
+            const errors = collectErrors(page);
+            await page.goto('/login');
+            await page.locator('#email').fill(`${user}@example.com`);
+            await page.locator('#password').fill('password');
+            await page.getByRole('button', { name: 'Login', exact: true }).click();
+            await expect(page).not.toHaveURL(/\/login/);
+
+            const zone = page.locator('[data-test="schedule-zone"]');
+            const question = page.getByRole('region', { name: 'Time zone' });
+            await page.goto('/schedule');
+            await expect(question).toContainText(/Show times in Los Angeles \(GMT-[78]\)\?/);
+            await expect(zone).toContainText('Times in UTC');
+
+            await question.getByRole('button', { name: button }).click();
+            await expect(question).toHaveCount(0);
+            await expect(zone).toContainText(label);
+
+            await page.reload();
+            await expect(zone).toContainText(label);
+            await page.waitForFunction(() => performance.getEntriesByName('anitrack:ready').length > 0);
+            await expect(question).toHaveCount(0);
+            expect(errors).toEqual([]);
+        });
+    }
+});
+
+// Chrome still calls India's zone Asia/Calcutta, which PHP doesn't list.
+test.describe('signing up in India', () => {
+    test.use({ timezoneId: 'Asia/Calcutta' });
+
+    test('the account starts with the browser\'s time zone', async ({ page }) => {
+        const errors = collectErrors(page);
+        const name = `zone-${Date.now().toString(36)}`;
+        await page.goto('/register');
+        await page.locator('#name').fill('Zone New');
+        await page.locator('#username').fill(name);
+        await page.locator('#email').fill(`${name}@example.com`);
+        await page.locator('#password').fill('correct-horse-42');
+        await page.locator('#password_confirmation').fill('correct-horse-42');
+        await page.getByRole('button', { name: 'Sign Up', exact: true }).click();
+        await expect(page).not.toHaveURL(/\/register/);
+
+        await page.goto('/schedule');
+        await expect(page.locator('[data-test="schedule-zone"]')).toContainText('Times in Kolkata (GMT+5:30)');
+        await expect(page.getByRole('region', { name: 'Time zone' })).toHaveCount(0);
+        await page.goto('/settings');
+        await expect(page.getByRole('combobox', { name: 'Timezone' })).toContainText('Asia/Kolkata');
+        expect(errors).toEqual([]);
+    });
+});

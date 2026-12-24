@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { router } from '@inertiajs/vue3'
+import { computed, onMounted } from 'vue'
+import { router, usePage } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import ScheduleDayColumn from '@/Components/ScheduleDayColumn.vue'
 import { useCountdown } from '@/composables/useCountdown'
+import { useLazyPart } from '@/lib/lazyPart'
 import { addDays, localDateIn, mondayOf, zoneLabel } from '@/lib/timeZones'
+import type { User } from '@/types'
 import type { ScheduleSlot } from '@/types/schedule'
 
 defineOptions({ layout: AppLayout })
@@ -38,6 +40,13 @@ const days = computed(() => {
     return [...byDate].map(([date, slots]) => ({ date, slots, isToday: date === today.value }))
 })
 const isEmpty = computed(() => days.value.every((day) => !day.slots.length))
+
+// Card 6664: only for accounts that are on UTC without having picked it, so others don't download it.
+const page = usePage<{ auth: { user: User | null } }>()
+const { component: TimeZoneQuestion, load: loadQuestion } = useLazyPart(() => import('@/Components/TimeZoneQuestion.vue'))
+onMounted(() => {
+    if (page.props.auth.user?.timezone_is_default) loadQuestion()
+})
 
 function navigate(offset: number) {
     router.get(
@@ -74,7 +83,7 @@ function toggleWatchingOnly() {
                 <h1 class="text-2xl font-bold text-gray-100">Airing Schedule</h1>
                 <p class="mt-1 text-sm text-gray-400" data-test="schedule-zone">
                     Times in {{ zoneLabel(timeZone, now) }}
-                    <Link v-if="isAuth" :href="route('settings')" class="ml-1 text-primary-400 hover:text-primary-300">Change</Link>
+                    <Link v-if="isAuth" :href="route('settings')" aria-label="Change time zone" class="ml-1 text-primary-400 hover:text-primary-300">Change</Link>
                 </p>
             </div>
             <div class="flex items-center gap-3">
@@ -107,6 +116,8 @@ function toggleWatchingOnly() {
                 </div>
             </div>
         </div>
+
+        <component :is="TimeZoneQuestion" v-if="TimeZoneQuestion" />
 
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-7">
             <ScheduleDayColumn

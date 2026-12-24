@@ -49,6 +49,13 @@ class User extends Authenticatable implements PasskeyUser
                 ->each(fn (int $animeId) => AnimeRatingService::forget($animeId));
         };
 
+        // Card 6664: picking a time zone, in Settings or anywhere else, answers the question on /schedule.
+        static::updating(function (User $user): void {
+            if ($user->isDirty('timezone')) {
+                $user->timezone_chosen_at = now();
+            }
+        });
+
         static::deleted($forgetRatings);
         static::restored($forgetRatings);
     }
@@ -59,6 +66,7 @@ class User extends Authenticatable implements PasskeyUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'mal_token_expires_at' => 'datetime',
+            'timezone_chosen_at' => 'datetime',
             'is_admin' => 'boolean',
             'list_is_public' => 'boolean',
         ];

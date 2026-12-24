@@ -5,6 +5,7 @@ namespace Tests\Feature\Auth;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Facades\Event;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
@@ -32,6 +33,34 @@ class RegistrationTest extends TestCase
         $this->assertAuthenticated();
         $this->assertDatabaseHas('users', ['email' => 'test@example.com', 'username' => 'test_user']);
         Event::assertDispatched(Registered::class);
+    }
+
+    /** Card 6664. */
+    #[DataProvider('timezones')]
+    public function test_the_account_starts_in_the_browsers_time_zone(mixed $sent, string $stored): void
+    {
+        $this->post('/register', [
+            'name' => 'Test User',
+            'username' => 'test_user',
+            'email' => 'test@example.com',
+            'password' => 'password-123',
+            'password_confirmation' => 'password-123',
+            'timezone' => $sent,
+        ])->assertRedirect(route('home'));
+
+        $user = User::firstWhere('username', 'test_user');
+        $this->assertSame($stored, $user->timezone);
+        $this->assertSame($sent === $stored, $user->timezone_chosen_at !== null);
+    }
+
+    /** @return iterable<string, array{mixed, string}> */
+    public static function timezones(): iterable
+    {
+        yield 'a place' => ['America/Los_Angeles', 'America/Los_Angeles'];
+        yield 'UTC itself' => ['UTC', 'UTC'];
+        yield 'a name PHP does not list' => ['Mars/Olympus', 'UTC'];
+        yield 'nothing' => ['', 'UTC'];
+        yield 'not a string' => [['UTC'], 'UTC'];
     }
 
     public function test_registration_requires_unique_email(): void

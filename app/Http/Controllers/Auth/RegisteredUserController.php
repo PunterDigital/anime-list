@@ -41,6 +41,12 @@ class RegisteredUserController extends Controller
             'password' => Hash::make($request->string('password')),
         ]);
 
+        // Card 6664: the browser sends its time zone. One we don't know isn't worth refusing a
+        // sign-up over: the account stays on UTC, and /schedule asks later.
+        if (in_array($request->input('timezone'), timezone_identifiers_list(), true)) {
+            $user->forceFill(['timezone' => $request->input('timezone'), 'timezone_chosen_at' => now()])->save();
+        }
+
         event(new Registered($user));
 
         Auth::login($user);

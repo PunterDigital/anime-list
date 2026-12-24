@@ -32,6 +32,11 @@ export function browserZone(): string {
     return /^(Etc\/)?(UTC|GMT|UCT|Zulu|Universal|Greenwich)$/.test(zone) ? 'UTC' : (RENAMED[zone] ?? zone)
 }
 
+/** Whether an account can be set to `zone`: the Settings list has places, not "Etc/GMT+5" or "EST5EDT". */
+export function isPlace(zone: string): boolean {
+    return /^(Africa|America|Antarctica|Arctic|Asia|Atlantic|Australia|Europe|Indian|Pacific)\//.test(zone)
+}
+
 /** `zone`, or UTC when this browser doesn't know it. */
 export function knownZone(zone: string): string {
     try {

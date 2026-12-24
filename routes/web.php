@@ -191,6 +191,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/settings', [SettingsController::class, 'show'])->name('settings');
     Route::patch('/settings/profile', [SettingsController::class, 'updateProfile'])->name('settings.profile');
     Route::patch('/settings/list-visibility', [SettingsController::class, 'updateListVisibility'])->name('settings.list-visibility');
+    Route::patch('/settings/timezone', [SettingsController::class, 'updateTimezone'])->name('settings.timezone');
     Route::patch('/settings/password', [SettingsController::class, 'updatePassword'])->name('settings.password');
     Route::post('/settings/confirm-password', [SettingsController::class, 'confirmPassword'])
         ->middleware('throttle:6,1')

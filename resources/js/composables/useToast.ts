@@ -11,6 +11,8 @@ export interface ToastMessage {
     detail?: string
     /** Milliseconds before it closes itself; leave out to keep it until closed. */
     life?: number
+    /** A new toast with the same key takes the place of the old one. */
+    key?: string
 }
 
 export interface ShownToast extends Required<Pick<ToastMessage, 'severity'>>, Omit<ToastMessage, 'severity'> {
@@ -33,6 +35,8 @@ export function createToast() {
     const store: ToastStore = reactive({
         messages: [] as ShownToast[],
         add(message: ToastMessage) {
+            const same = message.key && store.messages.find((m) => m.key === message.key)
+            if (same) store.remove(same.id)
             const id = ++next
             store.messages.push({ severity: 'info', ...message, id })
             if (message.life && typeof window !== 'undefined') {

@@ -47,11 +47,19 @@ const variants = {
     },
 } as const
 
+// A busy button keeps its size and the focus, and ignores presses (card 6714). `disabled`
+// would drop the focus, and then Escape no longer reached the dialog around it (card 6667).
+function onClick(event: MouseEvent) {
+    if (!props.loading) return
+    event.preventDefault()
+    event.stopImmediatePropagation()
+}
+
 const classes = computed(() => [
     'relative inline-flex cursor-pointer select-none items-center justify-center gap-2 rounded-lg border align-bottom font-medium leading-normal',
     'transition-[background-color,color,border-color,outline-color,box-shadow] duration-200',
     'focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-control-accent-text',
-    'disabled:cursor-default disabled:opacity-60',
+    'disabled:cursor-default disabled:opacity-60 aria-busy:cursor-default',
     props.size === 'small' ? 'min-h-9 px-3 py-1.5 text-sm' : 'min-h-[2.625rem] px-4 py-2 text-base',
     variants[props.severity][props.text ? 'text' : props.outlined ? 'outlined' : 'solid'],
 ])
@@ -59,10 +67,18 @@ const classes = computed(() => [
 
 <template>
     <component :is="external ? 'a' : Link" v-if="href" :href="href" :class="classes"><slot>{{ label }}</slot></component>
-    <button v-else :type="type" :class="classes" :disabled="disabled || loading" :aria-busy="loading || undefined">
+    <button
+        v-else
+        :type="type"
+        :class="classes"
+        :disabled="disabled && !loading"
+        :aria-disabled="loading || undefined"
+        :aria-busy="loading || undefined"
+        @click="onClick"
+    >
         <svg
             v-if="loading"
-            class="size-4 shrink-0 animate-spin"
+            class="absolute size-4 animate-spin"
             viewBox="0 0 24 24"
             fill="none"
             aria-hidden="true"
@@ -70,6 +86,6 @@ const classes = computed(() => [
             <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.25" stroke-width="3" />
             <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
         </svg>
-        <slot>{{ label }}</slot>
+        <span class="inline-flex items-center gap-2" :class="loading ? 'opacity-25' : ''"><slot>{{ label }}</slot></span>
     </button>
 </template>

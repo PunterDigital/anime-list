@@ -332,6 +332,26 @@ class E2ESeeder extends Seeder
             app(FeatureFlagService::class)->setGlobalStatus($flag, 'everyone');
         }
 
+        // Cards 6666, 6667, 6714: a list of its own for list-actions.spec.ts. "First" is the last
+        // one by "Recently updated", so a card that moved after +1 would show.
+        $tracker = User::factory()->create([
+            'name' => 'Tracker E2E',
+            'username' => 'tracker-e2e',
+            'email' => 'tracker-e2e@example.com',
+        ]);
+        foreach (['Third' => 3, 'Second' => 2, 'First' => 1] as $name => $n) {
+            UserAnimeList::factory()->create([
+                'user_id' => $tracker->id,
+                'anime_id' => $this->ratingTitle("Track E2E {$name}", 'track-e2e-'.strtolower($name))->id,
+                'status' => UserAnimeList::STATUS_WATCHING,
+                'progress' => 2,
+                'score' => 0,
+                'updated_at' => now()->subDays(10 - $n),
+            ]);
+        }
+        $this->ratingTitle('Track E2E New', 'track-e2e-new');
+        app(FeatureFlagService::class)->activateForUser('playlists', $tracker);
+
         // Card 6662: switches the list between public and private (list-visibility.spec.ts).
         $visibility = User::factory()->create([
             'name' => 'Visibility E2E',

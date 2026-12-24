@@ -3,37 +3,50 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\JsonResponse;
+use App\Jobs\SendPasswordResetLink;
+use App\Support\MailDelivery;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
 
+/**
+ * "Forgot password?" (card 6669).
+ */
 class PasswordResetLinkController extends Controller
 {
+    public function create(): Response
+    {
+        return Inertia::render('ForgotPasswordPage', [
+            'mailWorks' => MailDelivery::isSetUp(),
+            'expiresInMinutes' => (int) config('auth.passwords.users.expire'),
+        ]);
+    }
+
     /**
-     * Handle an incoming password reset link request.
+     * The answer never says whether the address has an account.
      *
      * @throws ValidationException
      */
-    public function store(Request $request): JsonResponse
+    public function store(Request $request): RedirectResponse
     {
-        $request->validate([
-            'email' => ['required', 'email'],
+        $data = $request->validate([
+            'email' => ['required', 'string', 'email', 'max:255'],
         ]);
 
-        // We will send the password reset link to this user. Once we have attempted
-        // to send the link, we will examine the response then see the message we
-        // need to show to the user. Finally, we'll send out a proper response.
-        $status = Password::sendResetLink(
-            $request->only('email')
-        );
+        if (! MailDelivery::isSetUp()) {
+            Log::error('A password reset was asked for, but MAIL_MAILER does not deliver email.');
 
-        if ($status != Password::RESET_LINK_SENT) {
             throw ValidationException::withMessages([
-                'email' => [__($status)],
+                'email' => "We can't send email at the moment. Please write to us on the contact page.",
             ]);
         }
 
-        return response()->json(['status' => __($status)]);
+        SendPasswordResetLink::dispatch(Str::lower($data['email']));
+
+        return back();
     }
 }

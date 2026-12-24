@@ -217,6 +217,6 @@ class ContactFormTest extends TestCase
             $this->actingAs($user)->post('/contact', $this->payload())->assertRedirect('/contact');
         }
 
-        $this->actingAs($user)->post('/contact', $this->payload())->assertStatus(429);
+        $this->actingAs($user)->post('/contact', $this->payload())->assertSessionHasErrors('throttle');
     }
 }

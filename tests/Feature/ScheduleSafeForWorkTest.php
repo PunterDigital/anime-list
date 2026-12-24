@@ -80,10 +80,8 @@ class ScheduleSafeForWorkTest extends TestCase
         $titles = [];
         $this->get($url)->assertOk()->assertInertia(function (AssertableInertia $page) use (&$titles) {
             $page->component('SchedulePage');
-            foreach ($page->toArray()['props']['days'] as $items) {
-                foreach ($items as $item) {
-                    $titles[] = $item['anime']['title_romaji'] ?? $item['title_romaji'] ?? null;
-                }
+            foreach ($page->toArray()['props']['slots'] as $slot) {
+                $titles[] = $slot['anime']['title_romaji'];
             }
         });
 

@@ -516,6 +516,7 @@ User anime list entries use exactly five statuses matching the MAL standard:
 3. `on_hold`
 4. `dropped`
 5. `plan_to_watch`
+6. `ready_to_watch` (flag `ready-to-watch`)
 
 ---
 

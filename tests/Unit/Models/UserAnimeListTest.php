@@ -14,6 +14,7 @@ class UserAnimeListTest extends TestCase
     {
         $expected = [
             'watching',
+            'ready_to_watch',
             'completed',
             'on_hold',
             'dropped',

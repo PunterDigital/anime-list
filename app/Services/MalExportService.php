@@ -14,6 +14,8 @@ class MalExportService
         UserAnimeList::STATUS_ON_HOLD => 'On-Hold',
         UserAnimeList::STATUS_DROPPED => 'Dropped',
         UserAnimeList::STATUS_PLAN_TO_WATCH => 'Plan to Watch',
+        // MyAnimeList has no such status.
+        UserAnimeList::STATUS_READY_TO_WATCH => 'Plan to Watch',
     ];
 
     public function generate(User $user): string

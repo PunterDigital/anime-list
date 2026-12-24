@@ -427,7 +427,8 @@ These routes are wrapped in `middleware('auth')`.
 | `STATUS_ON_HOLD` | `'on_hold'` |
 | `STATUS_DROPPED` | `'dropped'` |
 | `STATUS_PLAN_TO_WATCH` | `'plan_to_watch'` |
-| `STATUSES` | Array of all five status values |
+| `STATUS_READY_TO_WATCH` | `'ready_to_watch'` |
+| `STATUSES` | Array of all six status values |
 
 **Fillable:** `user_id`, `anime_id`, `status`, `score`, `progress`, `rewatch_count`, `started_at`, `completed_at`, `notes`, `tags`, `is_private`, `is_rewatching`
 
@@ -842,7 +843,7 @@ Represents a single airing schedule entry with embedded anime data. Logs a warni
 | Field | Rules |
 |-------|-------|
 | `anime_id` | required, integer, exists:anime,id, unique:user_anime_lists (scoped to user_id, excluding soft-deleted) |
-| `status` | required, string, in: watching, completed, on_hold, dropped, plan_to_watch |
+| `status` | required, string, in: watching, completed, on_hold, dropped, plan_to_watch, and ready_to_watch with the `ready-to-watch` flag |
 | `score` | nullable, integer, min:0, max:100 |
 | `progress` | nullable, integer, min:0 |
 | `started_at` | nullable, date |
@@ -862,7 +863,7 @@ Represents a single airing schedule entry with embedded anime data. Logs a warni
 
 | Field | Rules |
 |-------|-------|
-| `status` | sometimes, string, in: watching, completed, on_hold, dropped, plan_to_watch |
+| `status` | sometimes, string, in: watching, completed, on_hold, dropped, plan_to_watch, and ready_to_watch with the `ready-to-watch` flag |
 | `score` | nullable, integer, min:0, max:100 |
 | `progress` | nullable, integer, min:0 |
 | `started_at` | nullable, date |

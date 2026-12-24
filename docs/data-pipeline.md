@@ -610,7 +610,8 @@ Parses a MAL XML export file and caches the entries for confirmation.
 | `Dropped` | `STATUS_DROPPED` |
 | `Plan to Watch` | `STATUS_PLAN_TO_WATCH` |
 
-Unknown statuses default to `STATUS_PLAN_TO_WATCH`.
+Unknown statuses default to `STATUS_PLAN_TO_WATCH`. An entry that is `STATUS_READY_TO_WATCH` here stays so when MAL says
+`Plan to Watch`, because the export writes it that way.
 
 **Score conversion:** MAL score (0-10 integer) multiplied by 10, capped at 100. A score of 0 remains 0 (treated as "unscored").
 

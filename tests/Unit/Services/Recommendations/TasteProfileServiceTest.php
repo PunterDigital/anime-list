@@ -8,6 +8,7 @@ use App\Models\Studio;
 use App\Models\User;
 use App\Models\UserAnimeList;
 use App\Services\Recommendations\TasteProfileService;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class TasteProfileServiceTest extends TestCase
@@ -129,7 +130,9 @@ class TasteProfileServiceTest extends TestCase
         $this->assertCount(5, $profile->anchorAnimeIds);
     }
 
-    public function test_plan_to_watch_genres_are_tracked_separately(): void
+    #[TestWith([UserAnimeList::STATUS_PLAN_TO_WATCH])]
+    #[TestWith([UserAnimeList::STATUS_READY_TO_WATCH])]
+    public function test_plan_to_watch_genres_are_tracked_separately(string $status): void
     {
         $user = User::factory()->create();
         $mystery = Genre::factory()->create(['name' => 'Mystery']);
@@ -140,7 +143,7 @@ class TasteProfileServiceTest extends TestCase
         UserAnimeList::factory()->create([
             'user_id' => $user->id,
             'anime_id' => $future->id,
-            'status' => UserAnimeList::STATUS_PLAN_TO_WATCH,
+            'status' => $status,
             'score' => 0,
         ]);
 

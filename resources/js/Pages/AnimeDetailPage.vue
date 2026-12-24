@@ -16,6 +16,7 @@ import { LIST_STATUS_LABELS } from '@/types'
 import { useCountdown } from '@/composables/useCountdown'
 import { useListMutations } from '@/composables/useListMutations'
 import { statusDotClass } from '@/composables/useLibraryTheme'
+import { useListStatuses } from '@/composables/useListStatuses'
 
 defineOptions({ layout: AppLayout })
 
@@ -165,7 +166,9 @@ function setTab(key: TabKey) {
 }
 
 // Status dropdown + quick actions
-const STATUS_OPTIONS: ListStatus[] = ['watching', 'completed', 'on_hold', 'dropped', 'plan_to_watch']
+const available = useListStatuses()
+const STATUS_OPTIONS: ListStatus[] = ['watching', 'ready_to_watch', 'completed', 'on_hold', 'dropped', 'plan_to_watch']
+const statusOptions = computed(() => available(STATUS_OPTIONS, props.list_entry?.status === 'ready_to_watch'))
 const statusMenuOpen = ref(false)
 const statusMenuRef = ref<HTMLElement | null>(null)
 const editModalOpen = ref(false)
@@ -346,7 +349,7 @@ function displayScore(): string {
                             class="absolute left-0 top-full z-50 mt-1 min-w-[170px] rounded-lg border border-gray-700 bg-gray-900 p-1 shadow-lg"
                         >
                             <button
-                                v-for="s in STATUS_OPTIONS"
+                                v-for="s in statusOptions"
                                 :key="s"
                                 type="button"
                                 class="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-xs text-gray-200 transition hover:bg-gray-800"

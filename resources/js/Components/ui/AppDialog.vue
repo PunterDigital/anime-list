@@ -46,6 +46,18 @@ function onKeydown(event: KeyboardEvent) {
     }
 }
 
+// The focus can fall out of the panel (the focused button was switched off or taken away):
+// Escape and Tab have to work from the page too (card 6667).
+function onDocumentKeydown(event: KeyboardEvent) {
+    if (panel.value?.contains(event.target as Node)) return
+    if (event.key === 'Tab') {
+        event.preventDefault()
+        focusables()[0]?.focus()
+    } else {
+        onKeydown(event)
+    }
+}
+
 let locked = false
 
 async function opened() {
@@ -53,6 +65,7 @@ async function opened() {
     locked = true
     opener = document.activeElement as HTMLElement | null
     document.body.style.overflow = 'hidden'
+    document.addEventListener('keydown', onDocumentKeydown)
     await nextTick()
     closeButton.value?.focus()
 }
@@ -63,6 +76,7 @@ function closed() {
     if (!locked) return
     locked = false
     document.body.style.overflow = ''
+    document.removeEventListener('keydown', onDocumentKeydown)
     opener?.focus?.()
     opener = null
 }

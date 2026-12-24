@@ -9,7 +9,7 @@ defineProps<{
 
 const emit = defineEmits<{
     edit: [entry: ListEntryResource]
-    progress: [entry: ListEntryResource, delta: number]
+    progress: [entry: ListEntryResource]
 }>()
 
 function displayTitle(entry: ListEntryResource): string {
@@ -102,10 +102,10 @@ function genrePair(entry: ListEntryResource): string {
             </div>
 
             <button
-                class="rounded-md border border-gray-700 bg-gray-800 px-2 py-1 font-mono text-[11px] text-gray-300 transition hover:border-primary-400 hover:text-primary-400 disabled:cursor-default disabled:text-gray-500 disabled:hover:border-gray-700 disabled:hover:text-gray-500"
-                :disabled="!canIncrement(e)"
+                class="rounded-md border border-gray-700 bg-gray-800 px-2 py-1 font-mono text-[11px] text-gray-300 transition hover:border-primary-400 hover:text-primary-400 aria-disabled:cursor-default aria-disabled:text-gray-500 aria-disabled:hover:border-gray-700 aria-disabled:hover:text-gray-500"
+                :aria-disabled="!canIncrement(e) || undefined"
                 title="Add one episode"
-                @click="emit('progress', e, 1)"
+                @click="emit('progress', e)"
             >
                 +1
             </button>

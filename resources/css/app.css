@@ -180,3 +180,17 @@ body {
 .blog-prose tbody tr:last-child td {
     border-bottom: 0;
 }
+
+/* Card 6714: every button has the hand cursor and answers a press at once, on phones too. */
+@layer base {
+    button:not(:disabled, [aria-disabled='true']),
+    summary {
+        cursor: pointer;
+    }
+}
+@layer utilities {
+    button:active:not(:disabled, [aria-disabled='true']) {
+        opacity: 0.6;
+        transition-duration: 0s;
+    }
+}

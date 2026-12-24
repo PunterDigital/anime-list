@@ -83,9 +83,14 @@ async function savePlaylist() {
     }
 }
 
+// The anime being added and the items being removed: a second press does nothing (card 6714).
+const adding = ref<number | null>(null)
+const removing = ref<number[]>([])
+
 // Add anime
 async function addAnime(anime: AnimeCard) {
-    if (!props.playlist) return
+    if (!props.playlist || adding.value !== null) return
+    adding.value = anime.id
     try {
         const item = await addItemMutation.mutateAsync({
             playlistId: props.playlist.id,
@@ -94,19 +99,24 @@ async function addAnime(anime: AnimeCard) {
         items.value.push(item)
         searchQuery.value = ''
         searchResults.value = []
-    } catch { /* handled by mutation */ }
+    } catch { /* handled by mutation */ } finally {
+        adding.value = null
+    }
 }
 
 // Remove item
 async function removeItem(item: PlaylistItem) {
-    if (!props.playlist) return
+    if (!props.playlist || removing.value.includes(item.id)) return
+    removing.value.push(item.id)
     try {
         await removeItemMutation.mutateAsync({
             playlistId: props.playlist.id,
             itemId: item.id,
         })
         items.value = items.value.filter(i => i.id !== item.id)
-    } catch { /* handled by mutation */ }
+    } catch { /* handled by mutation */ } finally {
+        removing.value = removing.value.filter(id => id !== item.id)
+    }
 }
 
 // Update item note/optional
@@ -159,7 +169,7 @@ async function deletePlaylist() {
                 <Link :href="route('playlist.show', { playlist: playlist!.slug })">
                     <AppButton label="View" size="small" severity="secondary" text />
                 </Link>
-                <AppButton label="Delete" size="small" severity="danger" text @click="deletePlaylist" />
+                <AppButton label="Delete" size="small" severity="danger" text :loading="destroyMutation.isPending.value" @click="deletePlaylist" />
             </div>
         </div>
 
@@ -201,6 +211,8 @@ async function deletePlaylist() {
                         v-for="anime in searchResults"
                         :key="anime.id!"
                         class="flex items-center gap-3 w-full px-3 py-2 hover:bg-gray-800 text-left transition"
+                        :class="adding !== null && adding !== anime.id ? 'opacity-50' : ''"
+                        :aria-busy="adding === anime.id || undefined"
                         @click="addAnime(anime)"
                     >
                         <img
@@ -213,6 +225,7 @@ async function deletePlaylist() {
                             <div class="text-sm text-gray-100 truncate">{{ displayTitle(anime) }}</div>
                             <div class="text-xs text-gray-500">{{ anime.format }} &middot; {{ anime.episodes ? `${anime.episodes} eps` : 'Ongoing' }}</div>
                         </div>
+                        <span v-if="adding === anime.id" class="text-xs text-gray-400" role="status">Adding…</span>
                     </button>
                 </div>
             </div>
@@ -222,7 +235,9 @@ async function deletePlaylist() {
                 <div
                     v-for="(item, index) in items"
                     :key="item.id"
-                    class="bg-gray-900 border border-gray-800 rounded-lg p-3"
+                    class="bg-gray-900 border border-gray-800 rounded-lg p-3 transition-opacity"
+                    :class="removing.includes(item.id) ? 'opacity-40' : ''"
+                    :aria-busy="removing.includes(item.id) || undefined"
                 >
                     <div class="flex items-center gap-3">
                         <!-- Reorder buttons -->
@@ -272,7 +287,11 @@ async function deletePlaylist() {
                         </label>
 
                         <!-- Remove -->
-                        <button class="text-gray-500 hover:text-red-400 transition text-sm flex-shrink-0" @click="removeItem(item)">
+                        <button
+                            class="text-gray-500 hover:text-red-400 transition text-sm flex-shrink-0"
+                            :aria-label="`Remove ${displayTitle(item.anime)}`"
+                            @click="removeItem(item)"
+                        >
                             &times;
                         </button>
                     </div>

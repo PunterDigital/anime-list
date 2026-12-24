@@ -236,13 +236,6 @@ function summariseUserAgent(ua: string | null): string {
     <div class="max-w-2xl mx-auto space-y-8">
         <h1 class="text-2xl font-bold">Settings</h1>
 
-        <div
-            v-if="page.props.flash.message"
-            class="bg-green-900/50 border border-green-700 text-green-300 px-4 py-3 rounded-lg"
-        >
-            {{ page.props.flash.message }}
-        </div>
-
         <!-- Profile Section -->
         <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
             <h2 class="text-lg font-semibold mb-4">Profile</h2>

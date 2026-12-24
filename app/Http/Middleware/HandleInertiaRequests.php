@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Services\FeatureFlagService;
 use App\Support\ZiggyGroup;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
 use Tighten\Ziggy\Ziggy;
 
@@ -41,11 +42,13 @@ class HandleInertiaRequests extends Middleware
                 ] : null,
             ],
             // No session when an error page renders before StartSession ran.
-            'flash' => [
+            // Always sent: a partial reload would otherwise keep the last visit's message in the
+            // page, and the toast would show again (card 6715).
+            'flash' => Inertia::always([
                 'message' => $request->hasSession() ? $request->session()->get('message') : null,
                 'status' => $request->hasSession() ? $request->session()->get('status') : null,
                 'newApiToken' => $request->hasSession() ? $request->session()->get('newApiToken') : null,
-            ],
+            ]),
             'features' => fn () => app(FeatureFlagService::class)->allForUser($request->user()),
             // Card 6406: "3h ago" and "airs in 2d" are worked out from this in the server HTML and
             // in the browser's first render, so both say the same (useCountdown.ts).

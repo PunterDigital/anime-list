@@ -93,10 +93,10 @@ onBeforeUnmount(closed)
             >
                 <Transition
                     appear
-                    enter-active-class="transition-[opacity,transform] duration-150 ease-[cubic-bezier(0,0,0.2,1)]"
-                    leave-active-class="transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.4,0,0.2,1)]"
-                    enter-from-class="scale-[0.7] opacity-0"
-                    leave-to-class="scale-[0.7] opacity-0"
+                    enter-active-class="transition-[opacity,scale] duration-150 ease-[cubic-bezier(0,0,0.2,1)]"
+                    leave-active-class="transition-[opacity,scale] duration-150 ease-[cubic-bezier(0.4,0,0.2,1)]"
+                    enter-from-class="scale-95 opacity-0 motion-reduce:scale-100"
+                    leave-to-class="scale-95 opacity-0 motion-reduce:scale-100"
                 >
                     <div
                         v-bind="$attrs"

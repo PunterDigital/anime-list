@@ -155,7 +155,7 @@ class SecurityHardeningTest extends TestCase
         }
         $this->get(route('anime.show.anilist', ['anilistId' => 900099]))
             ->assertRedirect(route('home'))
-            ->assertSessionHas('flash.type', 'error');
+            ->assertSessionHas('status', 'error')->assertSessionHas('message');
 
         // Titles already in the database are never limited.
         $local = Anime::factory()->create();

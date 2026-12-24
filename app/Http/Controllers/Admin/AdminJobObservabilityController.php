@@ -197,7 +197,7 @@ class AdminJobObservabilityController extends Controller
         $pending = Anime::query()->refreshable()->stale($staleDays)->count();
 
         if ($pending === 0) {
-            return back()->with('message', 'Nothing to refresh — no stale anime outside the exclusion list.');
+            return back()->with('status', 'info')->with('message', 'Nothing to refresh — no stale anime outside the exclusion list.');
         }
 
         $batches = $validated['batches'] ?? null;
@@ -280,7 +280,7 @@ class AdminJobObservabilityController extends Controller
         $deleted = DB::table('failed_jobs')->delete();
 
         if ($deleted === 0) {
-            return back()->with('message', 'No failed jobs to clear.');
+            return back()->with('status', 'info')->with('message', 'No failed jobs to clear.');
         }
 
         return back()->with('message', "Cleared {$deleted} failed job(s).");

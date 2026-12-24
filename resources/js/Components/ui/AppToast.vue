@@ -3,14 +3,16 @@ import { useToast, type ToastSeverity } from '@/composables/useToast'
 
 // Card 4272: replaces PrimeVue's <Toast position="top-right">. Each message
 // is role="alert" with aria-live="assertive", as PrimeVue's were, so screen
-// readers read it when it appears.
+// readers read it when it appears. Below the header on wide screens; at the bottom on
+// phones, where the top is the header or a dialog's close button.
 const toast = useToast()
 
+// Solid, so the text reads over any banner behind it (card 6715).
 const tones: Record<ToastSeverity, string> = {
-    success: 'border-toast-success-border/36 bg-toast-success/16 text-toast-success shadow-[0_4px_8px_0_color-mix(in_srgb,var(--color-toast-success)_4%,transparent)]',
-    info: 'border-toast-info-border/36 bg-toast-info/16 text-toast-info shadow-[0_4px_8px_0_color-mix(in_srgb,var(--color-toast-info)_4%,transparent)]',
-    warn: 'border-toast-warn-border/36 bg-toast-warn/16 text-toast-warn shadow-[0_4px_8px_0_color-mix(in_srgb,var(--color-toast-warn)_4%,transparent)]',
-    error: 'border-toast-error-border/36 bg-toast-error/16 text-toast-error shadow-[0_4px_8px_0_color-mix(in_srgb,var(--color-toast-error)_4%,transparent)]',
+    success: 'border-toast-success/60 text-toast-success',
+    info: 'border-toast-info/60 text-toast-info',
+    warn: 'border-toast-warn/60 text-toast-warn',
+    error: 'border-toast-error/60 text-toast-error',
 }
 
 const rings: Record<ToastSeverity, string> = {
@@ -22,13 +24,12 @@ const rings: Record<ToastSeverity, string> = {
 </script>
 
 <template>
-    <div data-ui="toast" class="pointer-events-none fixed right-5 top-5 z-[1102] w-[25rem] max-w-[calc(100vw-2.5rem)] whitespace-pre-line">
+    <div data-ui="toast" class="pointer-events-none fixed inset-x-4 bottom-4 z-[1102] flex flex-col gap-3 whitespace-pre-line [@media(min-width:640px)_and_(min-height:501px)]:bottom-auto [@media(min-width:640px)_and_(min-height:501px)]:left-auto [@media(min-width:640px)_and_(min-height:501px)]:right-5 [@media(min-width:640px)_and_(min-height:501px)]:top-20 [@media(min-width:640px)_and_(min-height:501px)]:w-[22rem]">
         <TransitionGroup
-            enter-active-class="transition-[opacity,transform] duration-300"
-            leave-active-class="transition-[opacity,transform,max-height,margin] duration-250 ease-in"
-            enter-from-class="-translate-y-1/2 opacity-0"
-            leave-to-class="max-h-0 mb-0 opacity-0"
-            leave-from-class="max-h-[1000px]"
+            enter-active-class="transition-[opacity,translate] duration-200 ease-out"
+            leave-active-class="transition-opacity duration-150 ease-in"
+            enter-from-class="translate-y-2 opacity-0 motion-reduce:translate-y-0"
+            leave-to-class="opacity-0"
         >
             <div
                 v-for="message in toast.messages"
@@ -37,7 +38,7 @@ const rings: Record<ToastSeverity, string> = {
                 role="alert"
                 aria-live="assertive"
                 aria-atomic="true"
-                class="pointer-events-auto mb-4 grid overflow-hidden rounded-md border backdrop-blur-[10px]"
+                class="pointer-events-auto grid overflow-hidden rounded-lg border bg-gray-900 shadow-lg shadow-black/40"
                 :class="tones[message.severity]"
             >
                 <div data-ui="toast-content" class="flex items-start gap-2 p-3">

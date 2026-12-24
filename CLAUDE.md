@@ -426,3 +426,7 @@ as `php <that dir>/composer/composer.phar`.
   that doesn't undo it. E2E: `ready-to-watch.spec.ts`, on the empty list of `offline-e2e`.
 - List scores are whole numbers from 0 to 10, stored, sent and shown the same (card 6634); only AniList's own scores
   on `anime` are 0-100. The extension checks its score field in `chrome-extension/src/lib/score.ts` (`npm test` there).
+- Header (cards 6665, 6670): use `useDisclosure('<template ref>')` for any button that opens a menu or panel: Escape gives
+  focus back, and leaving the box or following a link closes it. Don't close on blur with a timer: it threw keyboard users
+  out. `SearchBar.vue` is in every page's header, so it holds only the form; the list (`SearchSuggestions.vue`) downloads
+  on focus. E2E: `header.spec.ts`.

@@ -1,91 +1,88 @@
 <script setup lang="ts">
-import type { AnimeCard } from '@/types/anime'
-import { useAnimeSearch } from '@/composables/useAnimeSearch'
-import { ref } from 'vue'
+import { onMounted, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
+import { router } from '@inertiajs/vue3'
+import { useDisclosure } from '@/composables/useDisclosure'
+import type SearchSuggestions from '@/Components/SearchSuggestions.vue'
 
-const { query, results, total, isLoading } = useAnimeSearch()
+// The box is a plain form, so Enter (Go on a phone) opens Browse with the words. The
+// suggestions are their own file (card 6665: this is in every page's header), downloaded
+// when the box gets focus; if that fails, the form still works.
+const props = withDefaults(defineProps<{
+    placeholder?: string
+    autofocus?: boolean
+}>(), { placeholder: 'Search anime...' })
 
-const isOpen = ref(false)
+const id = useId()
+const query = ref('')
+const activeId = ref<string>()
+const open = useDisclosure('root')
+const input = ref<HTMLInputElement | null>(null)
+const suggestions = shallowRef<typeof SearchSuggestions>()
+const list = useTemplateRef<InstanceType<typeof SearchSuggestions>>('list')
+
+watch(open, () => { activeId.value = undefined })
 
 function onFocus() {
-    isOpen.value = true
-}
-
-function onBlur() {
-    // Delay to allow click on results
-    setTimeout(() => { isOpen.value = false }, 200)
-}
-
-function displayTitle(anime: AnimeCard): string {
-    return anime.title_english || anime.title_romaji
-}
-
-function animeUrl(anime: AnimeCard): string {
-    if (anime.slug) {
-        return route('anime.show', { anime: anime.slug })
+    open.value = true
+    if (!suggestions.value) {
+        import('@/Components/SearchSuggestions.vue').then((part) => { suggestions.value = part.default }, () => {})
     }
-    if (anime.anilist_id) {
-        return route('anime.show.anilist', { anilistId: anime.anilist_id })
-    }
-    return '#'
 }
+
+function onKeydown(event: KeyboardEvent) {
+    // While a Japanese keyboard is composing, the keys belong to it.
+    if (event.isComposing) return
+    if (event.key === 'Escape' && list.value) {
+        // Only the list closes; the next Escape is for the panel around the box.
+        event.stopPropagation()
+        open.value = false
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault()
+        open.value = true
+        list.value?.move(event.key === 'ArrowDown' ? 1 : -1)
+    } else if (event.key === 'Enter' && activeId.value) {
+        event.preventDefault()
+        document.getElementById(activeId.value)?.click()
+    }
+}
+
+function submit() {
+    const search = query.value.trim()
+    router.get(route('anime.index'), search ? { 'filter[search]': search } : {})
+}
+
+onMounted(() => { if (props.autofocus) input.value?.focus() })
 </script>
 
 <template>
-    <div class="relative">
-        <input
-            v-model="query"
-            type="text"
-            placeholder="Search anime..."
-            class="w-full rounded-lg border border-gray-700 bg-gray-900 px-4 py-2.5 text-sm text-gray-200 placeholder-gray-500 outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
-            @focus="onFocus"
-            @blur="onBlur"
+    <div ref="root" class="relative">
+        <form role="search" @submit.prevent="submit">
+            <input
+                ref="input"
+                v-model="query"
+                type="text"
+                enterkeyhint="search"
+                autocomplete="off"
+                role="combobox"
+                aria-label="Search anime"
+                aria-autocomplete="list"
+                :aria-expanded="!!list"
+                :aria-controls="list ? id : undefined"
+                :aria-activedescendant="list ? activeId : undefined"
+                :placeholder="placeholder"
+                class="w-full rounded-lg border border-gray-700 bg-gray-900 px-4 py-2.5 text-sm text-gray-200 placeholder-gray-500 outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
+                @focus="onFocus"
+                @input="open = true"
+                @keydown="onKeydown"
+            />
+        </form>
+        <component
+            :is="suggestions"
+            v-if="suggestions && open && query.trim().length >= 2"
+            :id="id"
+            ref="list"
+            v-model:active-id="activeId"
+            :query="query.trim()"
         />
-
-        <!-- Dropdown results -->
-        <div
-            v-if="isOpen && query.length >= 2"
-            class="absolute left-0 right-0 top-full z-50 mt-1 max-h-96 overflow-y-auto rounded-lg border border-gray-700 bg-gray-900 shadow-xl"
-        >
-            <div v-if="isLoading" class="p-4 text-center text-sm text-gray-500">
-                Searching...
-            </div>
-            <div v-else-if="results.length === 0" class="p-4 text-center text-sm text-gray-500">
-                No results found
-            </div>
-            <template v-else>
-                <Link
-                    v-for="anime in results"
-                    :key="anime.id ?? anime.anilist_id"
-                    :href="animeUrl(anime)"
-                    class="flex items-center gap-3 px-4 py-2.5 transition hover:bg-gray-800"
-                >
-                    <img
-                        v-if="anime.cover_image_medium"
-                        :src="anime.cover_image_medium"
-                        :alt="displayTitle(anime)"
-                        class="h-12 w-8 rounded object-cover"
-                    />
-                    <div v-else class="h-12 w-8 rounded bg-gray-800" />
-                    <div class="min-w-0 flex-1">
-                        <p class="truncate text-sm text-gray-200">{{ displayTitle(anime) }}</p>
-                        <p class="text-xs text-gray-500">
-                            <span v-if="anime.format">{{ anime.format.replace(/_/g, ' ') }}</span>
-                            <span v-if="anime.season_year"> &middot; {{ anime.season_year }}</span>
-                        </p>
-                    </div>
-                    <span v-if="anime.average_score" class="text-xs text-gray-400">
-                        {{ anime.average_score.toFixed(1) }}
-                    </span>
-                </Link>
-                <Link
-                    v-if="total > 5"
-                    :href="route('anime.index') + '?filter%5Bsearch%5D=' + encodeURIComponent(query)"
-                    class="block border-t border-gray-800 px-4 py-2.5 text-center text-sm text-primary-400 transition hover:bg-gray-800"
-                >
-                    View all {{ total }} results
-                </Link>
-            </template>
-        </div>
     </div>
 </template>

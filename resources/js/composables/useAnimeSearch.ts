@@ -1,11 +1,10 @@
-import { computed, ref } from 'vue'
+import { computed, ref, type Ref } from 'vue'
 import { http } from '@/lib/http'
 import { useQuery } from '@/lib/query'
 import { useDebounce } from './useDebounce'
 import type { SearchResponse } from '@/types'
 
-export function useAnimeSearch() {
-    const query = ref('')
+export function useAnimeSearch(query: Ref<string> = ref('')) {
     const debouncedQuery = useDebounce(query, 300)
     const key = computed(() => (debouncedQuery.value.length >= 2 ? `anime-search:${debouncedQuery.value}` : null))
 
@@ -31,8 +30,8 @@ export function useAnimeSearch() {
         debouncedQuery,
         results,
         total,
-        // "Searching..." only until the first answer for these words; a refetch keeps it.
-        isLoading: computed(() => isFetching.value && !data.value),
+        // "Searching..." from the first letter until the first answer for these words; a refetch keeps it.
+        isLoading: computed(() => query.value !== debouncedQuery.value || (isFetching.value && !data.value)),
         isError,
     }
 }

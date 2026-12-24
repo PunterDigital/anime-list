@@ -1,5 +1,5 @@
 import { createSSRApp, h, type DefineComponent } from 'vue'
-import { createInertiaApp, Link, Head } from '@inertiajs/vue3'
+import { createInertiaApp, Link, Head, router } from '@inertiajs/vue3'
 import { route, ZiggyVue } from 'ziggy-js'
 import { createToast } from '@/composables/useToast'
 import { loadGoogleTag } from '@/lib/googleTag'
@@ -8,6 +8,24 @@ import '../css/app.css'
 
 // For <script setup> blocks. @routes prints the route list only (config/ziggy.php).
 window.route = route
+
+const toast = createToast()
+
+// A page or part of one that can't be fetched left the old page up without a word (card 6667).
+router.on('networkError', () => {
+    toast.store.add({
+        key: 'network',
+        severity: 'error',
+        summary: "Couldn't load the page",
+        detail: 'Check your connection and try again.',
+        life: 6000,
+    })
+    // Handled: no uncaught error in the console.
+    return false
+})
+
+// iOS shows a button's pressed look (app.css) only on pages that listen for touches.
+document.addEventListener('touchstart', () => {}, { passive: true })
 
 createInertiaApp({
     title: (title) => title ? `${title} — AniTrack` : 'AniTrack',
@@ -22,7 +40,7 @@ createInertiaApp({
 
         app.use(plugin)
         app.use(ZiggyVue)
-        app.use(createToast())
+        app.use(toast)
 
         // Inertia's own names for these globals.
         // eslint-disable-next-line vue/multi-word-component-names, vue/no-reserved-component-names

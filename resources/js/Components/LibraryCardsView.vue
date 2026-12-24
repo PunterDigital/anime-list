@@ -9,7 +9,7 @@ defineProps<{
 
 const emit = defineEmits<{
     edit: [entry: ListEntryResource]
-    progress: [entry: ListEntryResource, delta: number]
+    progress: [entry: ListEntryResource]
 }>()
 
 function displayTitle(entry: ListEntryResource): string {
@@ -79,10 +79,10 @@ function progressPercent(entry: ListEntryResource): number {
             <!-- quick actions -->
             <div class="mt-2 flex items-center gap-1">
                 <button
-                    class="flex flex-1 items-center justify-center gap-1 rounded-md border border-gray-700 bg-gray-800 px-2 py-1 text-[11px] font-medium transition hover:border-primary-400 hover:text-primary-400 disabled:cursor-default disabled:text-gray-500 disabled:hover:border-gray-700 disabled:hover:text-gray-500"
-                    :disabled="!canIncrement(e)"
+                    class="flex flex-1 items-center justify-center gap-1 rounded-md border border-gray-700 bg-gray-800 px-2 py-1 text-[11px] font-medium transition hover:border-primary-400 hover:text-primary-400 aria-disabled:cursor-default aria-disabled:text-gray-500 aria-disabled:hover:border-gray-700 aria-disabled:hover:text-gray-500"
+                    :aria-disabled="!canIncrement(e) || undefined"
                     :title="canIncrement(e) ? 'Add one episode' : 'Already at total episode count'"
-                    @click="emit('progress', e, 1)"
+                    @click="emit('progress', e)"
                 >
                     <svg viewBox="0 0 20 20" fill="currentColor" class="h-3 w-3">
                         <path d="M10 3a1 1 0 011 1v5h5a1 1 0 010 2h-5v5a1 1 0 01-2 0v-5H4a1 1 0 010-2h5V4a1 1 0 011-1z" />

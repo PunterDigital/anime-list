@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import type { ListEntryResource } from '@/types'
-import { LIST_STATUS_LABELS } from '@/types'
+import { LIST_STATUS_DOTS, LIST_STATUS_LABELS } from '@/types'
 import CoverImage from '@/Components/CoverImage.vue'
-import { statusDotClass } from '@/composables/useLibraryTheme'
 import { canAddEpisode, entryHref, entryTitle, progressPercent } from '@/lib/listEntryText'
 
 defineProps<{
@@ -37,7 +36,7 @@ const emit = defineEmits<{
 
                 <!-- top-left status pill -->
                 <div class="absolute left-2 top-2 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur">
-                    <span class="h-1.5 w-1.5 rounded-full" :class="statusDotClass(e.status)" />
+                    <span class="h-1.5 w-1.5 rounded-full" :class="LIST_STATUS_DOTS[e.status]" />
                     {{ LIST_STATUS_LABELS[e.status] }}
                 </div>
 

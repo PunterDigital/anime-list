@@ -92,3 +92,13 @@ export const LIST_STATUS_LABELS: Record<ListStatus, string> = {
 
 /** Every status in the order Shay chose (card 6640). Each tab row and menu reads this. */
 export const LIST_STATUSES = Object.keys(LIST_STATUS_LABELS) as ListStatus[]
+
+/** Beside the labels, not in a file of its own: every page that shows one shows the other (JS file limit, card 6408). */
+export const LIST_STATUS_DOTS: Record<ListStatus, string> = {
+    watching: 'bg-blue-400',
+    ready_to_watch: 'bg-cyan-400',
+    completed: 'bg-green-400',
+    plan_to_watch: 'bg-gray-500',
+    on_hold: 'bg-yellow-400',
+    dropped: 'bg-red-400',
+}

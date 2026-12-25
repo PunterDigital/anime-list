@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import type { ListEntryResource } from '@/types'
-import { LIST_STATUS_LABELS } from '@/types'
+import { LIST_STATUS_DOTS, LIST_STATUS_LABELS } from '@/types'
 import CoverImage from '@/Components/CoverImage.vue'
-import { statusDotClass } from '@/composables/useLibraryTheme'
 import { canAddEpisode, entryHref, entryTitle, progressPercent } from '@/lib/listEntryText'
 
 defineProps<{
@@ -57,7 +56,7 @@ function details(entry: ListEntryResource): string {
                     </Link>
                     <div class="mt-0.5 hidden flex-wrap items-center gap-2 text-[11px] text-gray-400 sm:flex">
                         <span class="inline-flex items-center gap-1.5">
-                            <span class="h-1.5 w-1.5 rounded-full" :class="statusDotClass(e.status)" />
+                            <span class="h-1.5 w-1.5 rounded-full" :class="LIST_STATUS_DOTS[e.status]" />
                             {{ LIST_STATUS_LABELS[e.status] }}
                         </span>
                         <span v-if="details(e)">· {{ details(e) }}</span>
@@ -67,7 +66,7 @@ function details(entry: ListEntryResource): string {
                 <div class="flex items-center gap-2 sm:gap-3">
                     <span
                         class="h-1.5 w-1.5 flex-none rounded-full sm:hidden"
-                        :class="statusDotClass(e.status)"
+                        :class="LIST_STATUS_DOTS[e.status]"
                         role="img"
                         :aria-label="LIST_STATUS_LABELS[e.status]"
                     />

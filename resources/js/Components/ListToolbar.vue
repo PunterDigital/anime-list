@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { statusDotClass } from '@/composables/useLibraryTheme'
 import { LIST_SORTS, type ListTab } from '@/composables/useListView'
 import type { ListStatus, ListViewMode } from '@/types'
-import { LIST_STATUS_LABELS, LIST_STATUSES } from '@/types'
+import { LIST_STATUS_DOTS, LIST_STATUS_LABELS, LIST_STATUSES } from '@/types'
 
 /** The tabs, search, sort, view switch and genres above a list, on My List and the public list (card 6712). */
 const props = defineProps<{
@@ -73,7 +72,7 @@ watch(status, () => nextTick(() => showChosen(tabRow.value)))
                 :aria-pressed="status === t.key"
                 @click="status = t.key"
             >
-                <span v-if="t.key !== 'all'" class="h-1.5 w-1.5 rounded-full" :class="statusDotClass(t.key as ListStatus)" />
+                <span v-if="t.key !== 'all'" class="h-1.5 w-1.5 rounded-full" :class="LIST_STATUS_DOTS[t.key as ListStatus]" />
                 {{ t.label }}
                 <span class="font-mono text-[11px] text-gray-400">{{ t.count }}</span>
             </button>

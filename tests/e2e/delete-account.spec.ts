@@ -69,7 +69,7 @@ test('delete an account, find it gone, and bring it back', async ({ page, browse
     expect(errors).toEqual([]);
 });
 
-test('an admin is told why not, and the policy says how it works', async ({ page }) => {
+test('an admin is told why not', async ({ page }) => {
     const errors = collectErrors(page);
     await signIn(page, 'e2e-admin@example.com', 'e2e-password');
     await page.goto('/settings');
@@ -77,8 +77,33 @@ test('an admin is told why not, and the policy says how it works', async ({ page
     await expect(section).toContainText('This account is an admin.');
     await expect(section.getByRole('button')).toHaveCount(0);
 
+    expect(errors).toEqual([]);
+});
+
+test('the privacy policy promises the erasing only where people have the button', async ({ page }) => {
+    const errors = collectErrors(page);
+    const erased = page.getByText('a daily job permanently erases your account', { exact: false });
+    const old = page.getByText('your data will be soft-deleted and may be permanently removed after a reasonable retention period', { exact: false });
+
     await page.goto('/privacy');
-    await expect(page.getByText('For 14 days you can sign in to bring it back.', { exact: false })).toBeVisible();
+    await expect(erased).toBeVisible();
+    await expect(page.getByText('Last updated: December 25, 2026')).toBeVisible();
     await expect(page.getByText('Settings, then "Delete account" at the bottom', { exact: false })).toBeVisible();
+    await expect(old).toHaveCount(0);
+
+    // The flag is on for everyone in E2E: switch it off in the page data.
+    await page.route('**/privacy', async (route) => {
+        const response = await route.fetch();
+        const body = await response.text();
+        expect(body).toContain('"account-deletion":true');
+        await route.fulfill({ response, body: body.replace('"account-deletion":true', '"account-deletion":false') });
+    });
+    await page.goto('/privacy');
+    await expect(old).toBeVisible();
+    await expect(page.getByText('Last updated: March 8, 2026')).toBeVisible();
+    await expect(page.getByText('from the email address of the account', { exact: false })).toBeVisible();
+    await expect(erased).toHaveCount(0);
+    await expect(page.getByText(/14 days|erased/)).toHaveCount(0);
+
     expect(errors).toEqual([]);
 });

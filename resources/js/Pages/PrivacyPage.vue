@@ -4,7 +4,8 @@ import { useFeature } from '@/composables/useFeature'
 
 defineOptions({ layout: AppLayout })
 
-// Card 6697: until everyone has the button in Settings, the contact form is the way.
+// Card 6697: the new promises are only true with the button in Settings. Until then the policy
+// is the old one, because an account that an admin deletes is not erased.
 const canDeleteInSettings = useFeature('account-deletion')
 </script>
 
@@ -16,7 +17,7 @@ const canDeleteInSettings = useFeature('account-deletion')
 
     <div class="mx-auto max-w-3xl space-y-8 py-4">
         <h1 class="text-3xl font-bold">Privacy Policy</h1>
-        <p class="text-sm text-gray-500">Last updated: December 25, 2026</p>
+        <p class="text-sm text-gray-500">Last updated: {{ canDeleteInSettings ? 'December 25, 2026' : 'March 8, 2026' }}</p>
 
         <section class="space-y-3">
             <h2 class="text-xl font-semibold text-gray-200">1. Information We Collect</h2>
@@ -70,17 +71,19 @@ const canDeleteInSettings = useFeature('account-deletion')
 
         <section class="space-y-3">
             <h2 class="text-xl font-semibold text-gray-200">5. Data Retention</h2>
-            <p class="text-gray-400 leading-relaxed">
-                Your account data is retained for as long as your account is active. Anime list entries you have removed are kept, hidden, until your account is erased.
-            </p>
-            <p v-if="canDeleteInSettings" class="text-gray-400 leading-relaxed">
-                If you delete your account, it closes at once: your profile, list and playlists are no longer on the site. For 14 days you can sign in to bring it back. After those 14 days, a daily job permanently erases your account, list, scores, notes, playlists, passkeys and API tokens.
-            </p>
+            <template v-if="canDeleteInSettings">
+                <p class="text-gray-400 leading-relaxed">
+                    Your account data is retained for as long as your account is active. Anime list entries you have removed are kept, hidden, until your account is erased.
+                </p>
+                <p class="text-gray-400 leading-relaxed">
+                    If you delete your account, it closes at once: your profile, list and playlists are no longer on the site. For 14 days you can sign in to bring it back. After those 14 days, a daily job permanently erases your account, list, scores, notes, playlists, passkeys and API tokens.
+                </p>
+                <p class="text-gray-400 leading-relaxed">
+                    Messages you sent through the contact form are kept separately, with the name and email address you gave there, so we can answer them. Ask us if you want those removed too.
+                </p>
+            </template>
             <p v-else class="text-gray-400 leading-relaxed">
-                If you ask us to delete your account, it is closed and your data is erased after that.
-            </p>
-            <p class="text-gray-400 leading-relaxed">
-                Messages you sent through the contact form are kept separately, with the name and email address you gave there, so we can answer them. Ask us if you want those removed too.
+                Your account data is retained for as long as your account is active. If you delete your account, your data will be soft-deleted and may be permanently removed after a reasonable retention period. Anime list entries you have deleted are soft-deleted and not immediately purged.
             </p>
         </section>
 

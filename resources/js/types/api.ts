@@ -29,4 +29,9 @@ export interface SearchResponse {
     total: number
     /** True while an AniList lookup for this text is queued (card 5707). */
     pending?: boolean
+    /** Nothing matched: what was probably meant, and the titles it finds (card 6680). */
+    suggestion?: string | null
+    close?: import('./anime').AnimeCard[]
+    studios?: { name: string, url: string }[]
+    people?: { name: string, url: string }[]
 }

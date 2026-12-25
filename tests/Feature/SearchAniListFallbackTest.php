@@ -67,7 +67,8 @@ class SearchAniListFallbackTest extends TestCase
 
         $this->getJson('/api/search?q=nothing+here')->assertOk();
 
-        $this->assertSame(['data' => [], 'total' => 0, 'source' => 'local'], Cache::get(SearchCache::resultKey('nothing here')));
+        $cached = Cache::get(SearchCache::resultKey('nothing here'));
+        $this->assertSame([[], 0], [$cached['data'], $cached['total']]);
 
         // After the lookup window a new miss may queue another lookup.
         $this->travel(SearchCache::LOOKUP_TTL + 1)->seconds();

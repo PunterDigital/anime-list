@@ -342,6 +342,14 @@ class E2ESeeder extends Seeder
             'list_is_public' => true,
         ]);
 
+        // Card 6682: has the multi-filters flag.
+        $browse = User::factory()->create([
+            'name' => 'Browse E2E',
+            'username' => 'browse-e2e',
+            'email' => 'browse-e2e@example.com',
+        ]);
+        app(FeatureFlagService::class)->activateForUser('multi-filters', $browse);
+
         // On for everyone on the live site, so the checks that go through every public
         // page see them too (card 6684).
         foreach (['company-pages', 'public-api', 'playlists', 'landing-page'] as $flag) {

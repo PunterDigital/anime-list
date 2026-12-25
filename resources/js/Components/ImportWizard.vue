@@ -204,7 +204,7 @@ function reset() {
                 Upload your MAL XML export file. You can export your list from
                 MyAnimeList under Settings → Import/Export.
             </p>
-            <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-gray-600 px-8 py-6 hover:border-gray-500 transition focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary-400">
+            <label class="relative inline-flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-gray-600 px-8 py-6 hover:border-gray-500 transition focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary-400">
                 <input
                     type="file"
                     accept=".xml,.gz,.xml.gz"

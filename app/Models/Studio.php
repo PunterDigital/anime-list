@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\SearchesNames;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -9,7 +10,7 @@ use Illuminate\Support\Str;
 
 class Studio extends Model
 {
-    use HasFactory;
+    use HasFactory, SearchesNames;
 
     protected $fillable = [
         'anilist_id',
@@ -24,6 +25,12 @@ class Studio extends Model
         return [
             'is_animation_studio' => 'boolean',
         ];
+    }
+
+    /** @return list<string> */
+    protected function nameColumns(): array
+    {
+        return ['name'];
     }
 
     public function getRouteKeyName(): string

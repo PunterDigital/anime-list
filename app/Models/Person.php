@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\SearchesNames;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,7 +10,7 @@ use Illuminate\Support\Str;
 
 class Person extends Model
 {
-    use HasFactory;
+    use HasFactory, SearchesNames;
 
     protected $table = 'people';
 
@@ -31,6 +32,12 @@ class Person extends Model
             'birthdate' => 'date',
             'role_count' => 'integer',
         ];
+    }
+
+    /** @return list<string> */
+    protected function nameColumns(): array
+    {
+        return ['name_full', 'name_native'];
     }
 
     public function getRouteKeyName(): string

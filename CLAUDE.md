@@ -479,6 +479,14 @@ as `php <that dir>/composer/composer.phar`.
   answers come from the spec).
 - List scores are whole numbers from 0 to 10, stored, sent and shown the same (card 6634); only AniList's own scores
   on `anime` are 0-100. The extension checks its score field in `chrome-extension/src/lib/score.ts` (`npm test` there).
+- Header (cards 6665, 6670): use `useDisclosure('<template ref>')` for any button that opens a menu or panel: Escape gives
+  focus back, and leaving the box or following a link closes it. Don't close on blur with a timer: it threw keyboard users
+  out. `SearchBar.vue` is in every page's header, so it holds only the form; the list (`SearchSuggestions.vue`) downloads
+  on focus. E2E: `header.spec.ts`.
+- Browse (cards 6707 to 6713): the first render only uses what the server knows (`usePage().url`); the saved view is read in
+  `onMounted`. `EmptyState.vue` is the one look for "nothing here"; pass `failed` when the request itself failed, so it never
+  reads as "no results". Lists beside a button use `placeNear` / `onViewChange` (`ui/splitAttrs.ts`, so not every page downloads them): they fit the screen and
+  move along with a scroll, as a phone's keyboard scrolls the page. E2E: `browse.spec.ts`; the reload cases need SSR (`ssr.spec.ts`).
 - Coming back after signing in (card 6688): login and sign-up links take `signInQuery(page.url, page.component)`
   (`lib/signInQuery.ts`); the server only accepts paths on this site (`RedirectPath`). `AppButton` with `href` is a link
   that looks like the button. E2E: `new-people.spec.ts`.
@@ -501,3 +509,14 @@ as `php <that dir>/composer/composer.phar`.
   the live site), never the Host header. `ResetPasswordPage` gets no Google or ad script: its address holds the link.
   `App\Support\MailDelivery` tells visitors when a live site still has the `log` mailer. E2E: `forgot-password.spec.ts`
   (seeded token) and `account-forms.spec.ts`.
+- Search (card 6680): a miss gets "Did you mean ...?" from `CloseTitleSearch`: the words of all titles, per length, in the
+  cache with their anime ids, compared with `levenshtein`. No extra service and no second read of the table. `search:refresh-words`
+  renews the list daily; without it the first miss collects it (~0.2 s for 20,000 titles). The search's `total` comes from
+  `COUNT(*) OVER ()` in the same query, because a second count took as long as the search. Timed on MySQL 8.4 with 20,625
+  made-up titles: about 45 ms before, 50 ms after, for a search that isn't cached yet.
+- Browse sorts (card 6681): `-aired_from` (Newest) leaves out what hasn't aired, `upcoming` is only that. Paginated public
+  pages call `LastPage::orRedirect()`, so a page past the end goes to the last one. E2E: `search.spec.ts`.
+- Several filter values (card 6682, flag `multi-filters`): genres match all, formats, statuses and studios any, with commas in the
+  address; `year_from` / `year_to` is the range, and an old `season_year` link becomes a range of one year. The server takes these
+  with the flag off too; the flag only changes the controls. They download on their own (`MultiFilters.vue`), because /anime
+  is close to its size limit. The query builder splits every filter at commas, so a filter callback can get a list.

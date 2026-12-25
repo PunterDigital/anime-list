@@ -5,6 +5,10 @@ namespace App\Http\Controllers;
 use App\Http\Resources\AnimeCardResource;
 use App\Jobs\SearchAniListForQuery;
 use App\Models\Anime;
+use App\Models\Person;
+use App\Models\Studio;
+use App\Services\CloseTitleSearch;
+use App\Services\FeatureFlagService;
 use App\Support\SearchCache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,6 +17,11 @@ use Illuminate\Support\Facades\Log;
 
 class SearchController extends Controller
 {
+    public function __construct(
+        private readonly CloseTitleSearch $closeTitles,
+        private readonly FeatureFlagService $featureFlags,
+    ) {}
+
     public function __invoke(Request $request): JsonResponse
     {
         $query = trim($request->string('q'));
@@ -27,26 +36,40 @@ class SearchController extends Controller
             $result = Cache::get($cacheKey);
 
             if (! is_array($result)) {
-                $items = Anime::query()
+                // Card 6680: "View all N" opens Browse, so N is what Browse finds. Counted in the
+                // same pass: a second query would read every title again.
+                $matches = Anime::query()
                     ->safeForWork()->visible()
                     ->searchTitle($query)
                     ->orderByDesc('popularity')
-                    ->with('genres')
                     ->limit(20)
+                    ->toBase()->selectRaw('id, COUNT(*) OVER () AS matches')->get();
+                $items = Anime::query()->whereKey($matches->pluck('id'))
+                    ->orderByDesc('popularity')
+                    ->with('genres')
                     ->get();
 
                 if ($items->isNotEmpty()) {
                     $result = [
                         'data' => AnimeCardResource::collection($items)->resolve(),
-                        'total' => $items->count(),
+                        'total' => (int) $matches->first()->matches,
                         'source' => 'local',
+                        ...$this->names($query),
                     ];
                     Cache::put($cacheKey, $result, SearchCache::HIT_TTL);
                 } else {
                     // Card 5707: no AniList call inside the request. A queued
                     // job looks the text up and stores what it finds; the miss
                     // is cached so pauses in typing don't repeat the search.
-                    $result = ['data' => [], 'total' => 0, 'source' => 'local'];
+                    $close = $this->closeTitles->find($query);
+                    $result = [
+                        'data' => [],
+                        'total' => 0,
+                        'source' => 'local',
+                        'suggestion' => $close['query'] ?? null,
+                        'close' => $close ? AnimeCardResource::collection($close['anime'])->resolve() : [],
+                        ...$this->names($query),
+                    ];
                     Cache::put($cacheKey, $result, SearchCache::MISS_TTL);
 
                     if (SearchCache::startLookup($query)) {
@@ -67,14 +90,17 @@ class SearchController extends Controller
 
         // Card 4198: results are cached for 15 minutes, so drop titles an
         // admin hid or marked NSFW since then (one id lookup).
-        $ids = array_column($result['data'], 'id');
+        $close = $result['close'] ?? [];
+        $ids = array_column([...$result['data'], ...$close], 'id');
         if ($ids !== []) {
             $removed = Anime::query()->whereIn('id', $ids)
                 ->where(fn ($q) => $q->where('is_adult', true)->orWhereNotNull('nsfw_at')->orWhereNotNull('hidden_at'))
                 ->pluck('id')->all();
             if ($removed !== []) {
-                $result['data'] = array_values(array_filter($result['data'], fn (array $item) => ! in_array($item['id'] ?? null, $removed, true)));
-                $result['total'] = count($result['data']);
+                $kept = fn (array $items) => array_values(array_filter($items, fn (array $item) => ! in_array($item['id'] ?? null, $removed, true)));
+                $result['total'] -= count($result['data']) - count($kept($result['data']));
+                $result['data'] = $kept($result['data']);
+                $close = $kept($close);
             }
         }
 
@@ -86,6 +112,41 @@ class SearchController extends Controller
             // While an AniList lookup for this text is queued, the browser
             // asks again shortly (useAnimeSearch).
             'pending' => $result['data'] === [] && SearchCache::lookupPending($query),
+            'suggestion' => $close === [] ? null : $result['suggestion'],
+            'close' => $close,
+            'studios' => $this->pagesOn('studio-pages', $request) ? $result['studios'] ?? [] : [],
+            'people' => $this->pagesOn('voice-actor-pages', $request) ? $result['people'] ?? [] : [],
         ]);
+    }
+
+    private function pagesOn(string $flag, Request $request): bool
+    {
+        return $this->featureFlags->active($flag, $request->user());
+    }
+
+    /**
+     * Studios and people with these words in their name (card 6680).
+     *
+     * @return array{studios: list<array{name: string, url: string}>, people: list<array{name: string, url: string}>}
+     */
+    private function names(string $query): array
+    {
+        // Names have no index for this either, but the tables are small and it's cached.
+        $studios = Studio::query()->searchName($query)->whereNotNull('slug')
+            ->whereHas('anime', fn ($q) => $q->safeForWork()->visible())
+            ->orderByDesc('is_animation_studio')->orderByRaw('LENGTH(name)')->limit(2)->get();
+        $people = Person::query()->searchName($query)->whereNotNull('slug')
+            ->where('role_count', '>', 0)->orderByDesc('role_count')->limit(2)->get(['name_full', 'slug']);
+
+        return [
+            'studios' => $studios->map(fn (Studio $studio) => [
+                'name' => $studio->name,
+                'url' => route($studio->is_animation_studio ? 'studios.show' : 'producers.show', $studio, false),
+            ])->all(),
+            'people' => $people->map(fn (Person $person) => [
+                'name' => $person->name_full,
+                'url' => route('people.show', $person, false),
+            ])->all(),
+        ];
     }
 }

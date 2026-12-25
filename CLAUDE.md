@@ -458,7 +458,7 @@ as `php <that dir>/composer/composer.phar`.
   on focus. E2E: `header.spec.ts`.
 - Browse (cards 6707 to 6713): the first render only uses what the server knows (`usePage().url`); the saved view is read in
   `onMounted`. `EmptyState.vue` is the one look for "nothing here"; pass `failed` when the request itself failed, so it never
-  reads as "no results". Lists beside a button use `placeNear` / `onViewChange` (`useDisclosure.ts`): they fit the screen and
+  reads as "no results". Lists beside a button use `placeNear` / `onViewChange` (`ui/splitAttrs.ts`, so not every page downloads them): they fit the screen and
   move along with a scroll, as a phone's keyboard scrolls the page. E2E: `browse.spec.ts`; the reload cases need SSR (`ssr.spec.ts`).
 - Coming back after signing in (card 6688): login and sign-up links take `signInQuery(page.url, page.component)`
   (`lib/signInQuery.ts`); the server only accepts paths on this site (`RedirectPath`). `AppButton` with `href` is a link

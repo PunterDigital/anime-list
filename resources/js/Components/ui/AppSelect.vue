@@ -1,7 +1,6 @@
 <script setup lang="ts" generic="T extends object">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch } from 'vue'
-import { onViewChange, placeNear } from '@/composables/useDisclosure'
-import { useSplitAttrs } from './splitAttrs'
+import { onViewChange, placeNear, useSplitAttrs } from './splitAttrs'
 
 // Card 4272: replaces PrimeVue's Select with the props AniTrack used. The
 // trigger is a combobox (WAI-ARIA "select-only combobox"): Enter, Space or

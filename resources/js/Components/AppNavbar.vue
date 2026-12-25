@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { router, usePage } from '@inertiajs/vue3'
 import type { User } from '@/types'
 import SearchBar from '@/Components/SearchBar.vue'
@@ -29,6 +29,10 @@ function current(href: string) {
     const path = page.url.split('?')[0]!
     return path === href || (href !== '/anime' && path.startsWith(`${href}/`)) ? 'page' : undefined
 }
+
+// The wide screen's search box isn't in the server HTML: phones would download it for nothing.
+const mounted = ref(false)
+onMounted(() => { mounted.value = true })
 
 const menuOpen = useDisclosure('menu')
 const searchOpen = useDisclosure('search')
@@ -61,7 +65,9 @@ const panel = 'absolute inset-x-0 top-full border-b border-gray-800 bg-gray-950 
                     <Link v-for="item in sections" :key="item.href" :href="item.href" :aria-current="current(item.href)" :class="linkTo(item.href)">{{ item.label }}</Link>
                 </div>
             </div>
-            <SearchBar placeholder="Search" class="hidden min-w-0 max-w-xs flex-1 lg:block" />
+            <div class="hidden h-10 min-w-0 max-w-xs flex-1 lg:block">
+                <SearchBar v-if="mounted" placeholder="Search" />
+            </div>
             <div class="flex items-center gap-2 sm:gap-4">
                 <div ref="search" class="lg:hidden">
                     <button type="button" :class="iconButton" aria-label="Search" :aria-expanded="searchOpen" @click="searchOpen = !searchOpen">

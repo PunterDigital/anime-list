@@ -15,6 +15,8 @@ use App\Models\User;
 use App\Models\UserAnimeList;
 use App\Services\FeatureFlagService;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 /**
  * Data for the Playwright E2E suite (tests/e2e). Runs against a throwaway
@@ -47,6 +49,8 @@ class E2ESeeder extends Seeder
     public const TRAILER_VIDEO_ID = 'e2eTrailer1';
 
     public const SLUGLESS_TITLE = 'Slugless E2E Show';
+
+    public const RESET_TOKEN = 'e2e-reset-token';
 
     public function run(): void
     {
@@ -373,6 +377,18 @@ class E2ESeeder extends Seeder
                 'position' => $i + 1,
             ]);
         }
+
+        // Card 6669: an account with a reset link on its way (forgot-password.spec.ts).
+        User::factory()->create([
+            'name' => 'Forgetful E2E',
+            'username' => 'forgetful-e2e',
+            'email' => 'forgetful-e2e@example.com',
+        ]);
+        DB::table('password_reset_tokens')->insert([
+            'email' => 'forgetful-e2e@example.com',
+            'token' => Hash::make(self::RESET_TOKEN),
+            'created_at' => now(),
+        ]);
     }
 
     private function ratingTitle(string $title, string $slug): Anime

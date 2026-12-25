@@ -424,6 +424,13 @@ as `php <that dir>/composer/composer.phar`.
   `AppButton :loading` keeps its width and focus and swallows presses. The pressed look of all buttons is one rule in
   `app.css`. A failed Inertia request shows one toast (`networkError` in `app.ts`). E2E: `list-actions.spec.ts`; use its
   `trackSaves()`, since `networkidle` doesn't wait after the first load.
+- Share previews (card 6716): the root view prints every `og:*` and `twitter:*` tag from `App\Support\ShareTags`; never write
+  them in a page's `<Head>`. A page's own title, description and canonical link are picked up from the SSR head. Call `ShareTags::set()` in
+  the controller when the page has a picture or a better text, never for something private. The site's picture comes from
+  `node scripts/share-picture.mjs`; a new one gets a new file name. They only change on a first load, not on Inertia visits.
+- Playlists (card 6675): the slug is made once, so a rename keeps the address. Title, description and Public need Save; the items
+  save by themselves, one request after the other (`saveItems` in `PlaylistEditPage.vue`), since a new order has to match the items.
+  E2E: `playlists.spec.ts` as `playlist-e2e`.
 - My List under SSR (card 6282): the Share link is `route('profile.list', …)`, never `window.location`,
   and the first status tab comes from `page.url`, so the server and the browser draw the same list.
   `ssr.spec.ts` signs in as `shelf-e2e` and checks `/list` and `/list?status=watching`.
@@ -436,10 +443,14 @@ as `php <that dir>/composer/composer.phar`.
   that doesn't undo it. E2E: `ready-to-watch.spec.ts`, on the empty list of `offline-e2e`.
 - List scores are whole numbers from 0 to 10, stored, sent and shown the same (card 6634); only AniList's own scores
   on `anime` are 0-100. The extension checks its score field in `chrome-extension/src/lib/score.ts` (`npm test` there).
-- Share previews (card 6716): the root view prints every `og:*` and `twitter:*` tag from `App\Support\ShareTags`; never write
-  them in a page's `<Head>`. A page's own title, description and canonical link are picked up from the SSR head. Call `ShareTags::set()` in
-  the controller when the page has a picture or a better text, never for something private. The site's picture comes from
-  `node scripts/share-picture.mjs`; a new one gets a new file name. They only change on a first load, not on Inertia visits.
-- Playlists (card 6675): the slug is made once, so a rename keeps the address. Title, description and Public need Save; the items
-  save by themselves, one request after the other (`saveItems` in `PlaylistEditPage.vue`), since a new order has to match the items.
-  E2E: `playlists.spec.ts` as `playlist-e2e`.
+- Account forms (cards 6687, 6689): `Components/ui/AppField.vue` ties a label, hint and error to one control, and
+  `composables/useFormErrors.ts` clears an error when its field is edited and moves to the first one after a failed save.
+  A page form's rate limit uses `->response(TooManyTries::response(...))`: it goes back to the form with a `throttle` error
+  (JSON and API callers still get the 429). Emails are stored in lowercase by the `User` model. `Password::defaults()` is
+  8 characters plus `App\Rules\NotCommonPassword`, a list in the code. "Keep me signed in" is Laravel's remember cookie; a
+  password change rotates `remember_token` and gives the current browser a new cookie.
+- Forgot password (card 6669): the request only queues `SendPasswordResetLink`, so known and unknown addresses get the same
+  answer in the same time; `/reset-password` has one message for every failure. The link is built from `APP_URL` (https on
+  the live site), never the Host header. `ResetPasswordPage` gets no Google or ad script: its address holds the link.
+  `App\Support\MailDelivery` tells visitors when a live site still has the `log` mailer. E2E: `forgot-password.spec.ts`
+  (seeded token) and `account-forms.spec.ts`.

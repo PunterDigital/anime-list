@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends object">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch } from 'vue'
 import { useSplitAttrs } from './splitAttrs'
 
 // Card 4272: replaces PrimeVue's Select with the props AniTrack used. The
@@ -38,7 +38,8 @@ const model = defineModel<any>()
 const emit = defineEmits<{ open: [] }>()
 const { rootClass, rootStyle, controlAttrs } = useSplitAttrs()
 
-const id = useId()
+const ownId = useId()
+const id = (useAttrs().id as string | undefined) ?? ownId
 const listId = `${id}-list`
 const root = ref<HTMLElement | null>(null)
 const combobox = ref<HTMLElement | null>(null)

@@ -44,7 +44,8 @@ class AnimeQueryService
                     });
                 }),
                 AllowedFilter::callback('search', function ($query, $value) {
-                    $term = trim((string) $value);
+                    // The query builder splits values at commas: "One, Piece" arrives as a list.
+                    $term = trim(implode(' ', Arr::flatten(Arr::wrap($value))));
                     if ($term === '') {
                         return;
                     }
@@ -61,7 +62,7 @@ class AnimeQueryService
                 // Card 6681: Newest is about what can be watched. Someone who asked for titles
                 // that aren't out yet still gets them.
                 AllowedSort::callback('aired_from', function (Builder $query, bool $descending) use ($tomorrow) {
-                    if ($descending && ! in_array('NOT_YET_RELEASED', Arr::wrap(request()->input('filter.status')), true)) {
+                    if ($descending && ! str_contains(implode(',', Arr::flatten(Arr::wrap(request()->input('filter.status')))), 'NOT_YET_RELEASED')) {
                         $query->where('aired_from', '<', $tomorrow);
                     }
                     $query->orderBy('aired_from', $descending ? 'desc' : 'asc')->orderByDesc('popularity');

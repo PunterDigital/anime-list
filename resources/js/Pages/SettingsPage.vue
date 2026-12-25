@@ -639,11 +639,13 @@ function summariseUserAgent(ua: string | null): string {
                 <div class="flex-1">
                     <AppInputText
                         v-model="tokenForm.name"
+                        aria-label="Token name"
+                        :aria-describedby="tokenForm.errors.name ? 'token-name-error' : undefined"
                         placeholder="e.g. Chrome Extension — Work Laptop"
                         class="w-full"
                         :invalid="!!tokenForm.errors.name"
                     />
-                    <p v-if="tokenForm.errors.name" class="text-red-400 text-sm mt-1">
+                    <p v-if="tokenForm.errors.name" id="token-name-error" class="text-red-400 text-sm mt-1">
                         {{ tokenForm.errors.name }}
                     </p>
                 </div>

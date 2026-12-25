@@ -1,32 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { hits, PUBLIC_PAGES } from './axe';
 
 // Cards 6684 and 6706: text at 4.5:1, field outlines at 3:1, links in sentences you can
 // tell apart without colour, and indigo as the one accent.
-const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
-
-const PAGES = [
-    '/', '/anime', '/anime/airing-e2e-show', '/seasonal', '/top', '/top/popular', '/schedule', '/people', '/studios',
-    '/login', '/register', '/forgot-password', '/welcome', '/contact', '/about', '/how-it-works', '/alternatives', '/developers', '/terms', '/privacy',
-    '/blog', '/blog/welcome-to-the-anitrack-blog', '/user/shelf-e2e', '/user/shelf-e2e/list', '/nope',
-];
-
-async function hits(page: Page, rules: string[]): Promise<string[]> {
-    // evaluate() isn't bound by the page's CSP, a <script> tag would be.
-    await page.evaluate(axe);
-    return page.evaluate(async (values) => {
-        const run = (window as unknown as { axe: { run: (c: unknown, o: unknown) => Promise<{ violations: { id: string, nodes: { html: string, any: { message: string }[] }[] }[] }> } }).axe.run;
-        const { violations } = await run(document, { runOnly: { type: 'rule', values }, resultTypes: ['violations'] });
-        return violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.html.slice(0, 160)} (${n.any[0]?.message.slice(0, 130)})`));
-    }, rules);
-}
-
 test('text on the public pages has enough contrast, and links in sentences are underlined', async ({ page }) => {
     test.setTimeout(180_000);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const found: Record<string, string[]> = {};
-    for (const path of PAGES) {
+    for (const path of PUBLIC_PAGES) {
         const response = await page.goto(path);
         // A page that isn't there would pass without a check.
         expect(response?.status(), path).toBe(path === '/nope' ? 404 : 200);

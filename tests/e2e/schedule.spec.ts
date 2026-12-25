@@ -194,7 +194,7 @@ test.describe('on a phone', () => {
         const long = Array.from({ length: 30 }, (_, i) => ({ episode: 100 + i, airs_at: '2026-12-24T13:00:00+00:00' }));
         await openSchedule(page, '2026-12-24T10:00:00Z', WEEK, [...EVERY_DAY, ...long]);
 
-        const heading = page.getByRole('heading', { level: 2 });
+        const heading = page.locator('main').getByRole('heading', { level: 2 });
         const days = page.getByRole('group', { name: 'Day' }).getByRole('button');
         await expect(days).toHaveCount(7);
         await expect(heading).toHaveText(/Thu, Dec 24/);
@@ -216,7 +216,7 @@ test.describe('on a phone', () => {
 
     test('next week opens on its Monday', async ({ page }) => {
         await openSchedule(page, '2026-12-16T10:00:00Z', WEEK, EVERY_DAY, '/schedule?week=1');
-        await expect(page.getByRole('heading', { level: 2 })).toHaveText(/Mon, Dec 21/);
+        await expect(page.locator('main').getByRole('heading', { level: 2 })).toHaveText(/Mon, Dec 21/);
     });
 });
 

@@ -211,6 +211,13 @@ function toggleStatusMenu() {
     statusMenuOpen.value = !statusMenuOpen.value
 }
 
+// Focus goes back to the button, as with the other menus.
+function closeStatusMenu() {
+    if (!statusMenuOpen.value) return
+    statusMenuOpen.value = false
+    statusMenuRef.value?.querySelector('button')?.focus()
+}
+
 function changeStatus(status: ListStatus) {
     statusMenuOpen.value = false
     if (entry.value) setStatus(entry.value, status, props.anime.episodes)
@@ -371,10 +378,12 @@ function franchiseLabel(entry: SeasonEntry): string {
             <div ref="actionBar" class="mt-8 flex flex-wrap items-center gap-3 rounded-xl border border-gray-800 bg-gray-900/70 px-4 py-3 backdrop-blur-sm md:px-5">
                 <template v-if="isAuthenticated && entry">
                     <!-- Status dropdown -->
-                    <div ref="statusMenuRef" class="relative">
+                    <div ref="statusMenuRef" class="relative" @keydown.esc="closeStatusMenu">
                         <button
                             type="button"
                             class="inline-flex items-center gap-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1.5 text-xs text-gray-200 transition hover:bg-gray-700"
+                            :aria-expanded="statusMenuOpen"
+                            :aria-label="`Status: ${LIST_STATUS_LABELS[entry.status]}. Change it`"
                             @click="toggleStatusMenu"
                         >
                             <span class="h-1.5 w-1.5 rounded-full" :class="statusDotClass(entry.status)" />
@@ -393,6 +402,7 @@ function franchiseLabel(entry: SeasonEntry): string {
                                 type="button"
                                 class="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-xs text-gray-200 transition hover:bg-gray-800"
                                 :class="entry.status === s ? 'bg-gray-800' : ''"
+                                :aria-pressed="entry.status === s"
                                 @click="changeStatus(s)"
                             >
                                 <span class="h-1.5 w-1.5 rounded-full" :class="statusDotClass(s)" />
@@ -473,7 +483,7 @@ function franchiseLabel(entry: SeasonEntry): string {
                 <div class="min-w-0 space-y-8">
                     <!-- Synopsis -->
                     <section v-if="anime.synopsis">
-                        <div class="mb-3 font-mono text-xs uppercase tracking-[0.1em] text-gray-500">Synopsis</div>
+                        <h2 class="mb-3 font-mono text-xs uppercase tracking-[0.1em] text-gray-500">Synopsis</h2>
                         <div class="prose prose-invert prose-p:text-gray-200 prose-p:leading-relaxed max-w-none text-base">
                             <!-- AnimeResource strips the synopsis down to a few formatting tags. -->
                             <!-- eslint-disable-next-line vue/no-v-html -->
@@ -488,6 +498,7 @@ function franchiseLabel(entry: SeasonEntry): string {
                                 v-for="t in availableTabs"
                                 :key="t.key"
                                 type="button"
+                                :aria-pressed="currentTab === t.key"
                                 class="-mb-px whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm transition"
                                 :class="currentTab === t.key
                                     ? 'border-primary-400 font-medium text-primary-400'
@@ -508,7 +519,7 @@ function franchiseLabel(entry: SeasonEntry): string {
                             <div v-else-if="currentTab === 'franchise'">
                                 <div class="mb-4 flex items-baseline justify-between">
                                     <div>
-                                        <div class="font-mono text-xs uppercase tracking-[0.08em] text-gray-500">Franchise timeline</div>
+                                        <h2 class="font-mono text-xs uppercase tracking-[0.08em] text-gray-500">Franchise timeline</h2>
                                         <div class="mt-1 text-sm text-gray-400">{{ seasons.length }} entries</div>
                                     </div>
                                 </div>
@@ -837,7 +848,7 @@ function franchiseLabel(entry: SeasonEntry): string {
 
                     <!-- External links -->
                     <div v-if="anime.external_ids?.length" class="rounded-xl border border-gray-800 bg-gray-900/50 p-5">
-                        <div class="mb-3 font-mono text-xs uppercase tracking-[0.1em] text-gray-500">External links</div>
+                        <h2 class="mb-3 font-mono text-xs uppercase tracking-[0.1em] text-gray-500">External links</h2>
                         <div class="flex flex-wrap gap-1.5">
                             <a
                                 v-for="link in anime.external_ids"
@@ -854,7 +865,7 @@ function franchiseLabel(entry: SeasonEntry): string {
 
                     <!-- Related preview -->
                     <div v-if="relations.length" class="rounded-xl border border-gray-800 bg-gray-900/50 p-5">
-                        <div class="mb-2 font-mono text-xs uppercase tracking-[0.1em] text-gray-500">Related</div>
+                        <h2 class="mb-2 font-mono text-xs uppercase tracking-[0.1em] text-gray-500">Related</h2>
                         <Link
                             v-for="rel in relations"
                             :key="rel.id"

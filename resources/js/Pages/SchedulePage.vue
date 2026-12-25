@@ -103,6 +103,8 @@ function toggleWatchingOnly() {
                 <div class="flex items-center gap-3">
                     <button
                         v-if="isAuth"
+                        type="button"
+                        :aria-pressed="myListOnly"
                         class="rounded-lg border px-3 py-1.5 text-sm transition"
                         :class="myListOnly
                             ? 'border-primary-500 bg-primary-600/20 text-primary-400'

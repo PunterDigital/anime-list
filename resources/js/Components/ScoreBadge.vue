@@ -12,11 +12,11 @@ const sizeClass = {
 
 // The dark plate keeps the number readable on a bright cover (card 6684).
 function scoreColor(score: number): string {
-    if (score >= 8) return 'text-green-400 border-green-600/30'
-    if (score >= 7) return 'text-lime-400 border-lime-600/30'
-    if (score >= 6) return 'text-yellow-400 border-yellow-600/30'
-    if (score >= 5) return 'text-orange-400 border-orange-600/30'
-    return 'text-red-400 border-red-600/30'
+    if (score >= 8) return 'text-green-400'
+    if (score >= 7) return 'text-lime-400'
+    if (score >= 6) return 'text-yellow-400'
+    if (score >= 5) return 'text-orange-400'
+    return 'text-red-400'
 }
 </script>
 
@@ -25,7 +25,7 @@ function scoreColor(score: number): string {
         v-if="score != null"
         data-ui="score"
         :class="[scoreColor(score), sizeClass]"
-        class="inline-flex items-center rounded border bg-gray-950/90 font-semibold"
+        class="inline-flex items-center rounded border border-current/30 bg-gray-950/90 font-semibold"
     >
         {{ score.toFixed(1) }}
     </span>

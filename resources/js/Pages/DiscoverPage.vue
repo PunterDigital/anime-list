@@ -133,7 +133,7 @@ function airedAgo(iso: string): string {
                     My List &rarr;
                 </Link>
             </header>
-            <div class="min-h-[18.6rem] sm:min-h-[19.95rem]">
+            <div class="min-h-[18.6rem] sm:min-h-[20.7rem]">
                 <component :is="ContinueWatching" v-if="ContinueWatching" :entries="continueWatching" />
                 <button
                     v-else-if="continueState === 'failed'"
@@ -158,6 +158,7 @@ function airedAgo(iso: string): string {
                     v-for="mood in moods"
                     :key="mood.slug"
                     type="button"
+                    :aria-pressed="activeMood === mood.slug"
                     class="relative flex items-start overflow-hidden rounded-xl border p-4 text-left transition"
                     :class="[
                         activeMood === mood.slug
@@ -187,6 +188,7 @@ function airedAgo(iso: string): string {
                     v-for="opt in lengths"
                     :key="opt.value"
                     type="button"
+                    :aria-pressed="selectedLength === opt.value"
                     class="rounded-full border px-3 py-1 text-xs transition"
                     :class="[
                         selectedLength === opt.value

@@ -188,6 +188,18 @@ test.describe('on a phone', () => {
         }
     });
 
+    test('a long name gives way when the other letters are wide', async ({ page }) => {
+        await login(page, 'long-e2e@example.com');
+        // Fonts differ per computer: CI's are wider than a Mac's.
+        await page.addStyleTag({ content: 'nav { letter-spacing: 0.06em }' });
+        for (const width of [320, 640, 768, 900, 1024, 1280]) {
+            await page.setViewportSize({ width, height: 700 });
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+            const nav = (await page.getByRole('navigation', { name: 'Main' }).boundingBox())!;
+            expect(nav.height).toBeLessThanOrEqual(65);
+        }
+    });
+
     for (const width of [320, 390, 640, 768, 1024, 1280]) {
         test(`the header fits at ${width} px`, async ({ page }) => {
             await page.setViewportSize({ width, height: 700 });

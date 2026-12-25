@@ -48,7 +48,7 @@ const panel = 'absolute inset-x-0 top-full border-b border-gray-800 bg-gray-950 
 <template>
     <nav aria-label="Main" class="border-b border-gray-800 bg-gray-950/80 backdrop-blur-sm sticky top-0 z-50">
         <div class="container mx-auto px-4 flex items-center justify-between gap-2 h-16">
-            <div class="flex items-center gap-2 md:gap-6">
+            <div class="flex shrink-0 items-center gap-2 md:gap-6">
                 <div ref="menu" class="md:hidden">
                     <button type="button" :class="iconButton" class="-ml-1.5" aria-label="Menu" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
                         <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -68,7 +68,7 @@ const panel = 'absolute inset-x-0 top-full border-b border-gray-800 bg-gray-950 
             <div class="hidden h-10 min-w-0 max-w-xs flex-1 lg:block">
                 <SearchBar v-if="mounted" placeholder="Search" />
             </div>
-            <div class="flex items-center gap-2 sm:gap-4">
+            <div class="flex min-w-0 items-center gap-2 sm:gap-4">
                 <div ref="search" class="lg:hidden">
                     <button type="button" :class="iconButton" aria-label="Search" :aria-expanded="searchOpen" @click="searchOpen = !searchOpen">
                         <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -89,15 +89,15 @@ const panel = 'absolute inset-x-0 top-full border-b border-gray-800 bg-gray-950 
                     >
                         {{ item.label }}
                     </Link>
-                    <div ref="account" class="relative">
+                    <div ref="account" class="relative min-w-0">
                         <button
                             type="button"
-                            class="flex items-center gap-2 text-gray-400 hover:text-gray-100 transition"
+                            class="flex max-w-full items-center gap-2 text-gray-400 hover:text-gray-100 transition"
                             :aria-label="`Account menu, ${user.name}`"
                             :aria-expanded="accountOpen"
                             @click="accountOpen = !accountOpen"
                         >
-                            <UserAvatar :name="user.name" :avatar-url="user.avatar_url" size="sm" />
+                            <UserAvatar :name="user.name" :avatar-url="user.avatar_url" size="sm" class="shrink-0" />
                             <span class="hidden max-w-32 truncate sm:inline">{{ user.name }}</span>
                         </button>
                         <div

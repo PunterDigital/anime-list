@@ -282,6 +282,7 @@ class E2ESeeder extends Seeder
         // a browser in another country would write differently (ssr.spec.ts).
         app(FeatureFlagService::class)->setGlobalStatus('voice-actor-pages', 'everyone');
         app(FeatureFlagService::class)->setGlobalStatus('studio-pages', 'everyone');
+        app(FeatureFlagService::class)->setGlobalStatus('landing-page', 'everyone');
         $voice = Person::factory()->create([
             'name_full' => 'Voice E2E',
             'image_large' => null,

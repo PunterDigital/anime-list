@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\SearchesNames;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -60,6 +61,14 @@ class Studio extends Model
         }
 
         return $slug;
+    }
+
+    /** Studios with at least one title the catalogue shows, and how many (`anime_count`). */
+    public function scopeWithListableAnime(Builder $query): Builder
+    {
+        return $query
+            ->whereHas('anime', fn ($q) => $q->safeForWork()->visible())
+            ->withCount(['anime' => fn ($q) => $q->safeForWork()->visible()]);
     }
 
     public function anime(): BelongsToMany

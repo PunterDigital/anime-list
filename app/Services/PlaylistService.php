@@ -6,17 +6,23 @@ use App\Models\Playlist;
 use App\Models\PlaylistItem;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
 class PlaylistService
 {
     public function getUserPlaylists(User $user): Collection
     {
+        return $this->ownedBy($user)->get();
+    }
+
+    /** Somebody's playlists, the newest first, with what a card shows. */
+    public function ownedBy(User $user): HasMany
+    {
         return $user->playlists()
             ->with(['items.anime:id,slug,title_romaji,title_english,cover_image_medium'])
             ->withCount('items')
-            ->latest()
-            ->get();
+            ->latest();
     }
 
     /**

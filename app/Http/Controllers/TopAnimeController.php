@@ -15,10 +15,7 @@ class TopAnimeController extends Controller
     {
         $anime = Cache::remember('top:rated:100', 86400, fn () => AnimeCardResource::collection(
             Anime::query()
-                ->safeForWork()->visible()
-                ->whereNotNull('bayesian_score')
-                ->where('bayesian_score', '>', 0)
-                ->orderByDesc('bayesian_score')
+                ->topRated()
                 ->with(['genres', 'nextAiringEpisode'])
                 ->limit(100)
                 ->get()
@@ -34,8 +31,7 @@ class TopAnimeController extends Controller
     {
         $anime = Cache::remember('top:popular:100', 86400, fn () => AnimeCardResource::collection(
             Anime::query()
-                ->safeForWork()->visible()
-                ->orderByDesc('popularity')
+                ->mostPopular()
                 ->with(['genres', 'nextAiringEpisode'])
                 ->limit(100)
                 ->get()

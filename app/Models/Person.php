@@ -73,4 +73,48 @@ class Person extends Model
     {
         return $this->hasMany(CharacterVoiceActor::class);
     }
+
+    /** Roles in titles the catalogue shows, the best known first. */
+    public function listableRoles(): HasMany
+    {
+        return $this->voiceActorEntries()
+            ->select('character_voice_actor.*')
+            ->join('anime', 'anime.id', '=', 'character_voice_actor.anime_id')
+            ->where('anime.is_adult', false)->whereNull('anime.nsfw_at')->whereNull('anime.hidden_at')
+            ->with([
+                'anime:id,slug,title_romaji,title_english,cover_image_large,cover_image_medium,format,season_year,average_score',
+                'character:id,name_full,name_native,image_medium',
+            ])
+            ->orderByDesc('anime.popularity')
+            ->orderByDesc('anime.season_year');
+    }
+
+    /**
+     * One role, for the person's page and the public API.
+     *
+     * @return array{anime: array<string, mixed>|null, character: array<string, mixed>|null, language: string|null}
+     */
+    public static function roleFields(CharacterVoiceActor $role): array
+    {
+        return [
+            'anime' => $role->anime ? [
+                'id' => $role->anime->id,
+                'slug' => $role->anime->slug,
+                'title_romaji' => $role->anime->title_romaji,
+                'title_english' => $role->anime->title_english,
+                'cover_image_large' => $role->anime->cover_image_large,
+                'cover_image_medium' => $role->anime->cover_image_medium,
+                'format' => $role->anime->format,
+                'season_year' => $role->anime->season_year,
+                'average_score' => Anime::normalizeScore($role->anime->average_score),
+            ] : null,
+            'character' => $role->character ? [
+                'id' => $role->character->id,
+                'name_full' => $role->character->name_full,
+                'name_native' => $role->character->name_native,
+                'image_medium' => $role->character->image_medium,
+            ] : null,
+            'language' => $role->language,
+        ];
+    }
 }

@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Anime;
-use App\Models\CharacterVoiceActor;
 use App\Models\Person;
 use App\Services\FeatureFlagService;
 use App\Support\LastPage;
@@ -84,29 +82,8 @@ class PeopleController extends Controller
             type: 'profile',
         );
 
-        $perPage = 24;
-
-        $rolesQuery = CharacterVoiceActor::query()
-            ->select('character_voice_actor.*')
-            ->join('anime', 'anime.id', '=', 'character_voice_actor.anime_id')
-            ->where('character_voice_actor.person_id', $person->id)
-            ->where('anime.is_adult', false)->whereNull('anime.nsfw_at')->whereNull('anime.hidden_at')
-            ->with([
-                'anime:id,slug,title_romaji,title_english,cover_image_large,cover_image_medium,format,season_year,average_score',
-                'character:id,name_full,name_native,image_medium',
-            ])
-            ->orderByDesc('anime.popularity')
-            ->orderByDesc('anime.season_year');
-
-        $roles = $rolesQuery->paginate($perPage)->withQueryString();
+        $roles = $person->listableRoles()->paginate(24)->withQueryString();
         LastPage::orRedirect($roles);
-
-        // Role counts (lifetime, restricted to non-adult anime)
-        $totalRoles = CharacterVoiceActor::query()
-            ->join('anime', 'anime.id', '=', 'character_voice_actor.anime_id')
-            ->where('character_voice_actor.person_id', $person->id)
-            ->where('anime.is_adult', false)->whereNull('anime.nsfw_at')->whereNull('anime.hidden_at')
-            ->count();
 
         return Inertia::render('PersonDetailPage', [
             'person' => [
@@ -119,29 +96,10 @@ class PeopleController extends Controller
                 'gender' => $person->gender,
                 'birthdate' => $person->birthdate?->toDateString(),
                 'site_url' => $person->site_url,
-                'role_count' => $totalRoles,
+                'role_count' => $roles->total(),
             ],
             'roles' => [
-                'data' => $roles->getCollection()->map(fn ($row) => [
-                    'anime' => $row->anime ? [
-                        'id' => $row->anime->id,
-                        'slug' => $row->anime->slug,
-                        'title_romaji' => $row->anime->title_romaji,
-                        'title_english' => $row->anime->title_english,
-                        'cover_image_large' => $row->anime->cover_image_large,
-                        'cover_image_medium' => $row->anime->cover_image_medium,
-                        'format' => $row->anime->format,
-                        'season_year' => $row->anime->season_year,
-                        'average_score' => Anime::normalizeScore($row->anime->average_score),
-                    ] : null,
-                    'character' => $row->character ? [
-                        'id' => $row->character->id,
-                        'name_full' => $row->character->name_full,
-                        'name_native' => $row->character->name_native,
-                        'image_medium' => $row->character->image_medium,
-                    ] : null,
-                    'language' => $row->language,
-                ])->values(),
+                'data' => $roles->getCollection()->map(Person::roleFields(...))->values(),
                 'meta' => [
                     'current_page' => $roles->currentPage(),
                     'last_page' => $roles->lastPage(),

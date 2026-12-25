@@ -35,7 +35,7 @@ const searchOpen = useDisclosure('search')
 const accountOpen = useDisclosure('account')
 
 const link = 'text-gray-400 hover:text-gray-100 transition'
-const linkTo = (href: string) => (current(href) ? 'text-gray-100 underline underline-offset-8 decoration-primary-400 decoration-2' : link)
+const linkTo = (href: string) => (current(href) ? 'text-gray-100 border-b-2 border-primary-400' : link)
 const iconButton = 'p-1.5 text-gray-400 hover:text-gray-100 transition'
 const menuItem = 'block w-full px-4 py-2 text-left text-sm text-gray-300 hover:bg-gray-800 hover:text-gray-100 aria-[current]:bg-gray-800'
 const panel = 'absolute inset-x-0 top-full border-b border-gray-800 bg-gray-950 shadow-xl'

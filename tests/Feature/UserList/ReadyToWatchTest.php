@@ -35,14 +35,14 @@ class ReadyToWatchTest extends TestCase
         $this->get(route('list'))->assertInertia(fn ($page) => $page->where('counts.ready_to_watch', 2));
     }
 
-    public function test_adding_progress_keeps_the_status_until_the_last_episode(): void
+    public function test_the_first_episode_moves_it_to_watching(): void
     {
         $user = User::factory()->create();
         $anime = Anime::factory()->create(['episodes' => 12]);
         $entry = UserAnimeList::factory()->for($user)->for($anime)->create(['status' => 'ready_to_watch', 'progress' => 0]);
 
         $this->actingAs($user)->patchJson("/api/list/{$entry->id}", ['progress' => 1])
-            ->assertOk()->assertJsonPath('status', 'ready_to_watch');
+            ->assertOk()->assertJsonPath('status', 'watching');
         $this->patchJson("/api/list/{$entry->id}", ['progress' => 12])
             ->assertOk()->assertJsonPath('status', 'completed');
     }

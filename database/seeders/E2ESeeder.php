@@ -374,6 +374,15 @@ class E2ESeeder extends Seeder
             ]);
         }
         $this->ratingTitle('Track E2E New', 'track-e2e-new');
+        // Card 7024: changed twice and reloaded at once (list-leaving.spec.ts).
+        $quick = User::factory()->create(['name' => 'Quick E2E', 'username' => 'quick-e2e', 'email' => 'quick-e2e@example.com']);
+        UserAnimeList::factory()->create([
+            'user_id' => $quick->id,
+            'anime_id' => $this->ratingTitle('Leaving E2E Show', 'leaving-e2e-show')->id,
+            'status' => UserAnimeList::STATUS_WATCHING,
+            'progress' => 2,
+            'score' => 0,
+        ]);
         $this->ratingTitle('Rules E2E Show', 'rules-e2e-show');
         User::factory()->create(['name' => 'Rules E2E', 'username' => 'rules-e2e', 'email' => 'rules-e2e@example.com']);
         app(FeatureFlagService::class)->activateForUser('playlists', $tracker);

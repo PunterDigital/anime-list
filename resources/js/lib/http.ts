@@ -16,6 +16,8 @@ export interface HttpOptions {
     params?: Params
     signal?: AbortSignal
     headers?: Record<string, string>
+    /** Finishes also when the page is left meanwhile. */
+    keepalive?: boolean
 }
 
 export interface HttpResponse<T> {
@@ -84,6 +86,7 @@ async function request<T>(method: string, url: string, body?: unknown, options: 
         headers,
         body: payload,
         signal: options.signal,
+        keepalive: options.keepalive,
         credentials: 'same-origin',
     })
 

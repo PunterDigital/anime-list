@@ -42,7 +42,10 @@ test('an anime can be ready to watch, on the anime page, the list and the profil
     await expect(menu.first().locator('xpath=following-sibling::div').getByRole('button')).toHaveText(ORDER);
     await page.getByRole('button', { name: 'Plan to Watch', exact: true }).click();
     await page.getByRole('button', { name: 'Plan to Watch', exact: true }).click();
+    // The menu shows it at once; page.goto() below would cut off a save that is still on its way.
+    const saved = page.waitForResponse((r) => r.request().method() === 'PATCH' && (r.request().postData() ?? '').includes('ready_to_watch'));
     await page.getByRole('button', { name: 'Ready to Watch', exact: true }).click();
+    await saved;
     await expect(menu).toBeVisible();
     await expect(page.getByRole('button', { name: 'Plan to Watch', exact: true })).toHaveCount(0);
 

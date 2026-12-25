@@ -91,18 +91,27 @@ test('the privacy policy promises the erasing only where people have the button'
     await expect(page.getByText('Settings, then "Delete account" at the bottom', { exact: false })).toBeVisible();
     await expect(old).toHaveCount(0);
 
-    // The flag is on for everyone in E2E: switch it off in the page data.
+    // Card 7037: a line about /stats, with its own flag. Either change gives the policy its new date.
+    const totals = page.getByText('Work out site-wide totals', { exact: false });
+    await expect(totals).toBeVisible();
+
+    // Both flags are on for everyone in E2E: switch them off in the page data.
     await page.route('**/privacy', async (route) => {
         const response = await route.fetch();
         const body = await response.text();
         expect(body).toContain('"account-deletion":true');
-        await route.fulfill({ response, body: body.replace('"account-deletion":true', '"account-deletion":false') });
+        expect(body).toContain('"site-stats":true');
+        await route.fulfill({
+            response,
+            body: body.replace('"account-deletion":true', '"account-deletion":false').replace('"site-stats":true', '"site-stats":false'),
+        });
     });
     await page.goto('/privacy');
     await expect(old).toBeVisible();
     await expect(page.getByText('Last updated: March 8, 2026')).toBeVisible();
     await expect(page.getByText('from the email address of the account', { exact: false })).toBeVisible();
     await expect(erased).toHaveCount(0);
+    await expect(totals).toHaveCount(0);
     await expect(page.getByText(/14 days|erased/)).toHaveCount(0);
 
     expect(errors).toEqual([]);

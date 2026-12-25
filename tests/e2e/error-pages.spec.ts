@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// Seeded by database/seeders/E2ESeeder.php: the `error-pages` and `shiori-404` flags are on for everyone,
+// Seeded by database/seeders/E2ESeeder.php: the `error-pages` flag is on for everyone,
 // and hidden-e2e-show is hidden (451) with Cowboy Bebop and Mob Psycho 100 as its
 // recommendations.
 

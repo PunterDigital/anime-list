@@ -185,7 +185,5 @@ class AppServiceProvider extends ServiceProvider
         Feature::define('site-stats', fn ($user) => false);
         // Card 7046: AniTrack for AI apps at /mcp.
         Feature::define('mcp', fn ($user) => false);
-        // Card 7082: AniTrack's mascot on the "page not found" page.
-        Feature::define('shiori-404', fn ($user) => false);
     }
 }

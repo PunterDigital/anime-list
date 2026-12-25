@@ -488,8 +488,9 @@ as `php <that dir>/composer/composer.phar`.
   `node scripts/share-picture.mjs`; a new one gets a new file name. They only change on a first load, not on Inertia visits.
 - Shiori (card 6722) is AniTrack's one mark: both headers, the icons, the picture for shared links and the extension. `node scripts/icons.mjs`
   makes all icon files from `resources/brand/shiori-icon.jpg`; a new face gets new file names, since browsers keep icons. Her persona, prompts
-  and other pictures are in the control repo, `ops/anitrack-mascot/`. On the 404 page (card 7082, flag `shiori-404`) she is in
-  `public/shiori/`, cut from `images/not-found.png` there; a new picture gets a new file name.
+  and other pictures are in the control repo, `ops/anitrack-mascot/`. Her pictures on the site are in `public/shiori/` (card 7082, no flag, Shay's choice):
+  the 404 page, and `ShioriBanner.vue` on home (by date) and /seasonal (by season). `App\Support\ShioriPicture` picks the name. A new
+  picture gets a new file name.
 - Playlists (card 6675): the slug is made once, so a rename keeps the address. Title, description and Public need Save; the items
   save by themselves, one request after the other (`saveItems` in `PlaylistEditPage.vue`), since a new order has to match the items.
   E2E: `playlists.spec.ts` as `playlist-e2e`.

@@ -5,7 +5,6 @@ import AppLayout from '@/Layouts/AppLayout.vue'
 import AnimeCard from '@/Components/AnimeCard.vue'
 import type { AnimeCard as AnimeCardType } from '@/types/anime'
 import AppButton from '@/Components/ui/AppButton.vue'
-import { useFeature } from '@/composables/useFeature'
 
 const props = defineProps<{
     status: number
@@ -50,7 +49,6 @@ const nextSteps: Record<number, string> = {
 
 const page = usePage<{ auth: { user: unknown | null } }>()
 const signedIn = computed(() => !!page.props.auth?.user)
-const showShiori = useFeature('shiori-404')
 const alternatives = computed(() => props.alternatives ?? [])
 
 function goBack() {
@@ -72,7 +70,7 @@ function reload() {
     <AppLayout v-if="layout">
         <section class="mx-auto max-w-3xl py-10 text-center" data-test="error-page">
             <img
-                v-if="status === 404 && showShiori"
+                v-if="status === 404"
                 src="/shiori/not-found-896.webp"
                 srcset="/shiori/not-found-480.webp 480w, /shiori/not-found-896.webp 896w"
                 sizes="(min-width: 416px) 384px, calc(100vw - 2rem)"

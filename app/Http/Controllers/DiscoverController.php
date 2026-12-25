@@ -7,6 +7,7 @@ use App\Services\FeatureFlagService;
 use App\Services\UserListService;
 use App\Support\CardFields;
 use App\Support\ShareTags;
+use App\Support\ShioriPicture;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -29,6 +30,7 @@ class DiscoverController extends Controller
             : null;
 
         $props = [
+            'shiori' => ShioriPicture::forDate(now()),
             'moods' => $this->service->moods(),
             'trending' => CardFields::only($this->service->trendingTop10(), CardFields::ROW),
             'recentlyUpdated' => array_map(

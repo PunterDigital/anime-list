@@ -12,6 +12,8 @@ import AppButton from '@/Components/ui/AppButton.vue'
 import AppToggleSwitch from '@/Components/ui/AppToggleSwitch.vue'
 import { useListVisibility } from '@/composables/useListVisibility'
 import { Passkeys } from '@laravel/passkeys'
+import DeleteAccountSection from '@/Components/DeleteAccountSection.vue'
+import { useFeature } from '@/composables/useFeature'
 import { deviceName } from '@/lib/deviceName'
 import { http, isHttpError } from '@/lib/http'
 import { useToast } from '@/composables/useToast'
@@ -54,6 +56,7 @@ const page = usePage<{
     flash: { message?: string; newApiToken?: NewApiToken }
 }>()
 const user = computed(() => page.props.auth.user)
+const canDeleteAccount = useFeature('account-deletion')
 
 const profileForm = useForm({
     name: user.value.name,
@@ -697,5 +700,7 @@ function summariseUserAgent(ua: string | null): string {
                 </li>
             </ul>
         </div>
+
+        <DeleteAccountSection v-if="canDeleteAccount" :is-admin="user.is_admin" :has-passkeys="passkeys.length > 0" />
     </div>
 </template>

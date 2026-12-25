@@ -375,6 +375,20 @@ class E2ESeeder extends Seeder
             'token' => Hash::make(self::RESET_TOKEN),
             'created_at' => now(),
         ]);
+
+        // Card 6697: closes its account and brings it back (delete-account.spec.ts).
+        app(FeatureFlagService::class)->setGlobalStatus('account-deletion', 'everyone');
+        $leaver = User::factory()->create([
+            'name' => 'Leaver E2E',
+            'username' => 'leaver-e2e',
+            'email' => 'leaver-e2e@example.com',
+            'list_is_public' => true,
+        ]);
+        UserAnimeList::factory()->create([
+            'user_id' => $leaver->id,
+            'anime_id' => $kumo->id,
+            'status' => UserAnimeList::STATUS_WATCHING,
+        ]);
     }
 
     private function ratingTitle(string $title, string $slug): Anime

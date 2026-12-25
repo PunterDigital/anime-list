@@ -116,6 +116,10 @@ class AppServiceProvider extends ServiceProvider
             ->by($request->ip())
             ->response(TooManyTries::response(...)));
 
+        RateLimiter::for('account', fn (Request $request) => Limit::perMinute(6)
+            ->by($request->user()?->id ?: $request->ip())
+            ->response(TooManyTries::response(...)));
+
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->id ?: $request->ip()));
 
         RateLimiter::for('contact', fn (Request $request) => Limit::perMinute(5)
@@ -139,5 +143,6 @@ class AppServiceProvider extends ServiceProvider
         Feature::define('error-pages', fn ($user) => false);
         Feature::define('anitrack-rating', fn ($user) => false);
         Feature::define('blog', fn ($user) => false);
+        Feature::define('account-deletion', fn ($user) => false);
     }
 }

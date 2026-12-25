@@ -52,6 +52,9 @@ class PlaylistController extends Controller
 
     public function show(Playlist $playlist, Request $request): Response
     {
+        // The owner's account is closed or deleted: gone from the site, playlists included (card 6697).
+        abort_if($playlist->user === null, 404);
+
         if (! $this->featureFlags->active('playlists', $playlist->user)) {
             abort(404);
         }

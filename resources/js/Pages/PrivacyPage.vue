@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import AppLayout from '@/Layouts/AppLayout.vue'
+import { useFeature } from '@/composables/useFeature'
 
 defineOptions({ layout: AppLayout })
+
+// Card 6697: until everyone has the button in Settings, the contact form is the way.
+const canDeleteInSettings = useFeature('account-deletion')
 </script>
 
 <template>
@@ -12,7 +16,7 @@ defineOptions({ layout: AppLayout })
 
     <div class="mx-auto max-w-3xl space-y-8 py-4">
         <h1 class="text-3xl font-bold">Privacy Policy</h1>
-        <p class="text-sm text-gray-500">Last updated: March 8, 2026</p>
+        <p class="text-sm text-gray-500">Last updated: December 25, 2026</p>
 
         <section class="space-y-3">
             <h2 class="text-xl font-semibold text-gray-200">1. Information We Collect</h2>
@@ -67,7 +71,16 @@ defineOptions({ layout: AppLayout })
         <section class="space-y-3">
             <h2 class="text-xl font-semibold text-gray-200">5. Data Retention</h2>
             <p class="text-gray-400 leading-relaxed">
-                Your account data is retained for as long as your account is active. If you delete your account, your data will be soft-deleted and may be permanently removed after a reasonable retention period. Anime list entries you have deleted are soft-deleted and not immediately purged.
+                Your account data is retained for as long as your account is active. Anime list entries you have removed are kept, hidden, until your account is erased.
+            </p>
+            <p v-if="canDeleteInSettings" class="text-gray-400 leading-relaxed">
+                If you delete your account, it closes at once: your profile, list and playlists are no longer on the site. For 14 days you can sign in to bring it back. After those 14 days, a daily job permanently erases your account, list, scores, notes, playlists, passkeys and API tokens.
+            </p>
+            <p v-else class="text-gray-400 leading-relaxed">
+                If you ask us to delete your account, it is closed and your data is erased after that.
+            </p>
+            <p class="text-gray-400 leading-relaxed">
+                Messages you sent through the contact form are kept separately, with the name and email address you gave there, so we can answer them. Ask us if you want those removed too.
             </p>
         </section>
 
@@ -85,7 +98,8 @@ defineOptions({ layout: AppLayout })
                 <li>Access your personal data through your account settings</li>
                 <li>Update or correct your information at any time</li>
                 <li>Export your anime list data</li>
-                <li>Delete your account and associated data</li>
+                <li v-if="canDeleteInSettings">Delete your account and its data: Settings, then "Delete account" at the bottom</li>
+                <li v-else>Delete your account and its data: <Link :href="route('contact')" class="text-primary-400 hover:text-primary-300">write to us</Link> from the email address of the account</li>
                 <li>Make your anime list private or public</li>
             </ul>
         </section>

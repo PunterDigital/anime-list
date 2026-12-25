@@ -14,7 +14,7 @@ function collectErrors(page: Page): string[] {
     return errors;
 }
 
-const rows = (page: Page) => page.locator('tbody tr');
+const rows = (page: Page) => page.locator('[data-test="list-entry"]');
 
 test('a long public list draws one slice, shows more on request, and filters and sorts across all of it', async ({ page }) => {
     const errors = collectErrors(page);
@@ -39,7 +39,7 @@ test('a long public list draws one slice, shows more on request, and filters and
     await expect(page.getByRole('link', { name: 'Shelf E2E 001' })).toHaveCount(0);
 
     // Sorting by title brings 001 (outside the slice) to the top.
-    await page.locator('select').filter({ hasText: 'Last Updated' }).selectOption('title');
+    await page.getByRole('combobox', { name: 'Sort' }).selectOption('title');
     await expect(rows(page)).toHaveCount(120);
     await expect(rows(page).first()).toContainText('Shelf E2E 001');
     await expect(page.getByRole('link', { name: 'Shelf E2E 125' })).toHaveCount(0);

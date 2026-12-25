@@ -60,9 +60,9 @@ test('an anime can be ready to watch, on the anime page, the list and the profil
     await guest.goto('/user/offline-e2e');
     await expect(guest.getByText('Ready to Watch')).toBeVisible();
     await guest.goto('/user/offline-e2e/list');
-    await expect(guest.getByRole('button', { name: /^(All|Watching|Ready to Watch|Completed|Plan to Watch|On Hold|Dropped) \(\d+\)$/ }))
+    await expect(guest.getByRole('button', { name: /^(All|Watching|Ready to Watch|Completed|Plan to Watch|On Hold|Dropped) \d+$/ }))
         .toHaveText(['All', ...ORDER].map((name) => new RegExp(`^\\s*${name}`)));
-    await guest.getByRole('button', { name: 'Ready to Watch (1)' }).click();
+    await guest.getByRole('button', { name: 'Ready to Watch 1' }).click();
     await expect(guest.getByText('Kumo E2E Show').first()).toBeVisible();
     await guest.context().close();
 

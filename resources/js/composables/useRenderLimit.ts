@@ -6,9 +6,10 @@ import { computed, ref, watch, type Ref, type WatchSource } from 'vue'
  * status tabs still work on every item; only the first `step` (then
  * "Show more") are drawn. The slice starts over when a `resetOn` source
  * changes (a new filter or sort), not when the items reload after an edit.
+ * `initial` is how many a page that comes back had shown (card 6676).
  */
-export function useRenderLimit<T>(items: Ref<T[]>, resetOn: WatchSource[], step = 120) {
-    const limit = ref(step)
+export function useRenderLimit<T>(items: Ref<T[]>, resetOn: WatchSource[], initial = 0, step = 120) {
+    const limit = ref(Math.max(step, initial))
 
     watch(resetOn, () => {
         limit.value = step
@@ -21,5 +22,5 @@ export function useRenderLimit<T>(items: Ref<T[]>, resetOn: WatchSource[], step 
         limit.value += step
     }
 
-    return { visible, remaining, showMore }
+    return { visible, remaining, showMore, limit, step }
 }

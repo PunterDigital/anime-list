@@ -389,6 +389,14 @@ class E2ESeeder extends Seeder
             'token' => Hash::make(self::RESET_TOKEN),
             'created_at' => now(),
         ]);
+
+        // Card 6676: the 125 titles of shelf-e2e have more genres than one line fits, seven titles or so each.
+        $genres = collect([
+            'Action', 'Adventure', 'Comedy', 'Drama', 'Ecchi', 'Fantasy', 'Horror', 'Mahou Shoujo', 'Mecha', 'Music',
+            'Mystery', 'Psychological', 'Romance', 'Sci-Fi', 'Slice of Life', 'Sports', 'Supernatural', 'Thriller',
+        ])->map(fn (string $name) => Genre::firstOrCreate(['name' => $name])->id);
+        Anime::where('slug', 'like', 'shelf-e2e-%')->orderBy('slug')->get()
+            ->each(fn (Anime $anime, int $i) => $anime->genres()->attach($genres[$i % $genres->count()]));
     }
 
     private function ratingTitle(string $title, string $slug): Anime

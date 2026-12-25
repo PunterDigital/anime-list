@@ -37,12 +37,12 @@ test('the score can be set with a tap near the line, and cleared', async ({ page
     const score = dialog.getByRole('slider', { name: 'Score' });
     await expect(score).toHaveAttribute('aria-valuetext', 'No score');
     // The dialog grows while it opens.
-    await expect.poll(() => dialog.evaluate((el) => getComputedStyle(el).transform)).toMatch(/none|matrix\(1, 0, 0, 1, 0, 0\)/);
+    const line = dialog.locator('[data-ui="slider"]');
+    await expect.poll(async () => (await line.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
-    const slider = (await dialog.locator('[data-ui="slider"]').boundingBox())!;
+    const slider = (await line.boundingBox())!;
     const middle = slider.y + slider.height / 2;
     const at = (value: number) => slider.x + (slider.width * value) / 10;
-    expect(slider.height).toBeGreaterThanOrEqual(44);
     for (const [value, off] of [[7, 0], [3, 18], [9, -18]] as const) {
         await page.touchscreen.tap(at(value), middle + off);
         await expect(score).toHaveAttribute('aria-valuenow', String(value));
@@ -50,7 +50,7 @@ test('the score can be set with a tap near the line, and cleared', async ({ page
     }
 
     // A finger that starts to scroll there changes nothing.
-    await dialog.locator('[data-ui="slider"]').evaluate((el, [x, y]) => {
+    await line.evaluate((el, [x, y]) => {
         const event = (type: string) => new PointerEvent(type, { pointerId: 77, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, clientX: x, clientY: y });
         el.setPointerCapture = () => {};
         el.dispatchEvent(event('pointerdown'));

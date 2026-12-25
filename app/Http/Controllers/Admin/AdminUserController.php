@@ -3,12 +3,18 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Mail\AccountDeletionScheduled;
 use App\Models\User;
+use App\Services\AccountDeletionService;
+use App\Support\MailDelivery;
+use App\Support\SiteUrl;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class AdminUserController extends Controller
 {
@@ -97,14 +103,39 @@ class AdminUserController extends Controller
         return back()->with('message', "Admin access {$action} for {$user->name}.");
     }
 
-    public function destroy(Request $request, User $user): RedirectResponse
+    /** Closes the account now, and `accounts:erase-closed` erases it after 14 days (card 6933). */
+    public function destroy(Request $request, User $user, AccountDeletionService $accounts): RedirectResponse
     {
         if ($user->id === $request->user()->id) {
             return back()->with('status', 'error')->with('message', 'You cannot delete your own account.');
         }
 
-        $user->delete();
+        $accounts->close($user, byAdmin: true);
+        $erasedOn = $accounts->erasedOn($user)->format('F j, Y');
+        $done = "{$user->name}'s account is closed, and everything in it is erased on {$erasedOn}.";
 
-        return back()->with('message', "{$user->name} has been deleted.");
+        if (! $this->tell($user, $erasedOn)) {
+            return back()->with('status', 'error')->with('message', "{$done} The email to {$user->email} could not be sent: tell them yourself.");
+        }
+
+        return back()->with('message', "{$done} We've emailed them about it.");
+    }
+
+    /** The account is closed either way: a mail service that is down must not undo that. */
+    private function tell(User $user, string $erasedOn): bool
+    {
+        if (! MailDelivery::isSetUp()) {
+            return false;
+        }
+
+        try {
+            Mail::to($user->email)->send(new AccountDeletionScheduled($user->username, $erasedOn, SiteUrl::route('login')));
+        } catch (Throwable $e) {
+            report($e);
+
+            return false;
+        }
+
+        return true;
     }
 }

@@ -7,9 +7,9 @@ use App\Services\AccountDeletionService;
 use Illuminate\Http\Request;
 
 /**
- * Someone gave the right password or passkey for an account they closed (card 6697). They are
- * not signed in: the session only remembers, for a quarter of an hour, which account may be
- * brought back from this browser.
+ * Someone gave the right password or passkey for a closed account (cards 6697 and 6933). They
+ * are not signed in: the session only remembers, for a quarter of an hour, which account may be
+ * brought back or downloaded from this browser.
  */
 class ClosedAccountSession
 {

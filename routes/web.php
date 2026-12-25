@@ -166,6 +166,8 @@ Route::middleware('guest')->group(function () {
 
     // Bringing a closed account back (card 6697). No flag: whoever closed one can always do this.
     Route::get('/restore-account', [AccountController::class, 'showRestore'])->name('account.restore');
+    // An account that an admin deleted can't come back, only its data can be downloaded (card 6933).
+    Route::get('/restore-account/download', [AccountController::class, 'download'])->middleware('throttle:auth')->name('account.download');
     Route::post('/restore-account', [AccountController::class, 'restore'])->middleware('throttle:auth')->name('account.restore.store');
 
     Route::get('/forgot-password', [PasswordResetLinkController::class, 'create'])->name('password.request');

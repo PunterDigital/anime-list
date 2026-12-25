@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\AccountDataExportService;
 use App\Services\AccountDeletionService;
 use App\Services\FeatureFlagService;
 use App\Support\ClosedAccountSession;
@@ -69,7 +70,27 @@ class AccountController extends Controller
         return Inertia::render('RestoreAccountPage', [
             'name' => $user->name,
             'erased_on' => $this->accounts->erasedOn($user)->format('F j, Y'),
+            'can_restore' => ! $user->closed_by_admin,
         ]);
+    }
+
+    /** Card 6933: all that's left to do with an account that an admin deleted. */
+    public function download(Request $request, AccountDataExportService $export): JsonResponse|RedirectResponse
+    {
+        $user = ClosedAccountSession::user($request, $this->accounts);
+
+        if ($user === null) {
+            return redirect()->route('login');
+        }
+
+        return response()->json(
+            $export->forUser($user),
+            headers: [
+                'Content-Disposition' => 'attachment; filename="anitrack-data.json"',
+                'Cache-Control' => 'no-store, private',
+            ],
+            options: JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
+        );
     }
 
     public function restore(Request $request): RedirectResponse

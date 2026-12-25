@@ -114,6 +114,10 @@ function deleteUser(userId: number) {
                         <td class="hidden px-4 py-3 text-center text-sm text-gray-400 sm:table-cell">{{ user.anime_count }}</td>
                         <td class="hidden px-4 py-3 text-sm text-gray-500 lg:table-cell">{{ formatDate(user.created_at) }}</td>
                         <td class="px-4 py-3 text-right">
+                            <!-- Card 6933 -->
+                            <p v-if="confirmingDelete === user.id" class="mb-2 ml-auto max-w-xs text-left text-xs text-gray-300" data-test="delete-warning">
+                                {{ user.name }}'s account closes now and is erased in 14 days. They get an email, can't bring it back, and can only sign in to download their data.
+                            </p>
                             <div class="flex items-center justify-end gap-2">
                                 <button
                                     class="rounded px-2.5 py-1 text-xs transition"

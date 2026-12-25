@@ -16,8 +16,11 @@ use RuntimeException;
  * GRACE_DAYS by signing in, and is then erased by `accounts:erase-closed`.
  *
  * A closed account is soft-deleted, so the profile, the list, the rating, sign-in and the API
- * already treat it as gone, and it has `closed_at`. An account that an admin deleted has no
- * `closed_at`: nothing here ever restores or erases one.
+ * already treat it as gone, and it has `closed_at`.
+ *
+ * An account that an admin deletes (card 6933) goes the same way, with `closed_by_admin`: its
+ * owner can't bring it back, and signing in only lets them download their data. Those deleted
+ * before that card have no `closed_at`: nothing here ever restores or erases one.
  */
 class AccountDeletionService
 {
@@ -26,11 +29,12 @@ class AccountDeletionService
     /**
      * @param  string|null  $password  what the owner just typed, when they confirmed with it
      */
-    public function close(User $user, ?string $password = null): void
+    public function close(User $user, ?string $password = null, bool $byAdmin = false): void
     {
-        DB::transaction(function () use ($user, $password) {
+        DB::transaction(function () use ($user, $password, $byAdmin) {
             $user->forceFill([
                 'closed_at' => now(),
+                'closed_by_admin' => $byAdmin,
                 ...$this->endOtherSessions($user, $password),
             ])->save();
 
@@ -41,30 +45,30 @@ class AccountDeletionService
         Cache::forget('sitemap:xml');
     }
 
-    /** A closed account that its owner can still bring back. */
+    /** A closed account that isn't due to be erased yet, whoever closed it. */
     public function findClosed(string $email): ?User
     {
-        return $this->restorable()->where('email', Str::lower($email))->first();
+        return $this->closed()->where('email', Str::lower($email))->first();
     }
 
     public function findClosedById(int $id): ?User
     {
-        return $this->restorable()->find($id);
+        return $this->closed()->find($id);
     }
 
-    public function isRestorable(User $user): bool
+    public function isClosed(User $user): bool
     {
         return $user->trashed() && $user->closed_at !== null && $user->closed_at->gt($this->cutoff());
     }
 
     /**
-     * @return User|null null when it is too late
+     * @return User|null null when it is too late, or when an admin closed it
      */
     public function restore(int $id): ?User
     {
         // Locked, so the erase job and this can't both have it.
         $user = DB::transaction(function () use ($id) {
-            $user = $this->restorable()->lockForUpdate()->find($id);
+            $user = $this->closed()->where('closed_by_admin', false)->lockForUpdate()->find($id);
             $user?->forceFill(['closed_at' => null])->restore();
 
             return $user;
@@ -151,7 +155,7 @@ class AccountDeletionService
         }
     }
 
-    private function restorable()
+    private function closed()
     {
         return User::onlyTrashed()->whereNotNull('closed_at')->where('closed_at', '>', $this->cutoff());
     }

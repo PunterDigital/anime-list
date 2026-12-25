@@ -40,6 +40,16 @@ export default defineConfig({
         }),
         tailwindcss(),
     ],
+    build: {
+        rolldownOptions: {
+            output: {
+                codeSplitting: {
+                    // Almost every page with a cover has a score: one request instead of two (card 6719).
+                    groups: [{ name: 'CoverImage', test: /Components\/(CoverImage|ScoreBadge)\.vue|useNearScreen|emptyImage/ }],
+                },
+            },
+        },
+    },
     resolve: {
         alias: {
             '@': resolve(import.meta.dirname, 'resources/js'),

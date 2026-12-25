@@ -7,6 +7,7 @@ use App\Rules\NotCommonPassword;
 use App\Services\AniListClient;
 use App\Services\FeatureFlagService;
 use App\Support\ApiTokenLifetime;
+use App\Support\ShareTags;
 use App\Support\TooManyTries;
 use GuzzleHttp\Client;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -34,6 +35,7 @@ class AppServiceProvider extends ServiceProvider
         Passkeys::usePasskeyModel(Passkey::class);
 
         $this->app->scoped(FeatureFlagService::class);
+        $this->app->scoped(ShareTags::class);
 
         $this->app->singleton(AniListClient::class, function ($app) {
             $guzzle = new Client([

@@ -42,16 +42,29 @@ class PlaylistService
         ]);
     }
 
-    public function addItem(Playlist $playlist, int $animeId, ?string $note = null, bool $isOptional = false): PlaylistItem
+    /**
+     * Adds at the end, or as number `$place` in the list: that is how Undo puts a removed
+     * item back (card 6675). Removing leaves gaps in `position`, so the rest is renumbered.
+     */
+    public function addItem(Playlist $playlist, int $animeId, ?string $note = null, bool $isOptional = false, ?int $place = null): PlaylistItem
     {
-        $maxPosition = $playlist->items()->max('position') ?? 0;
+        return DB::transaction(function () use ($playlist, $animeId, $note, $isOptional, $place) {
+            $item = $playlist->items()->create([
+                'anime_id' => $animeId,
+                'position' => ($playlist->items()->max('position') ?? 0) + 1,
+                'note' => $note,
+                'is_optional' => $isOptional,
+            ]);
 
-        return $playlist->items()->create([
-            'anime_id' => $animeId,
-            'position' => $maxPosition + 1,
-            'note' => $note,
-            'is_optional' => $isOptional,
-        ]);
+            if ($place !== null) {
+                $ids = $playlist->items()->whereKeyNot($item->id)->pluck('id')->all();
+                array_splice($ids, $place - 1, 0, [$item->id]);
+                $this->reorder($playlist, $ids);
+                $item->refresh();
+            }
+
+            return $item;
+        });
     }
 
     public function reorder(Playlist $playlist, array $itemIds): void

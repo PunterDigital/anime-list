@@ -66,7 +66,7 @@ function personUrl(person: PersonCard): string {
 
 <template>
     <Head :title="numbered('Voice Actors', people.meta.current_page)">
-        <meta name="description" content="Browse anime voice actors and their anime roles on AniTrack." />
+        <meta name="description" content="Browse voice actors and their anime roles on AniTrack." />
         <link rel="canonical" :href="paged(route('people.index'), people.meta.current_page)" />
     </Head>
 

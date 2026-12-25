@@ -6,6 +6,7 @@ import SearchBar from '@/Components/SearchBar.vue'
 import UserAvatar from '@/Components/UserAvatar.vue'
 import { useDisclosure } from '@/composables/useDisclosure'
 import { useFeature } from '@/composables/useFeature'
+import { signInQuery } from '@/lib/signInQuery'
 
 const props = defineProps<{
     user: User | null
@@ -14,6 +15,7 @@ const props = defineProps<{
 
 const showPlaylists = useFeature('playlists')
 const page = usePage()
+const comeBack = computed(() => signInQuery(page.url, page.component))
 
 // Paths, not full addresses: they're compared with the page's own.
 const to = (name: string, label: string) => ({ href: route(name, undefined, false), label })
@@ -50,7 +52,7 @@ const panel = 'absolute inset-x-0 top-full border-b border-gray-800 bg-gray-950 
                     </button>
                     <div v-if="menuOpen" :class="panel" class="max-h-[calc(100dvh-4rem)] overflow-y-auto py-1">
                         <Link v-for="item in [...sections, ...mine]" :key="item.href" :href="item.href" :aria-current="current(item.href)" :class="menuItem">{{ item.label }}</Link>
-                        <Link v-if="!isAuthenticated" :href="route('login')" :class="menuItem">Login</Link>
+                        <Link v-if="!isAuthenticated" :href="route('login', comeBack)" :class="menuItem">Login</Link>
                     </div>
                 </div>
                 <Link :href="route('home')" class="text-xl font-bold text-primary-400">AniTrack</Link>
@@ -106,8 +108,8 @@ const panel = 'absolute inset-x-0 top-full border-b border-gray-800 bg-gray-950 
                     </div>
                 </template>
                 <template v-else>
-                    <Link :href="route('login')" class="max-[22rem]:hidden" :class="link">Login</Link>
-                    <Link :href="route('register')" class="whitespace-nowrap bg-primary-600 hover:bg-primary-700 text-white px-3 sm:px-4 py-2 rounded-lg transition text-sm">Sign Up</Link>
+                    <Link :href="route('login', comeBack)" class="max-[22rem]:hidden" :class="link">Login</Link>
+                    <Link :href="route('register', comeBack)" class="whitespace-nowrap bg-primary-600 hover:bg-primary-700 text-white px-3 sm:px-4 py-2 rounded-lg transition text-sm">Sign Up</Link>
                 </template>
             </div>
         </div>

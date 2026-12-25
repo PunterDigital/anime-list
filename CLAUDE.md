@@ -434,6 +434,11 @@ as `php <that dir>/composer/composer.phar`.
   the same as `UserAnimeList::STATUSES`; the extension's menu is by hand in `ListEntryCard.vue`. "Ready to Watch" (card
   6603) is something downloaded but not started. MAL has no such status: it's exported as "Plan to Watch", and importing
   that doesn't undo it. E2E: `ready-to-watch.spec.ts`, on the empty list of `offline-e2e`.
+- MAL import (card 6678): `MalImportService::importEntries()` does the work for a small import (in the request) and for
+  `ProcessMalImport` (queued: over 200 titles, or one we don't have yet). Titles on the list are skipped unless "Overwrite"
+  is ticked; then an empty score, date or note in the file keeps ours. `App\Support\RunningImport` holds a queued import's
+  state per user, so `/import` finds it again. E2E: `import.spec.ts` (the queue runs at once there, so a long import's
+  answers come from the spec).
 - List scores are whole numbers from 0 to 10, stored, sent and shown the same (card 6634); only AniList's own scores
   on `anime` are 0-100. The extension checks its score field in `chrome-extension/src/lib/score.ts` (`npm test` there).
 - Account forms (cards 6687, 6689): `Components/ui/AppField.vue` ties a label, hint and error to one control, and

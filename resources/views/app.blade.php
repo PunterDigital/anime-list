@@ -16,13 +16,16 @@
              when AdBanner would show an ad: the `ads` flag is on for this viewer and a slot is
              set (card 5715). It reads the props this page already resolved, so switching the
              flag on in Admin brings it back without a deploy. --}}
+        {{-- The reset page's address holds the email and the one-time link: no outside script
+             may see it (card 6669). --}}
+        @php($secretUrl = ($page['component'] ?? '') === 'ResetPasswordPage')
         @if (config('adsense.client'))
             <meta name="google-adsense-account" content="{{ config('adsense.client') }}">
-            @if (($page['props']['features']['ads'] ?? false) && config('adsense.slot'))
+            @if (($page['props']['features']['ads'] ?? false) && config('adsense.slot') && ! $secretUrl)
                 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ config('adsense.client') }}" crossorigin="anonymous" nonce="{{ app('csp-nonce') }}"></script>
             @endif
         @endif
-        @php($gtagIds = array_values(array_filter([config('analytics.ga_id'), config('analytics.ads_id')])))
+        @php($gtagIds = $secretUrl ? [] : array_values(array_filter([config('analytics.ga_id'), config('analytics.ads_id')])))
         @if ($gtagIds)
             {{-- Only the address: lib/googleTag.ts downloads the script once the page can be
                  used (card 6403). The queue below waits for it. --}}

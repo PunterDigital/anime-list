@@ -3,9 +3,11 @@
 namespace App\Providers;
 
 use App\Models\Passkey;
+use App\Rules\NotCommonPassword;
 use App\Services\AniListClient;
 use App\Services\FeatureFlagService;
 use App\Support\ApiTokenLifetime;
+use App\Support\TooManyTries;
 use GuzzleHttp\Client;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -13,6 +15,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 use Laravel\Passkeys\Passkeys;
 use Laravel\Pennant\Feature;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -66,24 +70,53 @@ class AppServiceProvider extends ServiceProvider
             fn (PersonalAccessToken $token, bool $isValid) => $isValid && ApiTokenLifetime::isActive($token),
         );
 
+        // Sign-up, password change and reset (card 6689).
+        Password::defaults(fn () => Password::min(8)->rules([new NotCommonPassword]));
+
+        // Built from APP_URL, never from the request's Host header, and always https on the
+        // live site: Forge's APP_URL says http:// (card 6669).
         ResetPassword::createUrlUsing(function (object $notifiable, string $token) {
-            return config('app.frontend_url')."/password-reset/$token?email={$notifiable->getEmailForPasswordReset()}";
+            $root = rtrim((string) config('app.url'), '/');
+
+            if (app()->isProduction()) {
+                $root = preg_replace('#^http://#', 'https://', $root);
+            }
+
+            return $root.route('password.reset', [
+                'token' => $token,
+                'email' => $notifiable->getEmailForPasswordReset(),
+            ], absolute: false);
         });
+
+        $email = fn (Request $request): string => is_string($request->input('email')) ? Str::lower(trim($request->input('email'))) : '';
 
         // Per IP, and per email when the request has one. Passkey requests carry no
         // email: keyed by '' they would all share one bucket for the whole site.
-        RateLimiter::for('auth', function (Request $request) {
-            $email = $request->string('email')->lower()->toString();
+        RateLimiter::for('auth', fn (Request $request) => array_values(array_filter([
+            Limit::perMinute(config('auth.throttle_per_minute'))->by($request->ip())->response(TooManyTries::response(...)),
+            $email($request) !== ''
+                ? Limit::perMinute(config('auth.throttle_per_minute'))->by('email:'.$email($request))->response(TooManyTries::response(...))
+                : null,
+        ])));
 
-            return array_values(array_filter([
-                Limit::perMinute(config('auth.throttle_per_minute'))->by($request->ip()),
-                $email !== '' ? Limit::perMinute(config('auth.throttle_per_minute'))->by('email:'.$email) : null,
-            ]));
-        });
+        // Reset emails (card 6669) don't count as sign-in tries: someone who has just used those
+        // up is the one who needs this. The hourly limit keeps a stranger from filling an inbox.
+        RateLimiter::for('password-email', fn (Request $request) => array_values(array_filter([
+            Limit::perMinute(config('auth.throttle_per_minute'))->by($request->ip())->response(TooManyTries::response(...)),
+            $email($request) !== ''
+                ? Limit::perHour(5)->by('email:'.$email($request))->response(TooManyTries::response(...))
+                : null,
+        ])));
+
+        RateLimiter::for('password-reset', fn (Request $request) => Limit::perMinute(config('auth.throttle_per_minute'))
+            ->by($request->ip())
+            ->response(TooManyTries::response(...)));
 
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->id ?: $request->ip()));
 
-        RateLimiter::for('contact', fn (Request $request) => Limit::perMinute(5)->by($request->user()?->id ?: $request->ip()));
+        RateLimiter::for('contact', fn (Request $request) => Limit::perMinute(5)
+            ->by($request->user()?->id ?: $request->ip())
+            ->response(TooManyTries::response(...)));
 
         $this->defineFeatureFlags();
     }

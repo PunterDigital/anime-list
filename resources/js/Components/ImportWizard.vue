@@ -198,7 +198,6 @@ function reset() {
 
         <!-- Step 1: Upload -->
         <div v-if="step === 'upload'" class="bg-gray-900 border border-gray-800 rounded-xl p-8 text-center">
-            <h2 class="text-lg font-semibold mb-2">Import from MyAnimeList</h2>
             <p class="text-gray-400 text-sm mb-6">
                 Upload your MAL XML export file. You can export your list from
                 MyAnimeList under Settings → Import/Export.

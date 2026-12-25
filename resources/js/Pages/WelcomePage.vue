@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useAnimeSearch } from '@/composables/useAnimeSearch'
+import CoverImage from '@/Components/CoverImage.vue'
 import type { AnimeCard } from '@/types/anime'
 
 const props = defineProps<{
@@ -58,12 +59,12 @@ const features: Feature[] = [
     {
         label: '02 / Discover',
         title: 'Find your next favourite',
-        body: 'Browse what is airing this season, what is trending right now, and what reviewers actually rate. Real-time countdowns tell you when the next episode drops.',
+        body: 'Browse what is airing this season, what is trending right now, and what people score highest. Real-time countdowns tell you when the next episode drops.',
     },
     {
         label: '03 / Share',
-        title: 'Compare lists with friends',
-        body: 'Public profiles, shareable watchlists, and side-by-side comparisons. Find out who in your circle has the best taste — and who needs an intervention.',
+        title: 'Share your list with friends',
+        body: 'Make your list public and send the link. Your profile shows what you are watching, what you finished and how you scored it. Or keep it private: that is how it starts.',
     },
 ]
 
@@ -122,7 +123,7 @@ const stats = computed(() => [
 
                         <p class="mx-auto mt-5 max-w-2xl text-base text-gray-400 sm:text-lg">
                             Build a watchlist, mark episodes watched, and keep up with seasonal releases.
-                            Get notified when new episodes drop and pick up where you left off on any device.
+                            See when the next episode airs, and pick up where you left off on any device.
                         </p>
 
                         <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -195,12 +196,11 @@ const stats = computed(() => [
                                     class="group block rounded-lg border border-gray-800 bg-gray-950/40 p-2 transition hover:border-primary-500/40 hover:bg-gray-900"
                                 >
                                     <div class="relative aspect-[3/4] overflow-hidden rounded-md bg-gray-800">
-                                        <img
-                                            v-if="anime.cover_image_medium"
-                                            :src="anime.cover_image_medium"
+                                        <CoverImage
+                                            :src="anime.cover_image_large ?? anime.cover_image_medium"
                                             :alt="displayTitle(anime)"
-                                            loading="lazy"
-                                            class="h-full w-full object-cover transition group-hover:scale-105"
+                                            :color="anime.cover_image_color"
+                                            img-class="transition group-hover:scale-105"
                                         />
                                         <span
                                             v-if="anime.average_score"

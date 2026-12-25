@@ -30,9 +30,27 @@ test('an outside app gets a token and reads the catalogue', async ({ request, pa
 
     expect((await get('/anime/rated-e2e-show')).anitrack_rating).toEqual({ average: 8.4, count: 10 });
 
+    // A playlist, from making it to deleting it (card 7057).
+    const send = async (method: 'post' | 'patch' | 'delete', path: string, status: number, data?: object) => {
+        const answer = await request[method](`/api/v1${path}`, { headers, data });
+        expect(answer.status(), `${method} ${path}`).toBe(status);
+        return status === 204 ? null : answer.json();
+    };
+    const playlist = await send('post', '/playlists', 201, { title: 'Made by an app' });
+    const items: number[] = [];
+    for (const slug of ['kumo-e2e-show', 'rated-e2e-show']) {
+        const anime = await get(`/anime/${slug}`);
+        items.push((await send('post', `/playlists/${playlist.id}/items`, 201, { anime_id: anime.id })).id);
+    }
+    await send('patch', `/playlists/${playlist.id}/reorder`, 204, { item_ids: items.toReversed() });
+    const read = await get(`/playlists/${playlist.slug}`);
+    expect(read.items.map((item: { anime: { slug: string } }) => item.anime.slug)).toEqual(['rated-e2e-show', 'kumo-e2e-show']);
+    await send('delete', `/playlists/${playlist.id}`, 204);
+    expect((await get('/playlists')).total).toBe(0);
+
     // The docs name the same addresses.
     await page.goto('/developers#seasons-and-charts');
-    for (const title of ['Browse the catalogue', 'Get a season', 'Get the airing schedule', 'Find a studio', 'Find a voice actor']) {
+    for (const title of ['Browse the catalogue', 'Get a season', 'Get the airing schedule', 'Find a studio', 'Find a voice actor', 'Make a playlist']) {
         await expect(page.getByRole('heading', { name: title })).toBeVisible();
     }
 });

@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\V1\AuthController as ApiAuthController;
 use App\Http\Controllers\Api\V1\CatalogueController as ApiCatalogueController;
 use App\Http\Controllers\Api\V1\ListController as ApiListController;
 use App\Http\Controllers\Api\V1\PersonController as ApiPersonController;
+use App\Http\Controllers\Api\V1\PlaylistController as ApiPlaylistController;
 use App\Http\Controllers\Api\V1\SearchController as ApiSearchController;
 use App\Http\Controllers\Api\V1\StudioController as ApiStudioController;
 use App\Http\Controllers\Api\V1\UserController as ApiUserController;
@@ -292,6 +293,19 @@ Route::prefix('api/v1')->name('api.v1.')->middleware('throttle:api')->group(func
             ->whereNumber('anilistId')
             ->name('anime.anilist');
         Route::get('/anime/{anime:slug}', [ApiAnimeController::class, 'show'])->name('anime.show');
+
+        // Playlists (card 7057)
+        Route::middleware('feature:playlists')->prefix('playlists')->name('playlists.')->group(function () {
+            Route::get('/', [ApiPlaylistController::class, 'index'])->name('index');
+            Route::post('/', [ApiPlaylistController::class, 'store'])->name('store');
+            Route::get('/{playlist:slug}', [ApiPlaylistController::class, 'show'])->name('show');
+            Route::patch('/{playlist:id}', [ApiPlaylistController::class, 'update'])->whereNumber('playlist')->name('update');
+            Route::delete('/{playlist:id}', [PlaylistController::class, 'destroy'])->whereNumber('playlist')->name('destroy');
+            Route::post('/{playlist:id}/items', [PlaylistController::class, 'addItem'])->whereNumber('playlist')->name('items.store');
+            Route::patch('/{playlist:id}/items/{item}', [PlaylistController::class, 'updateItem'])->whereNumber(['playlist', 'item'])->name('items.update');
+            Route::delete('/{playlist:id}/items/{item}', [PlaylistController::class, 'removeItem'])->whereNumber(['playlist', 'item'])->name('items.remove');
+            Route::patch('/{playlist:id}/reorder', [PlaylistController::class, 'reorder'])->whereNumber('playlist')->name('reorder');
+        });
 
         // List CRUD
         Route::get('/list', [ApiListController::class, 'index'])->name('list.index');

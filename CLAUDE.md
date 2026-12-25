@@ -150,7 +150,8 @@ as `php <that dir>/composer/composer.phar`.
   (`AnimeQueryService::query()`, `ScheduleService`, `Anime::topRated()` / `mostPopular()`, `Studio::withListableAnime()`,
   `Person::listableRoles()`), so change what may be listed there, not in a controller. Lists answer `data`, `total` and `meta`
   (`PagesResults`), sorted by id last so no title is on two pages; past the end is an empty page. Studios and people follow their
-  pages' flags. `DevelopersPageTest` fails when a route is missing from the Developers page. E2E: `public-api.spec.ts`.
+  pages' flags. Playlists (card 7057): changes to titles and deleting go to the site's own `PlaylistController`, so its answers
+  are public API too: only add fields there. `DevelopersPageTest` fails when a route is missing from the Developers page. E2E: `public-api.spec.ts`.
 - Security headers (card 5533): `SecurityHeaders` (web group) sends HSTS (`max-age=31536000`, no
   includeSubDomains/preload yet), nosniff, Referrer-Policy, Permissions-Policy and the CSP
   (`frame-ancestors 'none'`). No X-Frame-Options: Forge's nginx already adds SAMEORIGIN (and

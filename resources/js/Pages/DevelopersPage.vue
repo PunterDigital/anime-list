@@ -428,6 +428,153 @@ const sections: Section[] = [
             },
         ],
     },
+    {
+        id: 'playlists',
+        title: 'Playlists',
+        endpoints: [
+            {
+                id: 'playlists',
+                method: 'GET',
+                path: '/playlists',
+                title: 'Get your playlists',
+                auth: 'bearer',
+                description: 'Your own playlists, public and private, the newest first.',
+                params: [
+                    ...PAGING,
+                ],
+                example: `curl {BASE}/playlists \\
+  -H "Authorization: Bearer YOUR_TOKEN"`,
+            },
+            {
+                id: 'playlist',
+                method: 'GET',
+                path: '/playlists/{slug}',
+                title: 'Get a playlist with its titles',
+                auth: 'bearer',
+                description: 'One of your own, or a public one of somebody else. The titles are under items, in order. A private playlist of somebody else answers 403.',
+                params: [
+                    { name: 'slug', in: 'path', type: 'string', required: true, notes: 'The last part of the address of the playlist' },
+                ],
+                example: `curl {BASE}/playlists/cosy-evenings \\
+  -H "Authorization: Bearer YOUR_TOKEN"`,
+            },
+            {
+                id: 'playlist-store',
+                method: 'POST',
+                path: '/playlists',
+                title: 'Make a playlist',
+                auth: 'bearer',
+                description: 'Starts empty, and private unless you say otherwise. The slug is made from the title and stays the same after a rename.',
+                params: [
+                    { name: 'title', in: 'body', type: 'string', required: true, notes: 'Max 255 chars' },
+                    { name: 'description', in: 'body', type: 'string', notes: 'Max 2000 chars' },
+                    { name: 'is_public', in: 'body', type: 'boolean', notes: 'Default false' },
+                ],
+                example: `curl -X POST {BASE}/playlists \\
+  -H "Authorization: Bearer YOUR_TOKEN" \\
+  -H "Content-Type: application/json" \\
+  -d '{"title":"Cosy evenings","is_public":true}'`,
+            },
+            {
+                id: 'playlist-update',
+                method: 'PATCH',
+                path: '/playlists/{playlistId}',
+                title: 'Change a playlist',
+                auth: 'bearer',
+                description: 'Partial update: send only the fields you want to change.',
+                params: [
+                    { name: 'playlistId', in: 'path', type: 'integer', required: true },
+                    { name: 'title', in: 'body', type: 'string', notes: 'Max 255 chars' },
+                    { name: 'description', in: 'body', type: 'string', notes: 'Max 2000 chars' },
+                    { name: 'is_public', in: 'body', type: 'boolean' },
+                ],
+                example: `curl -X PATCH {BASE}/playlists/42 \\
+  -H "Authorization: Bearer YOUR_TOKEN" \\
+  -H "Content-Type: application/json" \\
+  -d '{"title":"Rainy evenings"}'`,
+            },
+            {
+                id: 'playlist-destroy',
+                method: 'DELETE',
+                path: '/playlists/{playlistId}',
+                title: 'Delete a playlist',
+                auth: 'bearer',
+                description: 'Deletes the playlist. The titles stay on your list.',
+                params: [
+                    { name: 'playlistId', in: 'path', type: 'integer', required: true },
+                ],
+                example: `curl -X DELETE {BASE}/playlists/42 \\
+  -H "Authorization: Bearer YOUR_TOKEN"`,
+            },
+            {
+                id: 'playlist-item-store',
+                method: 'POST',
+                path: '/playlists/{playlistId}/items',
+                title: 'Add a title to a playlist',
+                auth: 'bearer',
+                description: 'Adds at the end, or at the place you give. A title can be in a playlist once; a second time answers 422.',
+                params: [
+                    { name: 'playlistId', in: 'path', type: 'integer', required: true },
+                    { name: 'anime_id', in: 'body', type: 'integer', required: true },
+                    { name: 'note', in: 'body', type: 'string', notes: 'Max 500 chars' },
+                    { name: 'is_optional', in: 'body', type: 'boolean', notes: 'Marks the title as optional' },
+                    { name: 'position', in: 'body', type: 'integer', notes: 'From 1' },
+                ],
+                example: `curl -X POST {BASE}/playlists/42/items \\
+  -H "Authorization: Bearer YOUR_TOKEN" \\
+  -H "Content-Type: application/json" \\
+  -d '{"anime_id":1234,"note":"Start here"}'`,
+            },
+            {
+                id: 'playlist-item-update',
+                method: 'PATCH',
+                path: '/playlists/{playlistId}/items/{itemId}',
+                title: 'Change the note of a title',
+                auth: 'bearer',
+                description: 'Changes the note or the optional mark.',
+                params: [
+                    { name: 'playlistId', in: 'path', type: 'integer', required: true },
+                    { name: 'itemId', in: 'path', type: 'integer', required: true, notes: 'The id of the item, not of the anime' },
+                    { name: 'note', in: 'body', type: 'string', notes: 'Max 500 chars' },
+                    { name: 'is_optional', in: 'body', type: 'boolean' },
+                ],
+                example: `curl -X PATCH {BASE}/playlists/42/items/567 \\
+  -H "Authorization: Bearer YOUR_TOKEN" \\
+  -H "Content-Type: application/json" \\
+  -d '{"is_optional":true}'`,
+            },
+            {
+                id: 'playlist-item-destroy',
+                method: 'DELETE',
+                path: '/playlists/{playlistId}/items/{itemId}',
+                title: 'Remove a title from a playlist',
+                auth: 'bearer',
+                description: 'Takes the title out of the playlist.',
+                params: [
+                    { name: 'playlistId', in: 'path', type: 'integer', required: true },
+                    { name: 'itemId', in: 'path', type: 'integer', required: true, notes: 'The id of the item, not of the anime' },
+                ],
+                example: `curl -X DELETE {BASE}/playlists/42/items/567 \\
+  -H "Authorization: Bearer YOUR_TOKEN"`,
+            },
+            {
+                id: 'playlist-reorder',
+                method: 'PATCH',
+                path: '/playlists/{playlistId}/reorder',
+                title: 'Change the order',
+                auth: 'bearer',
+                description: 'Send the ids of all the items, in the new order. Leaving one out answers 422.',
+                params: [
+                    { name: 'playlistId', in: 'path', type: 'integer', required: true },
+                    { name: 'item_ids', in: 'body', type: 'integer[]', required: true },
+                ],
+                example: `curl -X PATCH {BASE}/playlists/42/reorder \\
+  -H "Authorization: Bearer YOUR_TOKEN" \\
+  -H "Content-Type: application/json" \\
+  -d '{"item_ids":[569,567,568]}'`,
+            },
+        ],
+    },
 ]
 
 const tocSections = computed(() => [

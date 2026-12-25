@@ -15,6 +15,7 @@ use App\Support\ShareTags;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -130,11 +131,11 @@ class PlaylistController extends Controller
         abort_if($request->user()->id !== $playlist->user_id, 403);
 
         $request->validate([
-            'anime_id' => ['required', 'integer', 'exists:anime,id'],
+            'anime_id' => ['required', 'integer', 'exists:anime,id', Rule::unique('playlist_items')->where('playlist_id', $playlist->id)],
             'note' => ['nullable', 'string', 'max:500'],
             'is_optional' => ['boolean'],
             'position' => ['sometimes', 'integer', 'min:1'],
-        ]);
+        ], ['anime_id.unique' => 'This anime is already in the playlist.']);
 
         $item = $this->playlistService->addItem(
             $playlist,

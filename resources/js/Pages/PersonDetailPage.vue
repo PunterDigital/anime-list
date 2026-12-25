@@ -141,7 +141,7 @@ function formatBirthdate(date: string | null): string {
                             </div>
 
                             <!-- Character -->
-                            <div class="flex shrink-0 items-center gap-2 text-right">
+                            <div class="flex max-w-[45%] min-w-0 items-center gap-2 text-right">
                                 <div class="min-w-0">
                                     <p class="truncate text-sm text-gray-200">
                                         {{ role.character?.name_full || '—' }}

@@ -294,7 +294,8 @@ class E2ESeeder extends Seeder
         $voice->forceFill(['role_count' => 1])->save();
         CharacterVoiceActor::create([
             'anime_id' => $kumo->id,
-            'character_id' => Character::factory()->create(['image_large' => null, 'image_medium' => null])->id,
+            // A long name, so layout.spec.ts sees it on a narrow phone.
+            'character_id' => Character::factory()->create(['name_full' => 'Bartholomew Featherstonehaugh', 'image_large' => null, 'image_medium' => null])->id,
             'person_id' => $voice->id,
             'language' => 'Japanese',
         ]);

@@ -7,6 +7,7 @@ use App\Models\Anime;
 use App\Models\Genre;
 use App\Models\Studio;
 use App\Support\CardFields;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\AllowedSort;
@@ -37,7 +38,8 @@ class AnimeQueryService
                     });
                 }),
                 AllowedFilter::callback('search', function ($query, $value) {
-                    $term = trim((string) $value);
+                    // The query builder splits values at commas: "One, Piece" arrives as a list.
+                    $term = trim(implode(' ', Arr::flatten(Arr::wrap($value))));
                     if ($term === '') {
                         return;
                     }

@@ -15,6 +15,18 @@ class AnimeBrowseTest extends TestCase
         $this->get('/anime')->assertOk();
     }
 
+    /** The query builder made a list of a search with a comma, and the page answered 500. */
+    public function test_a_search_with_a_comma_works(): void
+    {
+        Anime::factory()->create(['is_adult' => false, 'title_romaji' => 'Komi-san wa, Komyushou desu.', 'title_english' => null]);
+        Anime::factory()->create(['is_adult' => false, 'title_english' => 'Another One']);
+
+        $this->get('/anime?filter[search]='.urlencode('Komi-san wa, Komyushou'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('anime.meta.total', 1));
+        $this->get('/anime?filter[search][]=komi')->assertOk();
+    }
+
     public function test_adult_titles_are_excluded_from_the_browse_list(): void
     {
         Anime::factory()->create(['is_adult' => false, 'title_english' => 'Safe Title']);

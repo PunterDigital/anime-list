@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { useForm } from '@inertiajs/vue3'
+import { useForm, usePage } from '@inertiajs/vue3'
 import { Passkeys } from '@laravel/passkeys'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import AppField from '@/Components/ui/AppField.vue'
+import AppInputText from '@/Components/ui/AppInputText.vue'
+import AppPassword from '@/Components/ui/AppPassword.vue'
+import { useFormErrors } from '@/composables/useFormErrors'
 
 defineOptions({ layout: AppLayout })
 
@@ -15,8 +19,15 @@ const redirectQuery = props.redirect ? { redirect: props.redirect } : {}
 const form = useForm({
     email: '',
     password: '',
+    remember: false,
     redirect: props.redirect ?? null,
 })
+
+const formEl = ref<HTMLFormElement | null>(null)
+const { throttle, focusFirstError } = useFormErrors(form)
+
+// "Your password is changed" after a reset. It stays, where the toast goes away.
+const page = usePage<{ flash: { message?: string | null } }>()
 
 const passkeySupported = ref(false)
 const passkeyError = ref<string | null>(null)
@@ -27,7 +38,7 @@ onMounted(() => {
 })
 
 function submit() {
-    form.post(route('login'))
+    form.post(route('login'), { onError: () => focusFirstError(formEl.value) })
 }
 
 async function signInWithPasskey() {
@@ -36,6 +47,7 @@ async function signInWithPasskey() {
 
     try {
         const { redirect } = await Passkeys.verify({
+            remember: () => form.remember,
             routes: {
                 options: route('passkeys.login.options'),
                 submit: route('passkeys.login', redirectQuery),
@@ -55,30 +67,43 @@ async function signInWithPasskey() {
     <Head title="Login" />
     <div class="max-w-md mx-auto mt-16">
         <h1 class="text-2xl font-bold mb-6">Login</h1>
-        <form class="space-y-4" @submit.prevent="submit">
-            <div>
-                <label for="email" class="block text-sm text-gray-400 mb-1">Email</label>
-                <input
-                    id="email"
+        <p
+            v-if="page.props.flash.message"
+            class="bg-green-900/50 border border-green-700 text-green-300 px-4 py-3 rounded-lg mb-6"
+        >
+            {{ page.props.flash.message }}
+        </p>
+        <form ref="formEl" class="space-y-4" @submit.prevent="submit">
+            <AppField id="email" v-slot="{ field }" label="Email" :error="form.errors.email">
+                <AppInputText
+                    v-bind="field"
                     v-model="form.email"
                     type="email"
-                    class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 text-gray-100 focus:border-primary-500 focus:outline-none"
+                    autocomplete="email"
+                    class="w-full"
                     required
                     autofocus
                 />
-                <p v-if="form.errors.email" class="text-red-400 text-sm mt-1">{{ form.errors.email }}</p>
-            </div>
-            <div>
-                <label for="password" class="block text-sm text-gray-400 mb-1">Password</label>
-                <input
-                    id="password"
+            </AppField>
+            <AppField id="password" v-slot="{ field }" label="Password" :error="form.errors.password">
+                <AppPassword
+                    v-bind="field"
                     v-model="form.password"
-                    type="password"
-                    class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 text-gray-100 focus:border-primary-500 focus:outline-none"
+                    toggle-mask
+                    autocomplete="current-password"
+                    class="w-full"
+                    input-class="w-full"
                     required
                 />
-                <p v-if="form.errors.password" class="text-red-400 text-sm mt-1">{{ form.errors.password }}</p>
+            </AppField>
+            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
+                <label class="flex items-center gap-2 py-1 text-gray-300 cursor-pointer">
+                    <input v-model="form.remember" type="checkbox" class="size-4 accent-primary-500" />
+                    Keep me signed in
+                </label>
+                <Link :href="route('password.request')" class="py-1 text-primary-400 hover:text-primary-300">Forgot password?</Link>
             </div>
+            <p v-if="throttle" role="alert" class="text-red-400 text-sm">{{ throttle }}</p>
             <button
                 type="submit"
                 :disabled="form.processing"

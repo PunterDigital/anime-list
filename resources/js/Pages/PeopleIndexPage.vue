@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import PageHeader from '@/Components/PageHeader.vue'
 import PaginationBar from '@/Components/PaginationBar.vue'
 import type { PersonCard } from '@/types/anime'
 import CoverImage from '@/Components/CoverImage.vue'
@@ -66,12 +67,9 @@ function personUrl(person: PersonCard): string {
     </Head>
 
     <div>
-        <div class="mb-6">
-            <h1 class="text-2xl font-bold text-gray-100 md:text-3xl">Voice Actors</h1>
-            <p class="mt-1 text-sm text-gray-400">
-                Browse {{ people.meta.total.toLocaleString('en-US') }} voice actors.
-            </p>
-        </div>
+        <PageHeader title="Voice Actors" class="mb-6">
+            Browse {{ people.meta.total.toLocaleString('en-US') }} voice actors.
+        </PageHeader>
 
         <div class="mb-6">
             <form @submit.prevent="onSearchSubmit">

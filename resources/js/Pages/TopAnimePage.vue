@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/Layouts/AppLayout.vue'
+import PageHeader from '@/Components/PageHeader.vue'
 import CoverImage from '@/Components/CoverImage.vue'
 import ScoreBadge from '@/Components/ScoreBadge.vue'
 import { statusLabel } from '@/lib/labels'
@@ -39,10 +40,10 @@ function animeUrl(anime: RankedCard): string {
     </Head>
 
     <div class="mx-auto max-w-5xl space-y-6">
-        <h1 class="text-3xl font-bold text-gray-100 text-center">Top 100 Anime</h1>
+        <PageHeader title="Top 100 Anime" />
 
         <!-- Tabs -->
-        <div class="flex justify-center gap-1 rounded-lg bg-gray-900 p-1">
+        <div class="flex w-fit gap-1 rounded-lg bg-gray-900 p-1">
             <Link
                 :href="route('top.rated')"
                 class="rounded-md px-6 py-2 text-sm font-medium transition"
@@ -105,7 +106,7 @@ function animeUrl(anime: RankedCard): string {
                     </div>
                     <div v-if="metric === 'popular'" class="text-right">
                         <span class="text-sm font-semibold text-gray-300">{{ item.popularity?.toLocaleString('en-US') }}</span>
-                        <div class="text-[10px] text-gray-500">popularity</div>
+                        <div class="text-xs text-gray-500">popularity</div>
                     </div>
                     <!-- Secondary metric -->
                     <div class="hidden text-right sm:block">

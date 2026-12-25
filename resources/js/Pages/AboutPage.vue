@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/Layouts/AppLayout.vue'
+import PageHeader from '@/Components/PageHeader.vue'
 import AppButton from '@/Components/ui/AppButton.vue'
 
 defineOptions({ layout: AppLayout })
@@ -32,7 +33,7 @@ const pillars = [
 
     <div class="mx-auto max-w-3xl space-y-12 py-4 [&_li]:max-w-prose [&_p]:max-w-prose">
         <header class="space-y-4">
-            <h1 class="text-3xl font-bold sm:text-4xl">About AniTrack</h1>
+            <PageHeader title="About AniTrack" />
             <p class="text-lg leading-relaxed text-gray-300">
                 AniTrack is built to be the place where you track all of your anime. One list, one schedule, one home for everything you are watching, have watched, and want to watch next.
             </p>

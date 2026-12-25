@@ -203,7 +203,7 @@ const stats = computed(() => [
                                     <p class="mt-2 line-clamp-1 px-1 text-xs font-medium text-gray-100">
                                         {{ displayTitle(anime) }}
                                     </p>
-                                    <p class="mt-0.5 line-clamp-1 px-1 text-[11px] text-gray-500">
+                                    <p class="mt-0.5 line-clamp-1 px-1 text-xs text-gray-500">
                                         {{ progressLabel(anime) }}
                                     </p>
                                 </Link>

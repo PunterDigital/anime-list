@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useForm, usePage } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import PageHeader from '@/Components/PageHeader.vue'
 import TurnstileWidget from '@/Components/TurnstileWidget.vue'
 import { useFormErrors } from '@/composables/useFormErrors'
 import type { BusinessInfo } from '@/types'
@@ -65,8 +66,8 @@ const inputClass = 'w-full rounded-lg border border-control-border bg-gray-900 p
 
     <div class="mx-auto max-w-5xl py-4">
         <header class="mb-10 space-y-3">
-            <h1 class="text-3xl font-bold sm:text-4xl">Contact us</h1>
-            <p class="text-lg leading-relaxed text-gray-300">
+            <PageHeader title="Contact us" />
+            <p class="leading-relaxed text-gray-300">
                 Found a bug, got an idea, or just want to talk anime? Send us a message and we will get back to you.
             </p>
         </header>

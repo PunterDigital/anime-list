@@ -2,6 +2,7 @@
 import { ref, computed, nextTick } from 'vue'
 import { router } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import PageHeader from '@/Components/PageHeader.vue'
 import type { PlaylistResource, PlaylistItem, AnimeCard } from '@/types'
 import { usePlaylistMutations } from '@/composables/usePlaylistMutations'
 import AppButton from '@/Components/ui/AppButton.vue'
@@ -284,15 +285,14 @@ async function deletePlaylist() {
 <template>
     <Head :title="isNew ? 'Create Playlist' : `Edit: ${savedDetails.title}`" />
     <div class="max-w-3xl mx-auto">
-        <div class="flex items-center justify-between mb-6">
-            <h1 class="text-2xl font-bold">{{ isNew ? 'Create Playlist' : 'Edit Playlist' }}</h1>
-            <div v-if="!isNew" class="flex gap-2">
-                <Link :href="route('playlist.show', { playlist: playlist!.slug })">
-                    <AppButton label="View" size="small" severity="secondary" text />
-                </Link>
-                <AppButton label="Delete" size="small" severity="danger" text :loading="destroyMutation.isPending.value" @click="deletePlaylist" />
-            </div>
-        </div>
+        <PageHeader :title="isNew ? 'Create Playlist' : 'Edit Playlist'" class="mb-6">
+            <template v-if="!isNew" #actions>
+                <div class="flex gap-2">
+                    <AppButton :href="route('playlist.show', { playlist: playlist!.slug })" label="View" size="small" severity="secondary" text />
+                    <AppButton label="Delete" size="small" severity="danger" text :loading="destroyMutation.isPending.value" @click="deletePlaylist" />
+                </div>
+            </template>
+        </PageHeader>
 
         <!-- Metadata form -->
         <div class="bg-gray-900 border border-gray-800 rounded-xl p-6 space-y-4 mb-6">

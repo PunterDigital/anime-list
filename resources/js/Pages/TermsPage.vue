@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/Layouts/AppLayout.vue'
+import PageHeader from '@/Components/PageHeader.vue'
 
 defineOptions({ layout: AppLayout })
 </script>
@@ -11,8 +12,7 @@ defineOptions({ layout: AppLayout })
     </Head>
 
     <div class="mx-auto max-w-3xl space-y-8 py-4 [&_li]:max-w-prose [&_p]:max-w-prose">
-        <h1 class="text-3xl font-bold">Terms of Service</h1>
-        <p class="text-sm text-gray-500">Last updated: March 8, 2026</p>
+        <PageHeader title="Terms of Service">Last updated: March 8, 2026</PageHeader>
 
         <section class="space-y-3">
             <h2 class="text-xl font-semibold text-gray-200">1. Acceptance of Terms</h2>

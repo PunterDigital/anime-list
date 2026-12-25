@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import PageHeader from '@/Components/PageHeader.vue'
 import CodeBlock from '@/Components/CodeBlock.vue'
 import { LIST_STATUSES } from '@/types'
 
@@ -328,8 +329,7 @@ const methodBadge: Record<Endpoint['method'], string> = {
         <!-- Content -->
         <div class="min-w-0 space-y-12 [&_ol]:max-w-prose [&_p]:max-w-prose">
             <header>
-                <p class="text-sm font-medium text-gray-400">AniTrack API</p>
-                <h1 class="mt-1 text-3xl font-bold">Developers</h1>
+                <PageHeader title="Developers">AniTrack API</PageHeader>
                 <p class="mt-3 max-w-2xl text-gray-400">
                     The AniTrack public API lets third-party integrations read and manage your
                     list on your behalf. All endpoints are versioned and served from

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/Layouts/AppLayout.vue'
+import PageHeader from '@/Components/PageHeader.vue'
 import { useFeature } from '@/composables/useFeature'
 
 defineOptions({ layout: AppLayout })
@@ -16,8 +17,7 @@ const canDeleteInSettings = useFeature('account-deletion')
     </Head>
 
     <div class="mx-auto max-w-3xl space-y-8 py-4 [&_li]:max-w-prose [&_p]:max-w-prose">
-        <h1 class="text-3xl font-bold">Privacy Policy</h1>
-        <p class="text-sm text-gray-500">Last updated: {{ canDeleteInSettings ? 'December 25, 2026' : 'March 8, 2026' }}</p>
+        <PageHeader title="Privacy Policy">Last updated: {{ canDeleteInSettings ? 'December 25, 2026' : 'March 8, 2026' }}</PageHeader>
 
         <section class="space-y-3">
             <h2 class="text-xl font-semibold text-gray-200">1. Information We Collect</h2>

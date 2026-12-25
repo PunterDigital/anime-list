@@ -42,7 +42,7 @@ const totalEntries = computed(() => {
             <div class="flex items-center gap-4 sm:gap-6">
                 <UserAvatar :name="profile.name" :avatar-url="profile.avatar_url" size="lg" />
                 <div class="min-w-0 wrap-break-word">
-                    <h1 class="text-2xl font-bold">{{ profile.name }}</h1>
+                    <h1 class="text-2xl font-bold md:text-3xl">{{ profile.name }}</h1>
                     <p class="text-gray-400 text-sm mt-1">Member since {{ memberSince }}</p>
                     <p v-if="profile.timezone" class="text-gray-500 text-xs mt-1">{{ profile.timezone }}</p>
                 </div>

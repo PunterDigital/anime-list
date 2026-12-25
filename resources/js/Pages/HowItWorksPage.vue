@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/Layouts/AppLayout.vue'
+import PageHeader from '@/Components/PageHeader.vue'
 import AppButton from '@/Components/ui/AppButton.vue'
 
 defineOptions({ layout: AppLayout })
@@ -38,7 +39,7 @@ const signals = [
 
     <div class="mx-auto max-w-3xl space-y-12 py-4 [&_li]:max-w-prose [&_p]:max-w-prose">
         <header class="space-y-4">
-            <h1 class="text-3xl font-bold sm:text-4xl">How AniTrack works</h1>
+            <PageHeader title="How AniTrack works" />
             <p class="text-lg leading-relaxed text-gray-300">
                 A plain-language look at where our data comes from, how we keep it fresh, and how we decide what to recommend to you.
             </p>

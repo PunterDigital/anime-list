@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import PageHeader from '@/Components/PageHeader.vue'
 import type { PlaylistResource } from '@/types'
 import AppButton from '@/Components/ui/AppButton.vue'
 import CoverImage from '@/Components/CoverImage.vue'
@@ -26,21 +27,14 @@ function displayTitle(anime: { title_english: string | null; title_romaji: strin
     <div class="max-w-3xl mx-auto">
         <!-- Header -->
         <div class="mb-6">
-            <div class="flex items-start justify-between gap-4">
-                <div>
-                    <h1 class="text-2xl font-bold">{{ playlist.title }}</h1>
-                    <p class="text-sm text-gray-500 mt-1">
-                        by
-                        <Link :href="route('profile.show', { user: playlist.user.username })" class="text-primary-400 hover:text-primary-300">
-                            {{ playlist.user.username }}
-                        </Link>
-                        &middot; {{ playlist.item_count }} anime
-                    </p>
-                </div>
-                <Link v-if="isOwner" :href="route('playlists.edit', { playlist: playlist.slug })">
-                    <AppButton label="Edit" size="small" severity="secondary" />
+            <PageHeader :title="playlist.title">
+                by
+                <Link :href="route('profile.show', { user: playlist.user.username })" class="text-primary-400 underline hover:text-primary-300">
+                    {{ playlist.user.username }}
                 </Link>
-            </div>
+                &middot; {{ playlist.item_count }} anime
+                <template v-if="isOwner" #actions><AppButton :href="route('playlists.edit', { playlist: playlist.slug })" label="Edit" size="small" severity="secondary" /></template>
+            </PageHeader>
             <p v-if="playlist.description" class="text-gray-400 text-sm mt-3">{{ playlist.description }}</p>
         </div>
 

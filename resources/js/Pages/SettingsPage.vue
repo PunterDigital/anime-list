@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { router, useForm, usePage } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import PageHeader from '@/Components/PageHeader.vue'
 import type { User } from '@/types'
 import AppField from '@/Components/ui/AppField.vue'
 import AppInputText from '@/Components/ui/AppInputText.vue'
@@ -281,7 +282,7 @@ function summariseUserAgent(ua: string | null): string {
 <template>
     <Head title="Settings" />
     <div class="max-w-2xl mx-auto space-y-8">
-        <h1 class="text-2xl font-bold">Settings</h1>
+        <PageHeader title="Settings" />
 
         <!-- Profile Section -->
         <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">

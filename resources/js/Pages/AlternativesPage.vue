@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/Layouts/AppLayout.vue'
+import PageHeader from '@/Components/PageHeader.vue'
 
 defineOptions({ layout: AppLayout })
 
@@ -180,7 +181,7 @@ const recommendations: { title: string; body: string }[] = [
 
     <div class="mx-auto max-w-4xl space-y-10 py-4 [&_li]:max-w-prose [&_p]:max-w-prose">
         <header class="space-y-3">
-            <h1 class="text-3xl font-bold">MyAnimeList Alternatives</h1>
+            <PageHeader title="MyAnimeList Alternatives" />
             <p class="text-gray-400 leading-relaxed">
                 MyAnimeList has been the default anime tracker for well over a decade, but it’s far from the only
                 option. Here’s an honest, up-to-date look at the main alternatives, starting, shamelessly, with us.

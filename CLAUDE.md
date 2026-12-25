@@ -448,7 +448,8 @@ as `php <that dir>/composer/composer.phar`.
 - Changing list entries (cards 6666, 6667, 6714, 6672): pages show `currentEntries(props.entries)` or `currentEntryFor()` from
   `lib/listEntries.ts`, never the prop itself, and change entries with `useListEntries()` (+1, status) or
   `useListMutations()` (the dialog). A change shows at once, is saved in order per entry, and goes back with a toast when it
-  fails; nothing is reloaded. My List settles its order when someone picks a tab, sort or filter, so cards don't move under a
+  fails; nothing is reloaded. What is still waiting when the page is left goes out on `pagehide`, with `keepalive`
+  (card 7024, `list-leaving.spec.ts`): always send the number or status to end up with, never "one more". My List settles its order when someone picks a tab, sort or filter, so cards don't move under a
   finger. A +1 button at the last episode is `aria-disabled`, not `disabled`, which would drop the focus.
   `AppButton :loading` keeps its width and focus and swallows presses. The pressed look of all buttons is one rule in
   `app.css`. A failed Inertia request shows one toast (`networkError` in `app.ts`). E2E: `list-actions.spec.ts`; use its

@@ -59,7 +59,7 @@ function incrementProgress(entry: ListEntryResource) {
             />
             <span v-else class="w-32 text-gray-300 text-xs">{{ LIST_STATUS_LABELS[entry.status] }}</span>
             <span class="w-12 text-center text-gray-400">
-                {{ entry.display_score ?? '-' }}
+                {{ entry.display_score || '-' }}
             </span>
             <div class="flex items-center gap-1 w-20">
                 <span class="text-gray-300">{{ entry.progress }}</span>

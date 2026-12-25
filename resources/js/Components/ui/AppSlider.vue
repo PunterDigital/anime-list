@@ -4,8 +4,9 @@ import { useSplitAttrs } from './splitAttrs'
 
 // Card 4272: replaces PrimeVue's single-value Slider. The handle is the
 // role="slider" element: arrows step, PageUp/PageDown move ten steps,
-// Home/End jump to the ends; a click or drag on the track sets the value.
-// `class`/`style` go on the track, other attributes (aria-label) on the handle.
+// Home/End jump to the ends; a click or drag anywhere in the 44 px box around the
+// track sets the value (card 6686). `class`/`style` go on that box, other attributes
+// (aria-label) on the handle.
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(defineProps<{
@@ -46,7 +47,9 @@ function onPointerDown(event: PointerEvent) {
     event.preventDefault()
     dragging.value = true
     track.value?.setPointerCapture(event.pointerId)
-    setValue(valueAt(event.clientX))
+    // A finger may be starting to scroll the page: the browser then cancels the pointer, and
+    // the value has to be what it was.
+    if (event.pointerType !== 'touch') setValue(valueAt(event.clientX))
     track.value?.querySelector<HTMLElement>('[role="slider"]')?.focus()
 }
 
@@ -55,6 +58,7 @@ function onPointerMove(event: PointerEvent) {
 }
 
 function onPointerUp(event: PointerEvent) {
+    if (dragging.value && event.type === 'pointerup') setValue(valueAt(event.clientX))
     dragging.value = false
     if (track.value?.hasPointerCapture(event.pointerId)) track.value.releasePointerCapture(event.pointerId)
 }
@@ -82,7 +86,7 @@ function onKeydown(event: KeyboardEvent) {
     <div
         ref="track"
         data-ui="slider"
-        class="relative h-[3px] touch-none rounded-md bg-control-track"
+        class="relative h-11 touch-pan-y"
         :class="[disabled ? 'opacity-60' : 'cursor-pointer', rootClass]"
         :style="rootStyle"
         @pointerdown="onPointerDown"
@@ -90,7 +94,8 @@ function onKeydown(event: KeyboardEvent) {
         @pointerup="onPointerUp"
         @pointercancel="onPointerUp"
     >
-        <span data-ui="slider-range" class="absolute left-0 top-0 block h-full rounded-md bg-control-accent" :style="{ width: `${percent}%` }" />
+        <span data-ui="slider-track" class="absolute inset-x-0 top-1/2 -mt-[3px] block h-1.5 rounded-md bg-control-border" />
+        <span data-ui="slider-range" class="absolute left-0 top-1/2 -mt-[3px] block h-1.5 rounded-md bg-control-accent" :style="{ width: `${percent}%` }" />
         <span
             v-bind="controlAttrs"
             data-ui="slider-handle"
@@ -101,7 +106,7 @@ function onKeydown(event: KeyboardEvent) {
             :aria-valuenow="model"
             aria-orientation="horizontal"
             :aria-disabled="disabled || undefined"
-            class="group absolute top-1/2 -ml-2.5 -mt-2.5 flex size-5 items-center justify-center rounded-full bg-control-track outline-none transition-[background-color,color,border-color,outline-color,box-shadow] duration-200 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-control-accent"
+            class="group absolute top-1/2 -ml-3 -mt-3 flex size-6 items-center justify-center rounded-full bg-control-track outline-none transition-[background-color,color,border-color,outline-color,box-shadow] duration-200 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-control-accent"
             :class="dragging ? 'cursor-grabbing' : 'cursor-grab'"
             :style="{ left: `${percent}%` }"
             @keydown="onKeydown"

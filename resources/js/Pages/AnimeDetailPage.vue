@@ -349,7 +349,7 @@ function displayScore(): string {
                     <div ref="statusMenuRef" class="relative">
                         <button
                             type="button"
-                            class="inline-flex items-center gap-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1.5 text-xs text-gray-200 transition hover:bg-gray-700"
+                            class="inline-flex items-center gap-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1.5 text-xs text-gray-200 max-sm:min-h-10 transition hover:bg-gray-700"
                             @click="toggleStatusMenu"
                         >
                             <span class="h-1.5 w-1.5 rounded-full" :class="statusDotClass(entry.status)" />
@@ -401,7 +401,7 @@ function displayScore(): string {
 
                     <button
                         type="button"
-                        class="inline-flex items-center gap-1.5 rounded-lg bg-primary-500 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-primary-600 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                        class="inline-flex items-center gap-1.5 rounded-lg bg-primary-500 px-3 py-1.5 text-xs max-sm:min-h-10 font-medium text-white transition hover:bg-primary-600 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                         :aria-disabled="!canIncrement || undefined"
                         @click="incrementProgress"
                     >
@@ -412,7 +412,7 @@ function displayScore(): string {
                     </button>
                     <button
                         type="button"
-                        class="inline-flex items-center gap-1.5 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1.5 text-xs text-gray-200 transition hover:bg-gray-700"
+                        class="inline-flex items-center gap-1.5 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1.5 text-xs text-gray-200 max-sm:min-h-10 transition hover:bg-gray-700"
                         @click="openEditModal"
                     >
                         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5">

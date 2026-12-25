@@ -28,8 +28,8 @@ function daysAgo(iso: string): string {
 }
 
 // The headings stay under the site's header. `overflow-clip` (not hidden) on the box lets them.
-const heading = 'sticky top-16 z-10 border-b border-gray-800 bg-gray-900 px-2 py-2 text-[11px] font-medium uppercase tracking-wider text-gray-400'
-const cell = 'border-b border-gray-800 px-2 py-0.5 group-last/row:border-b-0'
+const heading = 'sticky top-16 z-10 border-b border-gray-800 bg-gray-900 px-1.5 py-2 text-[11px] sm:px-2 font-medium uppercase tracking-wider text-gray-400'
+const cell = 'border-b border-gray-800 px-1.5 py-0.5 sm:px-2 group-last/row:border-b-0'
 </script>
 
 <template>
@@ -47,7 +47,7 @@ const cell = 'border-b border-gray-800 px-2 py-0.5 group-last/row:border-b-0'
                     </th>
                     <th :class="heading" class="hidden w-20 pl-6 lg:table-cell">Type</th>
                     <th :class="heading" class="hidden w-24 md:table-cell">Updated</th>
-                    <th v-if="!readonly" :class="heading" class="w-11"><span class="sr-only">Edit</span></th>
+                    <th v-if="!readonly" :class="heading" class="w-10"><span class="sr-only">Edit</span></th>
                 </tr>
             </thead>
             <tbody>

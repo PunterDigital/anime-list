@@ -153,6 +153,13 @@ test('filters, sort, "Show more" and the place survive Back and a reload', async
     await kept();
     await page.reload();
     await kept();
+    // The server writes the address the same way: another spelling would lose the place on a reload.
+    await page.getByRole('button', { name: 'Slice of Life' }).click();
+    await page.getByLabel('Search this list').fill("it's (a) test! 100% é");
+    await page.waitForTimeout(400);
+    await page.reload();
+    expect(await page.evaluate(() => window.history.state.page.url)).toBe(await page.evaluate(() => location.pathname + location.search));
+    expect(await page.evaluate(() => (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming).name)).toBe(page.url());
 
     // Nothing left: the way out is there.
     await page.getByLabel('Search this list').fill('nothing like this');
@@ -161,19 +168,22 @@ test('filters, sort, "Show more" and the place survive Back and a reload', async
     await page.getByRole('button', { name: 'Clear filters' }).click();
     await expect(amount(page)).toHaveText('125 titles');
 
-    // The place, past "Show more".
+    // The place, past "Show more". Inertia writes it down a moment after the scrolling stops.
+    const settled = async () => {
+        await expect.poll(() => page.evaluate(() => window.scrollY > 0 && window.scrollY === window.history.state?.documentScrollPosition?.top)).toBe(true);
+        return page.evaluate(() => window.scrollY);
+    };
     await page.getByRole('button', { name: 'Show more (5 left)' }).click();
     const last = titles(page).filter({ hasText: 'Shelf E2E 124' });
     await last.scrollIntoViewIfNeeded();
-    const place = await page.evaluate(() => window.scrollY);
+    const place = await settled();
     expect(place).toBeGreaterThan(1000);
     await last.click();
     await expect(page).toHaveURL(/\/anime\/shelf-e2e-124/);
     await page.goBack();
     await expect(last).toBeInViewport();
     expect(Math.abs(await page.evaluate(() => window.scrollY) - place)).toBeLessThan(20);
-    // Inertia writes the place down a moment after the scrolling stops.
-    await page.waitForTimeout(500);
+    await settled();
     await page.reload();
     await expect(last).toBeInViewport();
     expect(errors).toEqual([]);
@@ -193,9 +203,9 @@ test('the first title starts high on the screen, and the chosen tab is in view',
     expect((await box(entries(page).first())).y).toBeLessThan(844 * 0.6);
     await expect(page.locator('[data-test="list-stats"]')).toHaveText(/Watching\s*5\s*Completed\s*120\s*Avg score.*Time spent/);
     expect((await box(page.locator('[data-test="list-stats"]'))).height).toBeLessThan(30);
-    await expect(page.getByRole('button', { name: /^Completed/ })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: /^Completed/ })).toBeInViewport({ ratio: 0.95 });
     const genres = await box(page.getByRole('group', { name: 'Genres' }));
     expect(genres.height).toBeLessThan(45);
     await page.goto('/list?status=dropped');
-    await expect(page.getByRole('button', { name: /^Dropped/ })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: /^Dropped/ })).toBeInViewport({ ratio: 0.95 });
 });

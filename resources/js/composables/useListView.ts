@@ -25,6 +25,19 @@ function sortValue(entry: ListEntryResource, field: string): string | number {
 }
 
 /**
+ * Written exactly as Laravel writes it back in the page's url: sorted by name, everything but
+ * letters, digits and -_.~ escaped. Otherwise a reload is a new page to Inertia, at the top.
+ */
+function queryString(values: Record<string, string>): string {
+    const escape = (value: string) => encodeURIComponent(value).replace(/[!'()*]/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
+    return Object.entries(values)
+        .filter(([, value]) => value !== '')
+        .sort(([a], [b]) => (a < b ? -1 : 1))
+        .map(([name, value]) => `${name}=${escape(value)}`)
+        .join('&')
+}
+
+/**
  * Tabs, search, genres, sort and view of a list: My List and the public list (cards 6676, 6712).
  *
  * All of it is in the address, so Back and a reload bring back the same titles in the same
@@ -43,7 +56,7 @@ export function useListView(entries: Ref<ListEntryResource[]>, source: () => unk
     const status = ref<ListTab>(pick<ListTab>('status', LIST_STATUSES, 'all'))
     const sort = ref(pick('sort', LIST_SORTS.map(s => s.value), '-updated_at'))
     const text = ref(query.get('q') ?? '')
-    const genres = ref(query.getAll('genre'))
+    const genres = ref(query.get('genres')?.split(',') ?? [])
     const viewMode = ref<ListViewMode>(pick('view', VIEW_MODES, 'card'))
 
     function matching(): ListEntryResource[] {
@@ -98,16 +111,14 @@ export function useListView(entries: Ref<ListEntryResource[]>, source: () => unk
         localStorage.setItem(storageKey, mode)
     }
 
-    const search = computed(() => {
-        const params = new URLSearchParams()
-        if (status.value !== 'all') params.set('status', status.value)
-        if (text.value.trim()) params.set('q', text.value.trim())
-        for (const genre of genres.value) params.append('genre', genre)
-        if (sort.value !== '-updated_at') params.set('sort', sort.value)
-        if (viewMode.value !== 'card') params.set('view', viewMode.value)
-        if (limit.value > step) params.set('show', String(limit.value))
-        return params.toString()
-    })
+    const search = computed(() => queryString({
+        genres: genres.value.join(','),
+        q: text.value.trim(),
+        show: limit.value > step ? String(limit.value) : '',
+        sort: sort.value === '-updated_at' ? '' : sort.value,
+        status: status.value === 'all' ? '' : status.value,
+        view: viewMode.value === 'card' ? '' : viewMode.value,
+    }))
 
     let typing: ReturnType<typeof setTimeout> | undefined
     const path = page.url.split('?')[0]

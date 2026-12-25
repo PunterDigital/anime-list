@@ -86,7 +86,7 @@ const inputClass = 'w-full rounded-lg border border-control-border bg-gray-900 p
                     class="mb-6 rounded-xl border border-amber-800 bg-amber-950/40 p-4 text-sm text-amber-200"
                 >
                     The contact form is temporarily unavailable for signed-out visitors.
-                    <Link :href="route('login')" class="underline hover:text-amber-100">Sign in</Link> to send a message.
+                    <Link :href="route('login', { redirect: '/contact' })" class="underline hover:text-amber-100">Sign in</Link> to send a message.
                 </div>
 
                 <form class="space-y-5" @submit.prevent="submit">

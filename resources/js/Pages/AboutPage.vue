@@ -15,7 +15,7 @@ const pillars = [
     },
     {
         title: 'Bring your list with you',
-        body: 'Import your existing list from MyAnimeList or AniList in a couple of clicks. Export it any time. Your data is yours.',
+        body: 'Import your existing list from MyAnimeList in a couple of clicks. Export it any time. Your data is yours.',
     },
     {
         title: 'Fast, modern, focused',

@@ -22,7 +22,7 @@ const platforms: Platform[] = [
         pros: [
             'Snappy, modern UI with a proper dark theme',
             'Seasonal calendar and weekly airing schedule baked in',
-            'Import from MyAnimeList and AniList so switching is painless',
+            'Import from MyAnimeList so switching is painless',
             'Free, no ads, and actively developed',
         ],
         cons: [
@@ -134,7 +134,7 @@ const recommendations: { title: string; body: string }[] = [
     {
         title: 'If you want the best balance of speed, design and features → AniTrack',
         body:
-            'A modern UI, AniList-powered data, seasonal schedules and MAL/AniList import make it the easiest place to land today, especially if you’re tired of clunky, ad-laden alternatives.',
+            'A modern UI, AniList-powered data, seasonal schedules and MyAnimeList import make it the easiest place to land today, especially if you’re tired of clunky, ad-laden alternatives.',
     },
     {
         title: 'If you care about community size above all → MyAnimeList',

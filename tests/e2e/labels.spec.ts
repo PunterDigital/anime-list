@@ -48,7 +48,7 @@ test('in the list entry dialog a click on a label goes to its field', async ({ p
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: '+ Add Notes' }).click();
     expect(await hits(page, RULES.filter((rule) => rule !== 'page-has-heading-one'))).toEqual([]);
-    for (const [label, role] of [['Status', 'combobox'], ['Score', 'slider'], ['Progress', 'spinbutton'], ['Notes', 'textbox']] as const) {
+    for (const [label, role] of [['Status', 'combobox'], ['Progress', 'spinbutton'], ['Notes', 'textbox']] as const) {
         await dialog.locator('label', { hasText: label }).click();
         await expect(dialog.getByRole(role, { name: label })).toBeFocused();
     }
@@ -100,4 +100,11 @@ test('tabbing back never leaves focus under the header', async ({ page }) => {
             expect(hidden, path).toBeNull();
         }
     }
+});
+
+test('links that look like buttons are one tab stop each', async ({ page }) => {
+    await signIn(page, 'playlist-e2e@example.com');
+    await page.goto('/playlists');
+    await expect(page.getByRole('link', { name: 'Create Playlist' })).toBeVisible();
+    await expect(page.locator('a button, button a')).toHaveCount(0);
 });

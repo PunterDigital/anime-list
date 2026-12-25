@@ -148,11 +148,11 @@ const displayTitle = computed(() => props.anime.title_english || props.anime.tit
             </div>
 
             <div>
-                <label :for="`${fieldId}-score`" class="block text-sm text-gray-400 mb-1">
+                <!-- Not a <label>: a phone gives it the taps just above the slider (card 6686). -->
+                <div class="block text-sm text-gray-400 mb-1">
                     Score: {{ displayScore > 0 ? displayScore : 'none' }}
-                </label>
+                </div>
                 <AppSlider
-                    :id="`${fieldId}-score`"
                     v-model="displayScore"
                     aria-label="Score"
                     :aria-valuetext="displayScore > 0 ? `${displayScore} of 10` : 'No score'"

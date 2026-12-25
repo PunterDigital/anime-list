@@ -46,7 +46,7 @@ test('a renamed playlist keeps its address, and the page says what is saved', as
     await page.getByRole('switch', { name: 'Public' }).check();
     await expect(page.getByText('Not saved yet')).toHaveCount(0);
 
-    await button(page, 'View').click();
+    await page.getByRole('link', { name: 'View', exact: true }).click();
     await expect(page).toHaveURL(/\/playlist\/watch-order-e2e$/);
     await expect(page.getByRole('heading', { name: 'Renamed E2E' })).toBeVisible();
 

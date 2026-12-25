@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useAttrs } from 'vue'
-import { useLabelClick } from '@/composables/useLabelClick'
+import { computed, ref } from 'vue'
 import { useSplitAttrs } from './splitAttrs'
 
 // Card 4272: replaces PrimeVue's single-value Slider. The handle is the
@@ -22,7 +21,6 @@ const { rootClass, rootStyle, controlAttrs } = useSplitAttrs()
 
 const track = ref<HTMLElement | null>(null)
 const handle = ref<HTMLElement | null>(null)
-useLabelClick(useAttrs().id as string | undefined, handle)
 const dragging = ref(false)
 
 const percent = computed(() => {

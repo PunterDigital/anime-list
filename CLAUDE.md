@@ -273,6 +273,14 @@ as `php <that dir>/composer/composer.phar`.
   looks the same), corners 8 px, field outlines `border-control-border` (3:1). `text-gray-500` and `text-gray-600` give
   gray-400 through `--text-color-*` in `app.css`: write `text-gray-400` in new code. Links inside a sentence are
   underlined. Text on a cover needs a dark plate (`bg-gray-950/90`). `contrast.spec.ts` runs axe on every public page.
+- Same look, same meaning (cards 6720, 6718, 6685): `ScoreBadge` is the average of a site, the star only your own score. Indigo
+  text is a link, never a number. Episode badges say "Ep 12 out" or "Ep 173 next". Titles use `PageHeader` (home, /welcome,
+  the anime page and blog posts have their own), and no text is under 12 px. Toggles and tab rows have `aria-pressed`, links to
+  the page you're on `aria-current`, and every field a `<label for>` or an `aria-label`. A clickable label right above a slider
+  steals taps on phones. `labels.spec.ts` and `contrast.spec.ts` run axe on `PUBLIC_PAGES` (`tests/e2e/axe.ts`): add a new
+  public page there. The route list in the HTML has no `methods` (`App\Support\ZiggyScript`), so `route().current()` doesn't work.
+- Messages (card 6715): `->with('message', …)` shows as a green toast, `->with('status', 'error')` makes it red. LoginPage and
+  ContactPage show theirs on the page. Blog covers have WebP copies at `….png.w640.webp` and `.w1200.webp`, made on the first request.
 - Form controls (card 4272): `resources/js/Components/ui` has `AppButton` (label,
   severity primary/secondary/danger, text, outlined, size small, loading), `AppInputText`,
   `AppTextarea`, `AppToggleSwitch` (checkbox with `role="switch"`), `AppPassword` (toggle-mask

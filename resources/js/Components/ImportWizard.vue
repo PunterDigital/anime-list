@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { router } from '@inertiajs/vue3'
 import { http, isHttpError } from '@/lib/http'
 import type { MalPreviewEntry, MalPreviewState, ImportResult, ImportStatus } from '@/types'
 import { LIST_STATUS_LABELS } from '@/types'
@@ -352,7 +351,7 @@ function reset() {
             />
 
             <div class="flex gap-2">
-                <AppButton label="Go to My List" @click="router.visit(route('list'))" />
+                <AppButton label="Go to My List" :href="route('list')" />
                 <AppButton label="Import another file" severity="secondary" text @click="reset" />
             </div>
         </div>

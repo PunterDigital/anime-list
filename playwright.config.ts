@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { generateKeyPairSync } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -15,6 +16,13 @@ const gtagURL = `http://127.0.0.1:${gtagPort}`;
 const ssrPort = port + 2;
 const ssrURL = `http://127.0.0.1:${ssrPort}`;
 const ssrNodePort = Number(process.env.E2E_SSR_NODE_PORT ?? 13716);
+
+// Signing in to /mcp needs a key pair (mcp.spec.ts, card 7046): a new one for every run.
+const mcpKeys = generateKeyPairSync('rsa', {
+    modulusLength: 2048,
+    publicKeyEncoding: { type: 'spki', format: 'pem' },
+    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+});
 
 // Env beats `.env` in Laravel: point the app at a throwaway SQLite file and
 // switch off everything that would reach a real service (Redis, Sentry, AdSense ads).
@@ -41,6 +49,8 @@ const appEnv = {
     ADSENSE_SLOT: '0000000000',
     GOOGLE_ANALYTICS_ID: '',
     LOG_CHANNEL: 'single',
+    PASSPORT_PRIVATE_KEY: mcpKeys.privateKey,
+    PASSPORT_PUBLIC_KEY: mcpKeys.publicKey,
     // The suite signs in and registers several times a minute from one IP;
     // production allows 5 (config/auth.php), and Pest covers the throttle.
     AUTH_THROTTLE_PER_MINUTE: '60',

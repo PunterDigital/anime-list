@@ -152,6 +152,15 @@ as `php <that dir>/composer/composer.phar`.
   (`PagesResults`), sorted by id last so no title is on two pages; past the end is an empty page. Studios and people follow their
   pages' flags. Playlists (card 7057): changes to titles and deleting go to the site's own `PlaylistController`, so its answers
   are public API too: only add fields there. `DevelopersPageTest` fails when a route is missing from the Developers page. E2E: `public-api.spec.ts`.
+- AniTrack for AI apps (card 7046, flag `mcp`): the MCP server at `/mcp` (`App\Mcp`, laravel/mcp: `search_anime`, `read_list`,
+  `save_to_list`, and on purpose nothing that deletes), signed in with OAuth (Passport). All routes are in `routes/mcp.php`, outside
+  the web group; Passport's own are off. `User` keeps Sanctum's tokens: Passport's guard `mcp` has `McpUser` (the two traits clash)
+  and `EnsureMcpEnabled` swaps the real `User` in. Discovery and registration answer once the flag is on for anybody.
+  `config/mcp.php` lists where an app may send people back to (Claude, ChatGPT, localhost): that list keeps a made-up "Claude" out,
+  so don't widen it to `*`. `AskBeforeConnecting` forces the consent page every time. `ConnectedApps` lists and ends connections;
+  whatever revokes API tokens must call it too. Access tokens last 1 h, an unused connection 60 days; `mcp:prune` cleans up,
+  never `passport:purge` (it deletes rows Settings needs). Production needs `php artisan passport:keys` once.
+  Tests: `McpTest` (real HTTP flow), `mcp.spec.ts`.
 - Security headers (card 5533): `SecurityHeaders` (web group) sends HSTS (`max-age=31536000`, no
   includeSubDomains/preload yet), nosniff, Referrer-Policy, Permissions-Policy and the CSP
   (`frame-ancestors 'none'`). No X-Frame-Options: Forge's nginx already adds SAMEORIGIN (and

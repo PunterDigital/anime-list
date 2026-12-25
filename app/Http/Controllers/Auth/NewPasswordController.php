@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\ConnectedApps;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,6 +53,7 @@ class NewPasswordController extends Controller
                 // Signed-in browsers end through AuthenticateSession (the
                 // password hash changed); API tokens are revoked here (card 5529).
                 $user->tokens()->delete();
+                ConnectedApps::disconnectAll($user);
 
                 event(new PasswordReset($user));
             }

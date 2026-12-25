@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Support\ConnectedApps;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -118,6 +119,7 @@ class AccountDeletionService
             }
 
             $user->tokens()->delete();
+            ConnectedApps::erase($user);
             DB::table('features')->where('scope', User::class.'|'.$user->id)->delete();
             DB::table(config('auth.passwords.users.table'))->where('email', $user->email)->delete();
             $this->deleteStoredSessions($user);

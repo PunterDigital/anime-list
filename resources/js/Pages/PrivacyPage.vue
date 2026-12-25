@@ -10,6 +10,7 @@ defineOptions({ layout: AppLayout })
 const canDeleteInSettings = useFeature('account-deletion')
 // Card 7037: names the totals on /stats once that page is on.
 const siteStats = useFeature('site-stats')
+const aiApps = useFeature('mcp')
 </script>
 
 <template>
@@ -65,6 +66,7 @@ const siteStats = useFeature('site-stats')
             <ul class="list-disc pl-6 space-y-1 text-gray-400">
                 <li><strong class="text-gray-300">AniList:</strong> we retrieve anime information from the <a href="https://anilist.co" target="_blank" rel="noopener noreferrer" class="text-primary-400 underline hover:text-primary-300">AniList API</a>. Cover images are served directly from AniList's CDN.</li>
                 <li><strong class="text-gray-300">Google Analytics:</strong> we use <a href="https://marketingplatform.google.com/about/analytics/" target="_blank" rel="noopener noreferrer" class="text-primary-400 underline hover:text-primary-300">Google Analytics 4</a> to collect anonymous usage statistics. This data helps us understand traffic patterns and improve the site. Google may process this data as described in <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" class="text-primary-400 underline hover:text-primary-300">Google's Privacy Policy</a>.</li>
+                <li v-if="aiApps"><strong class="text-gray-300">AI apps you connect:</strong> if you connect an app such as Claude or ChatGPT, it can read your whole list, with your private titles and notes, and change it. What it reads goes to the company behind that app, under its own privacy policy. We store which apps you connected and when they last asked for access. You can disconnect them in Settings.</li>
                 <li><strong class="text-gray-300">Sentry:</strong> we use <a href="https://sentry.io" target="_blank" rel="noopener noreferrer" class="text-primary-400 underline hover:text-primary-300">Sentry</a> for error tracking and performance monitoring. When an error occurs, Sentry may receive personally identifiable information including your IP address, browser and OS details, the URL you were visiting, and request data. This data is used solely to diagnose and fix bugs. See <a href="https://sentry.io/privacy/" target="_blank" rel="noopener noreferrer" class="text-primary-400 underline hover:text-primary-300">Sentry's Privacy Policy</a> for details.</li>
             </ul>
             <p class="text-gray-400 leading-relaxed">

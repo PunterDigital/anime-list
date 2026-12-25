@@ -128,6 +128,14 @@ Schedule::command('api-tokens:prune-unused')
         Log::error('Pruning unused API tokens failed');
     });
 
+// Connections of AI apps that ended, and apps nobody connected (card 7046).
+Schedule::command('mcp:prune')
+    ->dailyAt('03:35')
+    ->timezone('UTC')
+    ->onFailure(function () {
+        Log::error('Pruning connected apps failed');
+    });
+
 // Accounts closed 14 days ago go for good, by their owner (card 6697) or by an admin (card 6933).
 // One that an admin deleted before card 6933 is never one of these.
 Schedule::command('accounts:erase-closed')

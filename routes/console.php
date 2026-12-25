@@ -118,3 +118,13 @@ Schedule::command('api-tokens:prune-unused')
     ->onFailure(function () {
         Log::error('Pruning unused API tokens failed');
     });
+
+// Accounts their owners closed 14 days ago go for good (card 6697). An account that an admin
+// deleted is never one of these.
+Schedule::command('accounts:erase-closed')
+    ->dailyAt('03:45')
+    ->timezone('UTC')
+    ->withoutOverlapping(60)
+    ->onFailure(function () {
+        Log::error('Erasing closed accounts failed');
+    });

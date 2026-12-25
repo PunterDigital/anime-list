@@ -61,7 +61,7 @@ test('use the link once, then sign in with the new password', async ({ page }, t
     await page.getByRole('button', { name: 'Change password' }).click();
 
     await expect(page).toHaveURL(/\/login$/);
-    await expect(page.getByRole('alert').getByText('Your password is changed. Sign in with the new one.')).toBeVisible();
+    await expect(page.locator('main').getByText('Your password is changed. Sign in with the new one.')).toBeVisible();
     await page.locator('#email').fill('forgetful-e2e@example.com');
     await page.locator('#password').fill('a-brand-new-secret');
     await page.getByRole('button', { name: 'Login', exact: true }).click();

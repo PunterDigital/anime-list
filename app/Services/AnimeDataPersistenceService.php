@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\DTOs\AnimeData;
-use App\Models\AiringSchedule;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\Episode;
@@ -20,6 +19,8 @@ use Illuminate\Support\Facades\Redis;
 
 class AnimeDataPersistenceService
 {
+    public function __construct(private readonly AiringScheduleStore $airings) {}
+
     /**
      * Persist a batch of raw AniList media items in a single transaction.
      *
@@ -433,19 +434,11 @@ class AnimeDataPersistenceService
                     'episode' => $s->episode,
                     'airs_at' => $s->airs_at,
                     'time_until_airing' => $s->time_until_airing,
-                    'created_at' => now(),
-                    'updated_at' => now(),
                 ];
             }
         }
 
-        if (! empty($rows)) {
-            AiringSchedule::upsert(
-                $rows,
-                ['anilist_airing_id'],
-                ['anime_id', 'episode', 'airs_at', 'time_until_airing', 'updated_at'],
-            );
-        }
+        $this->airings->store($rows);
     }
 
     /**
@@ -785,25 +778,13 @@ class AnimeDataPersistenceService
 
     private function upsertAiringSchedulesForAnime(Anime $anime, AnimeData $dto): void
     {
-        if (empty($dto->airing_schedules)) {
-            return;
-        }
-
-        $rows = array_map(fn ($s) => [
+        $this->airings->store(array_values(array_map(fn ($s) => [
             'anime_id' => $anime->id,
             'anilist_airing_id' => $s->anilist_airing_id,
             'episode' => $s->episode,
             'airs_at' => $s->airs_at,
             'time_until_airing' => $s->time_until_airing,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ], $dto->airing_schedules);
-
-        AiringSchedule::upsert(
-            $rows,
-            ['anilist_airing_id'],
-            ['anime_id', 'episode', 'airs_at', 'time_until_airing', 'updated_at'],
-        );
+        ], $dto->airing_schedules)));
     }
 
     private function upsertEpisodesForAnime(Anime $anime, AnimeData $dto): void

@@ -88,6 +88,15 @@ Schedule::command('people:refresh-role-counts')
         Log::error('People role count refresh failed');
     });
 
+// Card 6680: the words behind "Did you mean ...?".
+Schedule::command('search:refresh-words')
+    ->dailyAt('04:45')
+    ->timezone('UTC')
+    ->withoutOverlapping()
+    ->onFailure(function () {
+        Log::error('Search word refresh failed');
+    });
+
 // Refresh top popular cache daily
 Schedule::call(function () {
     Cache::forget('top:popular:100');

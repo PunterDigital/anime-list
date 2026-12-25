@@ -15,6 +15,41 @@ class AnimeBrowseTest extends TestCase
         $this->get('/anime')->assertOk();
     }
 
+    /** The query builder made a list of a search with a comma, and the page answered 500. */
+    public function test_a_search_with_a_comma_works(): void
+    {
+        Anime::factory()->create(['is_adult' => false, 'title_romaji' => 'Komi-san wa, Komyushou desu.', 'title_english' => null]);
+        Anime::factory()->create(['is_adult' => false, 'title_english' => 'Another One']);
+
+        $this->get('/anime?filter[search]='.urlencode('Komi-san wa, Komyushou'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('anime.meta.total', 1));
+        $this->get('/anime?filter[search][]=komi')->assertOk();
+    }
+
+    /** Card 6682: every genre, any of the formats and statuses, a range of years. */
+    public function test_filters_take_several_values(): void
+    {
+        [$action, $comedy] = [Genre::factory()->create(['name' => 'Action']), Genre::factory()->create(['name' => 'Comedy'])];
+        foreach ([
+            ['Both', 'TV', 'FINISHED', 2018, [$action, $comedy]],
+            ['Only Action', 'MOVIE', 'RELEASING', 2020, [$action]],
+            ['Only Comedy', 'OVA', 'HIATUS', 2022, [$comedy]],
+        ] as [$title, $format, $status, $year, $genres]) {
+            Anime::factory()->create(['title_english' => $title, 'format' => $format, 'status' => $status, 'season_year' => $year, 'is_adult' => false])
+                ->genres()->attach(array_column($genres, 'id'));
+        }
+        $titles = fn (string $query) => collect($this->get("/anime?{$query}")->assertOk()->inertiaProps('anime.data'))->pluck('title_english')->sort()->values()->all();
+
+        $this->assertSame(['Both', 'Only Action'], $titles('filter[genre]=Action'));
+        $this->assertSame(['Both'], $titles('filter[genre]=Action,Comedy'));
+        $this->assertSame(['Both', 'Only Action'], $titles('filter[format]=TV,MOVIE'));
+        $this->assertSame(['Only Action', 'Only Comedy'], $titles('filter[status]=RELEASING,HIATUS'));
+        $this->assertSame(['Both', 'Only Action'], $titles('filter[year_from]=2018&filter[year_to]=2020'));
+        $this->assertSame(['Only Comedy'], $titles('filter[year_from]=2021'));
+        $this->assertSame(['Only Action'], $titles('filter[season_year]=2020'));
+    }
+
     public function test_adult_titles_are_excluded_from_the_browse_list(): void
     {
         Anime::factory()->create(['is_adult' => false, 'title_english' => 'Safe Title']);

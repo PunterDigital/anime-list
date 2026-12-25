@@ -67,6 +67,11 @@ class PublicPageFieldsTest extends TestCase
         $row = CardFields::card(['slug' => 'x', 'cover_image_large' => 'large.jpg'] + $card, CardFields::ROW);
         $this->assertArrayNotHasKey('cover_image_medium', $row);
         $this->assertArrayNotHasKey('anilist_id', $row);
+
+        $row = CardFields::card(['average_score' => 7.1, 'bayesian_score' => null] + $card, CardFields::RANKED);
+        $this->assertSame(7.1, $row['average_score']);
+        $row = CardFields::card(['average_score' => 7.1, 'bayesian_score' => 7.4] + $card, CardFields::RANKED);
+        $this->assertArrayNotHasKey('average_score', $row);
     }
 
     public function test_the_filter_options_have_their_own_address(): void

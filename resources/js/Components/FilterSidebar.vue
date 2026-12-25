@@ -1,12 +1,19 @@
 <script setup lang="ts">
 import AppButton from '@/Components/ui/AppButton.vue'
 import AppSelect from '@/Components/ui/AppSelect.vue'
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref, shallowRef } from 'vue'
+import { formatOptions, seasonOptions, statusOptions } from '@/lib/browseOptions'
 import { useFilterOptions } from '@/composables/useFilterOptions'
+import type MultiFilters from '@/Components/MultiFilters.vue'
 import type { BrowseFilters, FilterOption } from '@/types/anime'
 
 const props = defineProps<{
     filters: BrowseFilters
+    canClear: boolean
+    /** Several values per filter (the multi-filters flag). */
+    multi: boolean
+    /** The studio that is on: its name is known before the whole list is here. */
+    studio: FilterOption | null
 }>()
 
 const root = ref<HTMLElement | null>(null)
@@ -15,44 +22,26 @@ const listStatus = computed(() => (failed.value ? "This didn't load. Close and o
 
 // Until the lists are here, a filter that is already on still shows that it is.
 const genreOptions = computed<FilterOption[]>(() => genres.value
-    ?? (props.filters.genre ? [{ id: props.filters.genre, name: props.filters.genre }] : []))
+    ?? props.filters.genre.map((name) => ({ id: name, name })))
 const studioOptions = computed<FilterOption[]>(() => studios.value
-    ?? (props.filters.studio ? [{ id: props.filters.studio, name: 'Loading…' }] : []))
+    ?? (props.studio ? [props.studio] : []))
+
+// If the download fails, the filters with one value stay.
+const several = shallowRef<typeof MultiFilters>()
+const waiting = ref(props.multi)
+onMounted(async () => {
+    if (props.multi) several.value = (await import('@/Components/MultiFilters.vue').catch(() => null))?.default
+    waiting.value = false
+})
 
 function retryIfFailed() {
     if (failed.value) retry()
 }
 
 const emit = defineEmits<{
-    'update:filters': [filters: BrowseFilters]
-    apply: []
+    change: [changed: Partial<BrowseFilters>]
     clear: []
 }>()
-
-const formatOptions = [
-    { id: 'TV', name: 'TV' },
-    { id: 'TV_SHORT', name: 'TV Short' },
-    { id: 'MOVIE', name: 'Movie' },
-    { id: 'OVA', name: 'OVA' },
-    { id: 'ONA', name: 'ONA' },
-    { id: 'SPECIAL', name: 'Special' },
-    { id: 'MUSIC', name: 'Music' },
-]
-
-const statusOptions = [
-    { id: 'RELEASING', name: 'Airing' },
-    { id: 'FINISHED', name: 'Finished' },
-    { id: 'NOT_YET_RELEASED', name: 'Not Yet Aired' },
-    { id: 'CANCELLED', name: 'Cancelled' },
-    { id: 'HIATUS', name: 'Hiatus' },
-]
-
-const seasonOptions = [
-    { id: 'WINTER', name: 'Winter' },
-    { id: 'SPRING', name: 'Spring' },
-    { id: 'SUMMER', name: 'Summer' },
-    { id: 'FALL', name: 'Fall' },
-]
 
 const currentYear = new Date().getFullYear()
 const yearOptions = Array.from({ length: currentYear - 1939 }, (_, i) => ({
@@ -60,41 +49,58 @@ const yearOptions = Array.from({ length: currentYear - 1939 }, (_, i) => ({
     name: String(currentYear + 1 - i),
 }))
 
-function updateFilter(key: keyof BrowseFilters, value: unknown) {
-    emit('update:filters', { ...props.filters, [key]: value || undefined })
-    emit('apply')
+const single = computed(() => !several.value && !waiting.value)
+
+function set(name: keyof BrowseFilters, value: unknown) {
+    emit('change', { [name]: value || undefined })
+}
+
+/** The single lists: the address still holds a list, of one. */
+function setOne(name: 'format' | 'status' | 'genre', value: unknown) {
+    emit('change', { [name]: value ? [value] : [] })
 }
 </script>
 
 <template>
     <div ref="root" class="space-y-4">
-        <div>
+        <component
+            :is="several"
+            v-if="several"
+            :filters="filters"
+            :genres="genreOptions"
+            :years="yearOptions"
+            :failed="failed"
+            @change="$emit('change', $event)"
+            @retry="retry"
+        />
+        <div v-else-if="waiting" role="status" class="h-96 text-sm text-gray-400">Loading…</div>
+        <div v-if="single">
             <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-gray-400">Format</label>
             <AppSelect
                 aria-label="Format"
-                :model-value="filters.format"
+                :model-value="filters.format[0]"
                 :options="formatOptions"
                 option-label="name"
                 option-value="id"
                 placeholder="Any"
                 show-clear
                 class="w-full"
-                @update:model-value="updateFilter('format', $event)"
+                @update:model-value="setOne('format', $event)"
             />
         </div>
 
-        <div>
+        <div v-if="single">
             <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-gray-400">Status</label>
             <AppSelect
                 aria-label="Status"
-                :model-value="filters.status"
+                :model-value="filters.status[0]"
                 :options="statusOptions"
                 option-label="name"
                 option-value="id"
                 placeholder="Any"
                 show-clear
                 class="w-full"
-                @update:model-value="updateFilter('status', $event)"
+                @update:model-value="setOne('status', $event)"
             />
         </div>
 
@@ -109,11 +115,11 @@ function updateFilter(key: keyof BrowseFilters, value: unknown) {
                 placeholder="Any"
                 show-clear
                 class="w-full"
-                @update:model-value="updateFilter('season', $event)"
+                @update:model-value="set('season', $event)"
             />
         </div>
 
-        <div>
+        <div v-if="single">
             <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-gray-400">Year</label>
             <AppSelect
                 aria-label="Year"
@@ -123,16 +129,17 @@ function updateFilter(key: keyof BrowseFilters, value: unknown) {
                 option-value="id"
                 placeholder="Any"
                 show-clear
+                filter
                 class="w-full"
-                @update:model-value="updateFilter('season_year', $event)"
+                @update:model-value="set('season_year', $event)"
             />
         </div>
 
-        <div>
+        <div v-if="single">
             <label class="mb-1.5 block text-xs font-medium uppercase tracking-wider text-gray-400">Genre</label>
             <AppSelect
                 aria-label="Genre"
-                :model-value="filters.genre"
+                :model-value="filters.genre[0]"
                 :options="genreOptions"
                 :empty-text="genres ? undefined : listStatus"
                 option-label="name"
@@ -142,7 +149,7 @@ function updateFilter(key: keyof BrowseFilters, value: unknown) {
                 filter
                 class="w-full"
                 @open="retryIfFailed"
-                @update:model-value="updateFilter('genre', $event)"
+                @update:model-value="setOne('genre', $event)"
             />
         </div>
 
@@ -160,10 +167,10 @@ function updateFilter(key: keyof BrowseFilters, value: unknown) {
                 filter
                 class="w-full"
                 @open="retryIfFailed"
-                @update:model-value="updateFilter('studio', $event)"
+                @update:model-value="set('studio', $event)"
             />
         </div>
 
-        <AppButton size="small" severity="secondary" outlined class="w-full" label="Clear Filters" @click="$emit('clear')" />
+        <AppButton v-if="canClear" size="small" severity="secondary" outlined class="w-full" label="Clear Filters" @click="$emit('clear')" />
     </div>
 </template>

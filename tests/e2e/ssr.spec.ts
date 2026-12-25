@@ -192,9 +192,9 @@ test('shared links have a title, text and picture in the first HTML', async ({ r
     expect(await share('/')).toMatchObject({ ...site, 'og:title': 'AniTrack: discover, track and manage your anime' });
     expect(await share('/anime?page=2')).toMatchObject({
         ...site,
-        'og:title': 'Browse & Search Anime — AniTrack',
+        'og:title': 'Browse & Search Anime - Page 2 — AniTrack',
         'og:description': 'Browse, search and discover anime by title, genre, format, season, and more on AniTrack.',
-        'og:url': `${baseURL}/anime`,
+        'og:url': `${baseURL}/anime?page=2`,
     });
     expect(await share('/schedule')).toMatchObject({ ...site, 'og:description': 'See what anime is airing this week on AniTrack.' });
     expect(await share('/playlist/watch-order-e2e')).toMatchObject({
@@ -396,5 +396,26 @@ test('the CSS is in the HTML once, then comes from the browser cache', async ({ 
     await expect(page.locator('head style[data-file]')).toHaveCount(0);
     await expect(page.locator('head link[rel="stylesheet"][href*="/build/assets/app-"]')).toHaveCount(1);
     await expect(page.getByPlaceholder('Search by title...').first()).toBeVisible();
+    expect(errors).toEqual([]);
+});
+
+// Card 6707: the saved view and the filters in the address are drawn right after a reload.
+test('Browse shows the saved view and the filters of a direct link', async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto('/anime');
+    await page.getByRole('button', { name: 'List view' }).click();
+    await expect(page.getByRole('button', { name: 'Clear Filters' })).toHaveCount(0);
+
+    await page.goto('/anime?filter[format]=TV&sort=-average_score');
+    await expect(page.getByRole('button', { name: 'List view' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('main .grid-cols-2')).toHaveCount(0);
+    const format = page.getByRole('combobox', { name: 'Format' });
+    await expect(format).toHaveText('TV');
+    await expect(format).toHaveCSS('color', 'rgb(255, 255, 255)');
+    await expect(page.getByRole('combobox', { name: 'Sort by' })).toHaveText('Score');
+    await expect(page.getByRole('button', { name: 'Clear Filters' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Grid view' }).click();
+    await expect(page.locator('main .grid-cols-2').first()).toBeVisible();
     expect(errors).toEqual([]);
 });

@@ -17,7 +17,7 @@ export function useDiscoverMood(
 ) {
     const key = computed(() => (selectedMood.value === null ? null : `discover-mood:${selectedMood.value}:${selectedLength.value ?? ''}`))
 
-    const { data, isFetching, isError } = useQuery<MoodResponse>(
+    const { data, isFetching, isError, retry } = useQuery<MoodResponse>(
         key,
         async (signal) => (await http.get<MoodResponse>(
             `/api/discover/mood/${encodeURIComponent(selectedMood.value ?? '')}`,
@@ -35,5 +35,6 @@ export function useDiscoverMood(
         results,
         isLoading: isFetching,
         isError,
+        retry,
     }
 }

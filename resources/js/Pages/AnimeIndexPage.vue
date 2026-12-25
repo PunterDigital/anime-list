@@ -1,41 +1,50 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import AnimeCard from '@/Components/AnimeCard.vue'
 import AppButton from '@/Components/ui/AppButton.vue'
 import FilterSidebar from '@/Components/FilterSidebar.vue'
+import EmptyState from '@/Components/EmptyState.vue'
 import SortBar from '@/Components/SortBar.vue'
-import PaginationBar from '@/Components/PaginationBar.vue'
+import PaginationBar, { numbered, paged } from '@/Components/PaginationBar.vue'
+import { filterChips } from '@/lib/browseOptions'
 import { useBrowseFilters } from '@/composables/useBrowseFilters'
-import type { BrowseCard } from '@/types/anime'
+import type { BrowseCard, BrowseFilters, FilterOption } from '@/types/anime'
 import type { PaginatedResponse } from '@/types/api'
 
 defineOptions({ layout: AppLayout })
 
-defineProps<{
+const props = defineProps<{
+    /** What the search was probably meant to be, when nothing has these words. */
+    suggestion: string | null
+    studio: FilterOption | null
     anime: Pick<PaginatedResponse<BrowseCard>, 'data' | 'meta'>
 }>()
 
-const { filters, applyFilters, clearFilters } = useBrowseFilters()
+const { filters, multi, applyFilters, clearFilters } = useBrowseFilters()
 
-const viewMode = ref<'grid' | 'list'>(
-    (typeof window !== 'undefined' && localStorage.getItem('browse_view') as 'grid' | 'list') || 'grid'
-)
+// The server doesn't know the saved view, so the page starts as a grid on both sides.
+const viewMode = ref<'grid' | 'list'>('grid')
+onMounted(() => {
+    if (localStorage.getItem('browse_view') === 'list') viewMode.value = 'list'
+})
 
 function setViewMode(mode: 'grid' | 'list') {
     viewMode.value = mode
-    if (typeof window !== 'undefined') {
-        localStorage.setItem('browse_view', mode)
-    }
+    localStorage.setItem('browse_view', mode)
+}
+
+const chips = computed(() => filterChips(filters, props.studio))
+const hasActiveFilters = computed(() => !!(filters.search || chips.value.length))
+
+function changeFilters(changed: Partial<BrowseFilters>) {
+    Object.assign(filters, changed)
+    applyFilters()
 }
 
 function updateSort(sort: string | undefined) {
     filters.sort = sort
     applyFilters()
-}
-
-function updateFilters(newFilters: typeof filters) {
-    Object.assign(filters, newFilters)
 }
 
 let searchDebounce: ReturnType<typeof setTimeout> | null = null
@@ -60,9 +69,9 @@ const showMobileFilters = ref(false)
 </script>
 
 <template>
-    <Head title="Browse &amp; Search Anime">
+    <Head :title="numbered('Browse &amp; Search Anime', anime.meta.current_page)">
         <meta name="description" content="Browse, search and discover anime by title, genre, format, season, and more on AniTrack." />
-        <link rel="canonical" :href="route('anime.index')" />
+        <link rel="canonical" :href="paged(route('anime.index'), anime.meta.current_page)" />
     </Head>
 
     <div class="mb-6">
@@ -86,8 +95,10 @@ const showMobileFilters = ref(false)
                 <h2 class="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-400">Filters</h2>
                 <FilterSidebar
                     :filters="filters"
-                    @update:filters="updateFilters"
-                    @apply="applyFilters"
+                    :can-clear="hasActiveFilters"
+                    :studio="studio"
+                    :multi="multi"
+                    @change="changeFilters"
                     @clear="clearFilters"
                 />
             </div>
@@ -96,14 +107,35 @@ const showMobileFilters = ref(false)
         <!-- Main content -->
         <div class="min-w-0 flex-1">
             <!-- Mobile filter toggle -->
-            <AppButton size="small" severity="secondary" outlined class="mb-4 lg:hidden" label="Filters" @click="showMobileFilters = !showMobileFilters" />
+            <div class="mb-4 flex flex-wrap items-center gap-2 lg:hidden">
+                <AppButton
+                    size="small"
+                    severity="secondary"
+                    outlined
+                    :aria-expanded="showMobileFilters"
+                    :label="`Filters${chips.length ? ` (${chips.length})` : ''}`"
+                    @click="showMobileFilters = !showMobileFilters"
+                />
+                <button
+                    v-for="chip in chips"
+                    :key="chip.label"
+                    type="button"
+                    class="rounded-full border border-primary-400 bg-primary-500/10 px-3 py-1.5 text-xs text-primary-300"
+                    :aria-label="`Remove filter ${chip.label}`"
+                    @click="changeFilters(chip.without)"
+                >
+                    {{ chip.label }} <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
 
             <!-- Mobile filters -->
             <div v-if="showMobileFilters" class="mb-4 rounded-lg border border-gray-800 p-4 lg:hidden">
                 <FilterSidebar
                     :filters="filters"
-                    @update:filters="updateFilters"
-                    @apply="applyFilters"
+                    :can-clear="hasActiveFilters"
+                    :studio="studio"
+                    :multi="multi"
+                    @change="changeFilters"
                     @clear="clearFilters"
                 />
             </div>
@@ -131,15 +163,27 @@ const showMobileFilters = ref(false)
                         :eager="index < 2"
                     />
                 </div>
-                <div v-else class="py-16 text-center">
-                    <p class="text-gray-500">No anime found matching your filters.</p>
-                    <button
-                        class="mt-2 text-sm text-primary-400 hover:text-primary-300"
-                        @click="clearFilters"
-                    >
-                        Clear all filters
-                    </button>
-                </div>
+                <EmptyState
+                    v-else-if="suggestion"
+                    title="No anime found"
+                    :text="`Nothing matches &quot;${filters.search}&quot;.`"
+                    :action="`Did you mean &quot;${suggestion}&quot;?`"
+                    @action="changeFilters({ search: suggestion })"
+                />
+                <EmptyState
+                    v-else-if="filters.search && !chips.length"
+                    title="No anime found"
+                    :text="`Nothing matches &quot;${filters.search}&quot;.`"
+                    action="Clear search"
+                    @action="changeFilters({ search: undefined })"
+                />
+                <EmptyState
+                    v-else
+                    title="No anime found"
+                    :text="hasActiveFilters ? 'Nothing matches your search and filters.' : undefined"
+                    :action="hasActiveFilters ? 'Clear all filters' : undefined"
+                    @action="clearFilters"
+                />
             </div>
 
             <div class="mt-8">

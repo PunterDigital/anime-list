@@ -1,5 +1,13 @@
+<script lang="ts">
+/** "Voice Actors - Page 3": the browser's title from page 2 on (card 6693). */
+export const numbered = (title: string, page: number) => (page > 1 ? `${title} - Page ${page}` : title)
+/** Every page is its own address for search engines; page 1 has no number. */
+export const paged = (url: string, page: number) => (page > 1 ? `${url}?page=${page}` : url)
+</script>
+
 <script setup lang="ts">
-import { router } from '@inertiajs/vue3'
+import { computed } from 'vue'
+import { usePage } from '@inertiajs/vue3'
 
 const props = defineProps<{
     currentPage: number
@@ -7,74 +15,49 @@ const props = defineProps<{
     total: number
 }>()
 
-function goToPage(page: number) {
-    if (page < 1 || page > props.lastPage || page === props.currentPage) return
+const page = usePage()
 
-    const params = new URLSearchParams(window.location.search)
-    params.set('page', String(page))
-
-    router.get(`${window.location.pathname}?${params.toString()}`, {}, {
-        preserveState: true,
-        preserveScroll: false,
-    })
+/** Real links (card 6693), with the filters of this address. */
+function href(number: number) {
+    const [path, query] = page.url.split('?')
+    const params = new URLSearchParams(query)
+    if (number > 1) params.set('page', String(number))
+    else params.delete('page')
+    return params.size ? `${path}?${params}` : path!
 }
 
-function visiblePages(): number[] {
-    const pages: number[] = []
-    const start = Math.max(1, props.currentPage - 2)
-    const end = Math.min(props.lastPage, props.currentPage + 2)
-
-    for (let i = start; i <= end; i++) {
-        pages.push(i)
+// The first, the last and two around this one; null is a gap.
+const numbers = computed(() => {
+    const pages: (number | null)[] = []
+    for (let n = 1; n <= props.lastPage; n++) {
+        if (n === 1 || n === props.lastPage || Math.abs(n - props.currentPage) <= 2) pages.push(n)
+        else if (pages[pages.length - 1] !== null) pages.push(null)
     }
     return pages
-}
+})
+
+const item = 'rounded-lg px-2.5 py-2 text-sm transition sm:px-3'
+const link = `${item} text-gray-400 hover:bg-gray-800`
 </script>
 
 <template>
-    <nav v-if="lastPage > 1" class="flex items-center justify-center gap-1">
-        <button
-            class="rounded-lg px-3 py-2 text-sm text-gray-400 transition hover:bg-gray-800 disabled:opacity-30 disabled:cursor-not-allowed"
-            :disabled="currentPage === 1"
-            @click="goToPage(currentPage - 1)"
-        >
-            Prev
-        </button>
-
-        <button
-            v-if="visiblePages()[0] > 1"
-            class="rounded-lg px-3 py-2 text-sm text-gray-400 transition hover:bg-gray-800"
-            @click="goToPage(1)"
-        >
-            1
-        </button>
-        <span v-if="visiblePages()[0] > 2" class="px-1 text-gray-600">&hellip;</span>
-
-        <button
-            v-for="page in visiblePages()"
-            :key="page"
-            class="rounded-lg px-3 py-2 text-sm transition"
-            :class="page === currentPage ? 'bg-primary-600 text-white' : 'text-gray-400 hover:bg-gray-800'"
-            @click="goToPage(page)"
-        >
-            {{ page }}
-        </button>
-
-        <span v-if="visiblePages()[visiblePages().length - 1] < lastPage - 1" class="px-1 text-gray-600">&hellip;</span>
-        <button
-            v-if="visiblePages()[visiblePages().length - 1] < lastPage"
-            class="rounded-lg px-3 py-2 text-sm text-gray-400 transition hover:bg-gray-800"
-            @click="goToPage(lastPage)"
-        >
-            {{ lastPage }}
-        </button>
-
-        <button
-            class="rounded-lg px-3 py-2 text-sm text-gray-400 transition hover:bg-gray-800 disabled:opacity-30 disabled:cursor-not-allowed"
-            :disabled="currentPage === lastPage"
-            @click="goToPage(currentPage + 1)"
-        >
-            Next
-        </button>
+    <nav v-if="lastPage > 1" aria-label="Pages" class="flex flex-wrap items-center justify-center gap-1">
+        <Link v-if="currentPage > 1" :href="href(currentPage - 1)" preserve-state rel="prev" :class="link">Prev</Link>
+        <span v-else aria-disabled="true" :class="item" class="text-gray-400 opacity-30">Prev</span>
+        <template v-for="(number, index) in numbers" :key="number ?? `gap-${index}`">
+            <span v-if="number === null" class="px-1 text-gray-400">&hellip;</span>
+            <Link
+                v-else
+                :href="href(number)"
+                preserve-state
+                :aria-label="`Page ${number}`"
+                :aria-current="number === currentPage ? 'page' : undefined"
+                :class="number === currentPage ? `${item} bg-primary-600 text-white` : link"
+            >
+                {{ number }}
+            </Link>
+        </template>
+        <Link v-if="currentPage < lastPage" :href="href(currentPage + 1)" preserve-state rel="next" :class="link">Next</Link>
+        <span v-else aria-disabled="true" :class="item" class="text-gray-400 opacity-30">Next</span>
     </nav>
 </template>

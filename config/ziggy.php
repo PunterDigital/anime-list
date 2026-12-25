@@ -16,7 +16,7 @@ return [
         'public' => [
             '!admin.*', '!horizon.*',
             '!api.v1.*', '!api.list.*', '!api.playlists.*', '!api.discover.*', '!api.anime.*',
-            '!storage.*', '!sanctum.*', '!version', '!blog.feed', '!blog.image',
+            '!storage.*', '!sanctum.*', '!version', '!blog.feed', '!blog.image', '!api.search', '!account.restore', '!password.reset',
         ],
     ],
 ];

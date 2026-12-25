@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import AnimeCard from '@/Components/AnimeCard.vue'
+import AnimeCardSkeleton from '@/Components/AnimeCardSkeleton.vue'
+import EmptyState from '@/Components/EmptyState.vue'
 import CoverImage from '@/Components/CoverImage.vue'
 import ScoreBadge from '@/Components/ScoreBadge.vue'
 import SearchBar from '@/Components/SearchBar.vue'
@@ -62,19 +64,36 @@ onMounted(() => { if (props.continueWatching) loadContinue() })
 const selectedMood = ref<string | null>(null)
 const selectedLength = ref<DiscoverLength | null>(null)
 
-const { results: moodResults, isLoading: moodLoading } = useDiscoverMood(
+const { results: moodResults, isLoading: moodLoading, isError: moodFailed, retry: retryMood } = useDiscoverMood(
     selectedMood,
     selectedLength,
 )
 
-const activeMood = computed(() => selectedMood.value)
+const activeMood = computed(() => props.moods.find((mood) => mood.slug === selectedMood.value))
+const moodCount = computed(() => {
+    if (moodLoading.value) return 'searching…'
+    if (moodFailed.value) return "didn't load"
+    return `${moodResults.value.length} ${moodResults.value.length === 1 ? 'match' : 'matches'}`
+})
+
+// Card 6708: the matches open under the cards, below the screen. The loading row is as
+// high as the matches, so one scroll right away is enough.
+const moodSection = ref<HTMLElement | null>(null)
+function showMatches() {
+    nextTick(() => moodSection.value?.scrollIntoView({
+        block: 'nearest',
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    }))
+}
 
 function selectMood(slug: string) {
     selectedMood.value = selectedMood.value === slug ? null : slug
+    showMatches()
 }
 
 function toggleLength(value: DiscoverLength) {
     selectedLength.value = selectedLength.value === value ? null : value
+    showMatches()
 }
 
 function displayTitle(anime: RowCard): string {
@@ -158,9 +177,10 @@ function airedAgo(iso: string): string {
                     v-for="mood in moods"
                     :key="mood.slug"
                     type="button"
-                    class="relative flex items-start overflow-hidden rounded-xl border p-4 text-left transition"
+                    class="relative flex flex-col overflow-hidden rounded-xl border p-4 text-left transition"
+                    :aria-pressed="selectedMood === mood.slug"
                     :class="[
-                        activeMood === mood.slug
+                        selectedMood === mood.slug
                             ? 'border-primary-400 ring-2 ring-primary-400/40'
                             : 'border-gray-800 hover:border-gray-700',
                     ]"
@@ -188,6 +208,7 @@ function airedAgo(iso: string): string {
                     :key="opt.value"
                     type="button"
                     class="rounded-full border px-3 py-1 text-xs transition"
+                    :aria-pressed="selectedLength === opt.value"
                     :class="[
                         selectedLength === opt.value
                             ? 'border-primary-400 bg-primary-500/10 text-primary-300'
@@ -200,10 +221,13 @@ function airedAgo(iso: string): string {
             </div>
 
             <!-- Mood results (horizontal scroller) -->
-            <div v-if="activeMood" class="mt-8">
-                <div v-if="moodLoading" class="py-12 text-center text-gray-500">
-                    Finding matches…
+            <div v-if="activeMood" ref="moodSection" class="mt-8 scroll-mb-4 scroll-mt-20">
+                <h3 class="mb-4 text-lg font-semibold text-gray-100" aria-live="polite">{{ activeMood.label }}: {{ moodCount }}</h3>
+                <div v-if="moodLoading" class="flex gap-4 overflow-hidden pb-4" aria-hidden="true">
+                    <!-- pb-6: room for a title on two lines, which most rows have. -->
+                    <AnimeCardSkeleton v-for="n in 8" :key="n" class="w-[40%] shrink-0 sm:w-44 pb-6" />
                 </div>
+                <EmptyState v-else-if="moodFailed" failed @action="retryMood" />
                 <div
                     v-else-if="moodResults.length"
                     class="flex gap-4 overflow-x-auto pb-4"
@@ -216,9 +240,7 @@ function airedAgo(iso: string): string {
                         <AnimeCard :anime="anime" view-mode="grid" />
                     </div>
                 </div>
-                <div v-else class="py-12 text-center text-gray-500">
-                    No matches for that combination. Try a different length.
-                </div>
+                <EmptyState v-else title="No matches" text="Try another mood or length." />
             </div>
         </section>
 

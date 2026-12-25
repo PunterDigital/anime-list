@@ -62,6 +62,8 @@ test('an anime page arrives with its title and synopsis', async ({ page, request
     const html = appHtml(await (await request.get(path)).text());
     expect(html).toMatch(new RegExp(`<h1[^>]*>\\s*${ANIME}`));
     expect(html).toContain('A story used by the end-to-end tests');
+    // Card 6690: the facts are there without waiting for JavaScript.
+    expect(html).toMatch(/data-test="anime-facts"[^>]*>\s*(★ \d+\.\d · )?12 episodes · Finished/);
 
     const errors = collectErrors(page);
     await page.goto(path);

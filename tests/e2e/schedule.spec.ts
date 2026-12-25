@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, localDateIn, mondayOf, zoneLabel } from '../../resources/js/lib/timeZones';
+import { changeProps } from './pageProps';
 
 function collectErrors(page: Page): string[] {
     const errors: string[] = [];
@@ -15,35 +16,24 @@ type Slot = { episode: number; airs_at: string; title?: string; score?: number }
 /** Opens /schedule at a fixed moment with these shows, whatever day the test runs on. */
 async function openSchedule(page: Page, now: string, mondays: [string, string], slots: Slot[], path = '/schedule') {
     await page.clock.install({ time: new Date(now) });
-    await page.route((url) => url.pathname === '/schedule', async (route) => {
-        const response = await route.fetch();
-        const html = (await response.text()).replace(
-            /(<script[^>]*data-page="app"[^>]*>)([\s\S]*?)(<\/script>)/,
-            (_, open: string, json: string, close: string) => {
-                const data = JSON.parse(json);
-                Object.assign(data.props, {
-                    server_now: Date.parse(now),
-                    firstMonday: mondays[0],
-                    lastMonday: mondays[1],
-                    slots: slots.map(({ episode, airs_at, title, score }, id) => ({
-                        id,
-                        episode,
-                        airs_at,
-                        anime: {
-                            id,
-                            slug: 'cowboy-bebop',
-                            title_romaji: title ?? `Show ${episode}`,
-                            title_english: null,
-                            cover_image_medium: null,
-                            average_score: score ?? null,
-                        },
-                    })),
-                });
-                return open + JSON.stringify(data).replace(/</g, '\\u003c') + close;
+    await changeProps(page, '/schedule', (props) => Object.assign(props, {
+        server_now: Date.parse(now),
+        firstMonday: mondays[0],
+        lastMonday: mondays[1],
+        slots: slots.map(({ episode, airs_at, title, score }, id) => ({
+            id,
+            episode,
+            airs_at,
+            anime: {
+                id,
+                slug: 'cowboy-bebop',
+                title_romaji: title ?? `Show ${episode}`,
+                title_english: null,
+                cover_image_medium: null,
+                average_score: score ?? null,
             },
-        );
-        await route.fulfill({ response, body: html });
-    });
+        })),
+    }));
     await page.goto(path);
 }
 

@@ -861,6 +861,8 @@ class AnimeDataPersistenceService
             'episode_count_unknown' => $dto->episode_count_unknown,
             'aired_from' => $dto->aired_from,
             'aired_to' => $dto->aired_to,
+            'aired_from_precision' => $dto->aired_from_precision,
+            'aired_to_precision' => $dto->aired_to_precision,
             'synopsis' => $dto->synopsis,
             // Upserts bypass model events, so the count is computed here too.
             'synopsis_word_count' => Anime::countSynopsisWords($dto->synopsis),

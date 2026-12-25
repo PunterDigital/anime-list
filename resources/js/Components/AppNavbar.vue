@@ -34,9 +34,10 @@ const menuOpen = useDisclosure('menu')
 const searchOpen = useDisclosure('search')
 const accountOpen = useDisclosure('account')
 
-const link = 'text-gray-400 hover:text-gray-100 transition aria-[current]:text-gray-100 aria-[current]:underline underline-offset-8 decoration-primary-400 decoration-2'
+const link = 'text-gray-400 hover:text-gray-100 transition'
+const linkTo = (href: string) => (current(href) ? 'text-gray-100 underline underline-offset-8 decoration-primary-400 decoration-2' : link)
 const iconButton = 'p-1.5 text-gray-400 hover:text-gray-100 transition'
-const menuItem = 'block w-full px-4 py-2 text-left text-sm text-gray-300 hover:bg-gray-800 hover:text-gray-100 aria-[current]:bg-gray-800 aria-[current]:text-gray-100'
+const menuItem = 'block w-full px-4 py-2 text-left text-sm text-gray-300 hover:bg-gray-800 hover:text-gray-100 aria-[current]:bg-gray-800'
 const panel = 'absolute inset-x-0 top-full border-b border-gray-800 bg-gray-950 shadow-xl'
 </script>
 
@@ -57,7 +58,7 @@ const panel = 'absolute inset-x-0 top-full border-b border-gray-800 bg-gray-950 
                 </div>
                 <Link :href="route('home')" class="text-xl font-bold text-primary-400">AniTrack</Link>
                 <div class="hidden md:flex items-center gap-4">
-                    <Link v-for="item in sections" :key="item.href" :href="item.href" :aria-current="current(item.href)" :class="link">{{ item.label }}</Link>
+                    <Link v-for="item in sections" :key="item.href" :href="item.href" :aria-current="current(item.href)" :class="linkTo(item.href)">{{ item.label }}</Link>
                 </div>
             </div>
             <SearchBar placeholder="Search" class="hidden min-w-0 max-w-xs flex-1 lg:block" />
@@ -78,7 +79,7 @@ const panel = 'absolute inset-x-0 top-full border-b border-gray-800 bg-gray-950 
                         :key="item.href"
                         :href="item.href"
                         :aria-current="current(item.href)"
-                        :class="[link, index ? 'hidden md:inline' : 'whitespace-nowrap']"
+                        :class="[linkTo(item.href), index ? 'hidden md:inline' : 'whitespace-nowrap']"
                     >
                         {{ item.label }}
                     </Link>

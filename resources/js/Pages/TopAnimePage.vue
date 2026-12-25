@@ -35,10 +35,6 @@ function animeUrl(anime: RankedCard): string {
     <Head :title="metric === 'rated' ? 'Top Rated Anime' : 'Most Popular Anime'">
         <meta name="description" :content="metric === 'rated' ? 'The highest rated anime of all time.' : 'The most popular anime of all time.'" />
         <link rel="canonical" :href="metric === 'rated' ? route('top.rated') : route('top.popular')" />
-        <meta property="og:title" :content="metric === 'rated' ? 'Top 100 Rated Anime — AniTrack' : 'Top 100 Most Popular Anime — AniTrack'" />
-        <meta property="og:description" :content="metric === 'rated' ? 'The highest rated anime of all time.' : 'The most popular anime of all time.'" />
-        <meta property="og:type" content="website" />
-        <meta name="twitter:card" content="summary" />
     </Head>
 
     <div class="mx-auto max-w-5xl space-y-6">

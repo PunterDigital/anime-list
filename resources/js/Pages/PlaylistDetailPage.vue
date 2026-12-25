@@ -18,7 +18,10 @@ function displayTitle(anime: { title_english: string | null; title_romaji: strin
 </script>
 
 <template>
-    <Head :title="playlist.title" />
+    <Head :title="playlist.title">
+        <meta name="description" :content="playlist.description || `A playlist by ${playlist.user.username}, ${playlist.item_count} anime.`" />
+        <link rel="canonical" :href="route('playlist.show', { playlist: playlist.slug })" />
+    </Head>
     <div class="max-w-3xl mx-auto">
         <!-- Header -->
         <div class="mb-6">

@@ -11,7 +11,7 @@ import type { BlogPostFull, BlogPostSeo } from '@/types/blog'
 
 defineOptions({ layout: AppLayout })
 
-const props = defineProps<{
+defineProps<{
     post: BlogPostFull
     preview: boolean
     seo: BlogPostSeo
@@ -19,7 +19,6 @@ const props = defineProps<{
 
 const page = usePage<{ auth: { user: { is_admin?: boolean } | null } }>()
 const isAdmin = computed(() => !!page.props.auth?.user?.is_admin)
-const ogTitle = computed(() => props.seo.title)
 </script>
 
 <template>
@@ -28,17 +27,8 @@ const ogTitle = computed(() => props.seo.title)
         <meta v-if="seo.noindex" name="robots" content="noindex,nofollow" />
         <link rel="canonical" :href="seo.url" />
         <link rel="alternate" type="application/rss+xml" title="AniTrack Blog" :href="seo.feed" />
-        <meta property="og:title" :content="ogTitle" />
-        <meta property="og:description" :content="seo.description" />
-        <meta property="og:url" :content="seo.url" />
-        <meta property="og:type" content="article" />
-        <meta v-if="seo.image" property="og:image" :content="seo.image" />
         <meta v-if="seo.published_time" property="article:published_time" :content="seo.published_time" />
         <meta v-if="seo.modified_time" property="article:modified_time" :content="seo.modified_time" />
-        <meta name="twitter:card" :content="seo.image ? 'summary_large_image' : 'summary'" />
-        <meta name="twitter:title" :content="ogTitle" />
-        <meta name="twitter:description" :content="seo.description" />
-        <meta v-if="seo.image" name="twitter:image" :content="seo.image" />
     </Head>
 
     <article class="mx-auto max-w-3xl space-y-6 py-4" data-test="blog-post">

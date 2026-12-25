@@ -436,3 +436,10 @@ as `php <that dir>/composer/composer.phar`.
   that doesn't undo it. E2E: `ready-to-watch.spec.ts`, on the empty list of `offline-e2e`.
 - List scores are whole numbers from 0 to 10, stored, sent and shown the same (card 6634); only AniList's own scores
   on `anime` are 0-100. The extension checks its score field in `chrome-extension/src/lib/score.ts` (`npm test` there).
+- Share previews (card 6716): the root view prints every `og:*` and `twitter:*` tag from `App\Support\ShareTags`; never write
+  them in a page's `<Head>`. A page's own title, description and canonical link are picked up from the SSR head. Call `ShareTags::set()` in
+  the controller when the page has a picture or a better text, never for something private. The site's picture comes from
+  `node scripts/share-picture.mjs`; a new one gets a new file name. They only change on a first load, not on Inertia visits.
+- Playlists (card 6675): the slug is made once, so a rename keeps the address. Title, description and Public need Save; the items
+  save by themselves, one request after the other (`saveItems` in `PlaylistEditPage.vue`), since a new order has to match the items.
+  E2E: `playlists.spec.ts` as `playlist-e2e`.

@@ -11,8 +11,10 @@ use App\Models\Playlist;
 use App\Models\PlaylistItem;
 use App\Services\FeatureFlagService;
 use App\Services\PlaylistService;
+use App\Support\ShareTags;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -50,7 +52,7 @@ class PlaylistController extends Controller
         ]);
     }
 
-    public function show(Playlist $playlist, Request $request): Response
+    public function show(Playlist $playlist, Request $request, ShareTags $share): Response
     {
         if (! $this->featureFlags->active('playlists', $playlist->user)) {
             abort(404);
@@ -61,6 +63,15 @@ class PlaylistController extends Controller
         }
 
         $this->playlistService->getPlaylistWithItems($playlist, includeNsfw: $request->user() !== null);
+
+        if ($playlist->is_public) {
+            $cover = $playlist->items->first()?->anime;
+            $share->set(
+                title: $playlist->title,
+                description: Str::limit(trim("By {$playlist->user->username}, {$playlist->items->count()} anime. {$playlist->description}"), 200),
+                image: $cover?->cover_image_large ?: $cover?->cover_image_medium,
+            );
+        }
 
         return Inertia::render('PlaylistDetailPage', [
             'playlist' => new PlaylistResource($playlist),

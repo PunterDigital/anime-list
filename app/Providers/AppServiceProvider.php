@@ -6,6 +6,7 @@ use App\Models\Passkey;
 use App\Services\AniListClient;
 use App\Services\FeatureFlagService;
 use App\Support\ApiTokenLifetime;
+use App\Support\ShareTags;
 use GuzzleHttp\Client;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -30,6 +31,7 @@ class AppServiceProvider extends ServiceProvider
         Passkeys::usePasskeyModel(Passkey::class);
 
         $this->app->scoped(FeatureFlagService::class);
+        $this->app->scoped(ShareTags::class);
 
         $this->app->singleton(AniListClient::class, function ($app) {
             $guzzle = new Client([

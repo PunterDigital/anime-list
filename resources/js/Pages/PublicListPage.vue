@@ -84,11 +84,6 @@ const sortOptions = [
     <Head :title="`${profile.name}'s Anime List`">
         <meta name="description" :content="`Browse ${profile.name}'s anime list on AniTrack.`" />
         <link rel="canonical" :href="route('profile.list', { user: profile.username })" />
-        <meta property="og:title" :content="`${profile.name}'s Anime List — AniTrack`" />
-        <meta property="og:description" :content="`Browse ${profile.name}'s anime list on AniTrack.`" />
-        <meta v-if="profile.avatar_url" property="og:image" :content="profile.avatar_url" />
-        <meta property="og:type" content="website" />
-        <meta name="twitter:card" content="summary" />
     </Head>
     <div class="space-y-4">
         <!-- Private list message -->

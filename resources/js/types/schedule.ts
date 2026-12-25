@@ -13,6 +13,3 @@ export interface ScheduleSlot {
     airs_at: string // ISO8601 UTC
     anime: ScheduleAnime | null
 }
-
-// Keyed by UTC date string "YYYY-MM-DD"
-export type ScheduleDayMap = Record<string, ScheduleSlot[]>

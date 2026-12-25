@@ -51,27 +51,32 @@ export interface ListEntryPayload {
     is_private?: boolean
 }
 
+/** What importing would do with a title (card 6678), as MalImportService names it. */
+export type MalPreviewState = 'new' | 'on_list' | 'look_up' | 'not_found'
+
 export interface MalPreviewEntry {
-    mal_id: number | null
     title: string
     status: ListStatus
     score: number
     progress: number
-    started_at: string | null
-    completed_at: string | null
+    state: MalPreviewState
 }
 
 export interface ImportNotFoundEntry {
-    mal_id: number
+    mal_id: number | null
     title: string
 }
 
 export interface ImportResult {
+    /** Everything written; `updated` is the part that was on the list before. */
     imported: number
+    updated: number
     skipped: number
     errors: number
     total: number
-    not_found?: ImportNotFoundEntry[]
+    skipped_titles: string[]
+    not_found: ImportNotFoundEntry[]
+    failed: string[]
 }
 
 export interface ImportStatus {

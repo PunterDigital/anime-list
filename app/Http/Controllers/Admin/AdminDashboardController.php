@@ -19,7 +19,7 @@ class AdminDashboardController extends Controller
             'new_users_this_month' => User::where('created_at', '>=', now()->startOfMonth())->count(),
             'total_anime' => Anime::count(),
             'total_list_entries' => UserAnimeList::count(),
-            'total_episodes_watched' => (int) UserAnimeList::sum('progress'),
+            'total_episodes_watched' => UserAnimeList::sumWatchedEpisodes(UserAnimeList::query()),
             'active_users_today' => UserAnimeList::where('updated_at', '>=', now()->startOfDay())
                 ->distinct('user_id')
                 ->count('user_id'),

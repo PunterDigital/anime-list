@@ -3,9 +3,11 @@
 namespace App\Models;
 
 use App\Services\AnimeRatingService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class UserAnimeList extends Model
@@ -34,6 +36,17 @@ class UserAnimeList extends Model
         self::STATUS_ON_HOLD,
         self::STATUS_DROPPED,
     ];
+
+    /** Statuses for something not started yet: the first episode moves it to Watching (card 6668). */
+    public const NOT_STARTED = [
+        self::STATUS_PLAN_TO_WATCH,
+        self::STATUS_READY_TO_WATCH,
+    ];
+
+    /** The most episodes an entry takes when the anime's own total isn't known (card 6677). */
+    public const MAX_PROGRESS = 9999;
+
+    public const MAX_NOTES_LENGTH = 2000;
 
     protected $fillable = [
         'user_id',
@@ -86,6 +99,27 @@ class UserAnimeList extends Model
     public function anime(): BelongsTo
     {
         return $this->belongsTo(Anime::class);
+    }
+
+    /**
+     * The episodes to show and count. Adding used to accept any number, so some
+     * rows are over the anime's total (card 6677); they're capped here, and the
+     * stored number stays in case AniList's total was the wrong one.
+     */
+    public function watchedEpisodes(): int
+    {
+        $total = $this->relationLoaded('anime') ? $this->anime?->episodes : null;
+
+        return $total ? min($this->progress, $total) : $this->progress;
+    }
+
+    /** The sum of watchedEpisodes() over a query of list entries. */
+    public static function sumWatchedEpisodes(Builder|Relation $entries): int
+    {
+        return (int) $entries
+            ->leftJoin('anime', 'anime.id', '=', 'user_anime_lists.anime_id')
+            ->selectRaw('SUM(CASE WHEN anime.episodes > 0 AND user_anime_lists.progress > anime.episodes THEN anime.episodes ELSE user_anime_lists.progress END) AS watched')
+            ->value('watched');
     }
 
     public function getDisplayScoreAttribute(): ?int

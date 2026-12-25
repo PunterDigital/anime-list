@@ -165,7 +165,7 @@ function setTab(key: TabKey) {
 const statusMenuOpen = ref(false)
 const statusMenuRef = ref<HTMLElement | null>(null)
 const editModalOpen = ref(false)
-const { addEpisode, setStatus } = useListEntries()
+const { addEpisode, setStatus, offerUndo } = useListEntries(openEditModal)
 const entry = computed(() => currentEntryFor(props.anime.id!, props.list_entry))
 
 function reloadEntry() {
@@ -175,10 +175,10 @@ function reloadEntry() {
 
 const toast = useToast()
 const actionBar = ref<HTMLElement | null>(null)
-let editingNew = false
+let editing: ListEntryResource | null = null
 
 function openEditModal() {
-    editingNew = !entry.value
+    editing = entry.value
     editModalOpen.value = true
 }
 
@@ -192,7 +192,7 @@ async function closeEditModal() {
 function onSaved(saved: ListEntryResource) {
     toast.add({
         severity: 'success',
-        summary: editingNew ? 'Added to List' : 'List Updated',
+        summary: editing ? 'List Updated' : 'Added to List',
         detail: `${displayTitle(props.anime)} — ${LIST_STATUS_LABELS[saved.status]}`,
         life: 3000,
     })
@@ -201,8 +201,8 @@ function onSaved(saved: ListEntryResource) {
 }
 
 function onDeleted() {
-    toast.add({ severity: 'info', summary: 'Removed from List', detail: displayTitle(props.anime), life: 3000 })
-    closeEditModal()
+    editModalOpen.value = false
+    offerUndo(editing!, displayTitle(props.anime))
     reloadEntry()
 }
 

@@ -71,6 +71,8 @@ class E2ESeeder extends Seeder
             Anime::factory()->finished()->create([
                 'title_english' => $english,
                 'title_romaji' => $romaji,
+                // Their real numbers on MyAnimeList, for import.spec.ts (card 6678).
+                'mal_id' => [52991, 1, 32182][$i],
                 'format' => 'TV',
                 'episodes' => 12,
                 // The CSP only allows AniList image hosts, so no placeholder URLs.
@@ -303,9 +305,12 @@ class E2ESeeder extends Seeder
             'list_is_public' => true,
             'created_at' => '2026-01-02 03:00:00',
         ]);
+        // No total: 1,234 of 12 episodes would count as 12 (card 6677).
+        $endless = $this->ratingTitle('Endless E2E Show', 'endless-e2e-show');
+        $endless->forceFill(['episodes' => null, 'popularity' => 0])->save();
         UserAnimeList::factory()->create([
             'user_id' => $far->id,
-            'anime_id' => $kumo->id,
+            'anime_id' => $endless->id,
             'status' => UserAnimeList::STATUS_WATCHING,
             'progress' => 1234,
         ]);
@@ -354,7 +359,24 @@ class E2ESeeder extends Seeder
             ]);
         }
         $this->ratingTitle('Track E2E New', 'track-e2e-new');
+        $this->ratingTitle('Rules E2E Show', 'rules-e2e-show');
+        User::factory()->create(['name' => 'Rules E2E', 'username' => 'rules-e2e', 'email' => 'rules-e2e@example.com']);
         app(FeatureFlagService::class)->activateForUser('playlists', $tracker);
+
+        // Card 6679: home's "Continue watching" (continue-watching.spec.ts).
+        $watcher = User::factory()->create(['name' => 'Watcher E2E', 'username' => 'watcher-e2e', 'email' => 'watcher-e2e@example.com']);
+        app(FeatureFlagService::class)->activateForUser('continue-watching', $watcher);
+        app(FeatureFlagService::class)->activateForUser('picked-for-you', $watcher);
+        foreach (['Older' => ['watching', 3], 'Newer' => ['watching', 10], 'Planned' => ['plan_to_watch', 0]] as $name => [$status, $progress]) {
+            UserAnimeList::factory()->create([
+                'user_id' => $watcher->id,
+                'anime_id' => $this->ratingTitle("Continue E2E {$name}", 'continue-e2e-'.strtolower($name))->id,
+                'status' => $status,
+                'progress' => $progress,
+                'score' => 0,
+                'updated_at' => now()->subDays($name === 'Older' ? 5 : 2),
+            ]);
+        }
 
         // Card 6662: switches the list between public and private (list-visibility.spec.ts).
         $visibility = User::factory()->create([
@@ -394,6 +416,20 @@ class E2ESeeder extends Seeder
             'email' => 'forgetful-e2e@example.com',
             'token' => Hash::make(self::RESET_TOKEN),
             'created_at' => now(),
+        ]);
+
+        // Card 6697: closes its account and brings it back (delete-account.spec.ts).
+        app(FeatureFlagService::class)->setGlobalStatus('account-deletion', 'everyone');
+        $leaver = User::factory()->create([
+            'name' => 'Leaver E2E',
+            'username' => 'leaver-e2e',
+            'email' => 'leaver-e2e@example.com',
+            'list_is_public' => true,
+        ]);
+        UserAnimeList::factory()->create([
+            'user_id' => $leaver->id,
+            'anime_id' => $kumo->id,
+            'status' => UserAnimeList::STATUS_WATCHING,
         ]);
 
         // Card 6676: the 125 titles of shelf-e2e have more genres than one line fits, seven titles or so each.

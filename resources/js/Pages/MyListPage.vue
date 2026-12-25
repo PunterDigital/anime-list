@@ -21,7 +21,7 @@ const props = defineProps<{
     entries: ListEntryResource[]
 }>()
 
-const { addEpisode } = useListEntries()
+const { addEpisode, offerUndo } = useListEntries(openEdit)
 const entries = computed(() => currentEntries(props.entries))
 
 const page = usePage<{ auth: { user: import('@/types').User } }>()
@@ -87,6 +87,8 @@ function onSaved(entry: ListEntryResource) {
 
 function onDeleted() {
     showEditModal.value = false
+    const entry = editingEntry.value!
+    offerUndo(entry, entry.anime?.title_english || entry.anime?.title_romaji || '')
 }
 </script>
 

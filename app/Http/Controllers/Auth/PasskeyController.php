@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\Passkey;
 use App\Models\User;
+use App\Services\AccountDeletionService;
+use App\Support\ClosedAccountSession;
 use App\Support\RedirectPath;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -67,13 +69,20 @@ class PasskeyController extends Controller
         return response()->json(['options' => WebAuthn::toBrowserArray($options)]);
     }
 
-    public function login(PasskeyVerificationRequest $request, VerifyPasskey $verify): JsonResponse
+    public function login(PasskeyVerificationRequest $request, VerifyPasskey $verify, AccountDeletionService $accounts): JsonResponse
     {
         $passkey = $verify($request->credential(), $request->verificationOptions());
 
         // A soft-deleted account's passkey still verifies (App\Models\Passkey
         // loads deleted users, so the package's event gets one): refuse it here.
         $user = $passkey->user;
+
+        // Unless its owner closed it: then they can bring it back (card 6697).
+        if ($user instanceof User && $accounts->isRestorable($user)) {
+            ClosedAccountSession::put($request, $user, $request->remember());
+
+            return response()->json(['redirect' => route('account.restore')]);
+        }
 
         if (! $user instanceof User || $user->trashed() || ! Passkeys::allowsLogin($request, $passkey)) {
             throw InvalidPasskeyException::make('Unable to sign in with this account.');

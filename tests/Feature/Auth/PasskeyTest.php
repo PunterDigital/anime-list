@@ -101,15 +101,43 @@ class PasskeyTest extends TestCase
         $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.1']);
 
         for ($i = 0; $i < 5; $i++) {
-            $this->getJson(route('passkeys.login.options'))->assertOk();
+            $this->postJson(route('passkeys.login'), [])->assertUnprocessable();
         }
 
-        $this->getJson(route('passkeys.login.options'))->assertTooManyRequests();
+        $this->postJson(route('passkeys.login'), [])->assertTooManyRequests();
 
         // Another visitor (no email either) still gets through.
         $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2'])
-            ->getJson(route('passkeys.login.options'))
-            ->assertOk();
+            ->postJson(route('passkeys.login'), [])
+            ->assertUnprocessable();
+    }
+
+    // Card 6695: the login page asks for options as it opens.
+    public function test_opening_the_login_page_uses_up_no_sign_in_tries(): void
+    {
+        $user = User::factory()->create();
+
+        for ($i = 0; $i < 30; $i++) {
+            $this->getJson(route('passkeys.login.options'))->assertOk();
+        }
+        $this->getJson(route('passkeys.login.options'))->assertTooManyRequests();
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('home'));
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_settings_says_when_a_passkey_was_last_used(): void
+    {
+        $user = User::factory()->create();
+        $authenticator = $this->registerPasskey($user);
+        $lastUsed = fn ($value) => $this->actingAs($user)->get(route('settings'))
+            ->assertInertia(fn ($page) => $page->where('passkeys.0.last_used_at', $value));
+
+        $lastUsed(null);
+        auth()->logout();
+        $this->travelTo('2026-12-01 10:00:00');
+        $this->signInWith($authenticator)->assertOk();
+        $lastUsed('2026-12-01T10:00:00.000000Z');
     }
 
     public function test_signed_in_users_cannot_fetch_login_options(): void

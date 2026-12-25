@@ -845,9 +845,9 @@ Represents a single airing schedule entry with embedded anime data. Logs a warni
 | `anime_id` | required, integer, exists:anime,id, unique:user_anime_lists (scoped to user_id, excluding soft-deleted) |
 | `status` | required, string, in: plan_to_watch, ready_to_watch, watching, completed, on_hold, dropped |
 | `score` | nullable, integer, min:0, max:10 |
-| `progress` | nullable, integer, min:0 |
+| `progress` | integer, min:0, max: the anime's episodes (9999 when unknown); null counts as 0 |
 | `started_at` | nullable, date |
-| `completed_at` | nullable, date |
+| `completed_at` | nullable, date, not before the start date |
 | `notes` | nullable, string, max:2000 |
 | `is_private` | boolean |
 
@@ -865,9 +865,9 @@ Represents a single airing schedule entry with embedded anime data. Logs a warni
 |-------|-------|
 | `status` | sometimes, string, in: plan_to_watch, ready_to_watch, watching, completed, on_hold, dropped |
 | `score` | nullable, integer, min:0, max:10 |
-| `progress` | nullable, integer, min:0 |
+| `progress` | integer, min:0, max: the anime's episodes (9999 when unknown); null counts as 0 |
 | `started_at` | nullable, date |
-| `completed_at` | nullable, date |
+| `completed_at` | nullable, date, not before the start date |
 | `notes` | nullable, string, max:2000 |
 | `is_private` | boolean |
 | `is_rewatching` | boolean |
@@ -1075,9 +1075,10 @@ Encapsulates all user anime list operations with auto-completion logic.
 
 **Auto-Complete Logic (`applyAutoComplete`):**
 
-When a list entry's `progress` meets or exceeds the anime's known `episodes` count (and episodes > 0):
+When a save raises a list entry's `progress` to the anime's known `episodes` count, and that save doesn't pick another status:
 1. The entry's `status` is set to `completed` (if not already).
 2. The `completed_at` date is set to the current time (if not already set).
 3. The entry is saved.
 
-This runs automatically on both `store` and `update` operations.
+A picked status is kept: a finished title can go back to `watching` with its progress. A save with only a higher
+`progress` moves a planned or ready title to `watching` (card 6668).

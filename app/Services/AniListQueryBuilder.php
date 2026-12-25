@@ -197,6 +197,22 @@ class AniListQueryBuilder
         GRAPHQL;
     }
 
+    /** Only the dates, for anime:fill-date-precision (card 6691). */
+    public static function animeDates(): string
+    {
+        return <<<'GRAPHQL'
+        query ($ids: [Int]) {
+            Page(page: 1, perPage: 50) {
+                media(type: ANIME, id_in: $ids) {
+                    id
+                    startDate { year month day }
+                    endDate { year month day }
+                }
+            }
+        }
+        GRAPHQL;
+    }
+
     public static function searchAnime(): string
     {
         $fields = self::MEDIA_FIELDS;

@@ -2,6 +2,7 @@
 
 namespace App\DTOs;
 
+use App\Support\AirDates;
 use Carbon\Carbon;
 use Spatie\LaravelData\Data;
 
@@ -24,6 +25,9 @@ class AnimeData extends Data
         public readonly bool $episode_count_unknown,
         public readonly ?Carbon $aired_from,
         public readonly ?Carbon $aired_to,
+        /** How much of each date AniList knows (App\Support\AirDates); the rest is filled up with 1. */
+        public readonly ?string $aired_from_precision,
+        public readonly ?string $aired_to_precision,
         public readonly ?string $synopsis,
         public readonly ?string $cover_image_large,
         public readonly ?string $cover_image_medium,
@@ -76,8 +80,10 @@ class AnimeData extends Data
             duration: $media['duration'] ?? null,
             episode_count_unknown: ($media['episodes'] ?? null) === null
                 && ($media['status'] ?? null) === 'RELEASING',
-            aired_from: self::buildDate($media['startDate'] ?? null),
-            aired_to: self::buildDate($media['endDate'] ?? null),
+            aired_from: AirDates::firstDay($media['startDate'] ?? null),
+            aired_to: AirDates::firstDay($media['endDate'] ?? null),
+            aired_from_precision: AirDates::precisionOf($media['startDate'] ?? null),
+            aired_to_precision: AirDates::precisionOf($media['endDate'] ?? null),
             synopsis: $media['description'] ?? null,
             cover_image_large: $media['coverImage']['large'] ?? null,
             cover_image_medium: $media['coverImage']['medium'] ?? null,
@@ -132,19 +138,6 @@ class AnimeData extends Data
                     $media['recommendations']['edges'] ?? [],
                 ),
             )),
-        );
-    }
-
-    private static function buildDate(?array $date): ?Carbon
-    {
-        if (! $date || ! isset($date['year']) || $date['year'] === null) {
-            return null;
-        }
-
-        return Carbon::create(
-            $date['year'],
-            $date['month'] ?? 1,
-            $date['day'] ?? 1,
         );
     }
 

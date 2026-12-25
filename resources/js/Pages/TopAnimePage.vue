@@ -2,6 +2,7 @@
 import AppLayout from '@/Layouts/AppLayout.vue'
 import CoverImage from '@/Components/CoverImage.vue'
 import ScoreBadge from '@/Components/ScoreBadge.vue'
+import { statusLabel } from '@/lib/labels'
 import type { RankedCard } from '@/types/anime'
 
 defineOptions({ layout: AppLayout })
@@ -68,10 +69,10 @@ function animeUrl(anime: RankedCard): string {
                 v-for="(item, index) in anime"
                 :key="item.id ?? item.anilist_id"
                 :href="animeUrl(item)"
-                class="flex items-center gap-4 rounded-lg border border-gray-800 bg-gray-900 p-3 transition hover:border-gray-700 hover:bg-gray-800/80"
+                class="flex items-center gap-3 rounded-lg border border-gray-800 bg-gray-900 p-3 sm:gap-4 transition hover:border-gray-700 hover:bg-gray-800/80"
             >
                 <!-- Rank -->
-                <div class="w-10 shrink-0 text-center text-lg font-bold" :class="index < 3 ? 'text-primary-400' : 'text-gray-500'">
+                <div class="w-7 shrink-0 text-center sm:w-10 text-lg font-bold" :class="index < 3 ? 'text-primary-400' : 'text-gray-500'">
                     {{ index + 1 }}
                 </div>
 
@@ -88,11 +89,12 @@ function animeUrl(anime: RankedCard): string {
 
                 <!-- Info -->
                 <div class="min-w-0 flex-1">
-                    <h3 class="truncate font-medium text-gray-200">{{ displayTitle(item) }}</h3>
+                    <!-- Whole titles on phones: cut to one line, a third of them read the same (card 6717). -->
+                    <h3 class="line-clamp-3 text-sm font-medium text-gray-200 sm:line-clamp-1 sm:text-base" data-test="top-title">{{ displayTitle(item) }}</h3>
                     <div class="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-gray-500">
                         <span v-if="item.format">{{ formatLabel(item.format) }}</span>
                         <span v-if="item.episodes">{{ item.episodes }} ep</span>
-                        <span v-if="item.status" class="hidden sm:inline">{{ item.status.replace(/_/g, ' ') }}</span>
+                        <span v-if="item.status" class="hidden sm:inline">{{ statusLabel(item.status) }}</span>
                     </div>
                 </div>
 

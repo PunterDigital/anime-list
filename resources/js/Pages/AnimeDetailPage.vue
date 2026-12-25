@@ -438,10 +438,14 @@ function displayScore(): string {
                     <AppButton label="Add to List" size="small" @click="openEditModal" />
                 </template>
                 <template v-else>
-                    <div class="text-sm text-gray-400">
+                    <div class="min-w-0 flex-1 text-sm text-gray-400">
+                        <Link :href="route('register', { redirect: page.url })" class="text-primary-400 transition hover:text-primary-300">Create a free account</Link>
+                        or
                         <Link :href="route('login', { redirect: page.url })" class="text-primary-400 transition hover:text-primary-300">Sign in</Link>
                         to track this anime
                     </div>
+                    <!-- The same button as for a member, in the same place (card 6688). -->
+                    <AppButton label="Add to List" size="small" :href="route('register', { redirect: page.url })" />
                 </template>
             </div>
 

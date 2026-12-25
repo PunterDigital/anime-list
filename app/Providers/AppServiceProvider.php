@@ -101,6 +101,10 @@ class AppServiceProvider extends ServiceProvider
                 : null,
         ])));
 
+        // Every opened login page asks for a passkey challenge (card 6695). That is no try at
+        // signing in, so it has its own, wider limit; the sign-in itself is under `auth`.
+        RateLimiter::for('passkey-options', fn (Request $request) => Limit::perMinute(config('auth.throttle_per_minute') * 6)->by($request->ip()));
+
         // Reset emails (card 6669) don't count as sign-in tries: someone who has just used those
         // up is the one who needs this. The hourly limit keeps a stranger from filling an inbox.
         RateLimiter::for('password-email', fn (Request $request) => array_values(array_filter([
@@ -112,6 +116,10 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('password-reset', fn (Request $request) => Limit::perMinute(config('auth.throttle_per_minute'))
             ->by($request->ip())
+            ->response(TooManyTries::response(...)));
+
+        RateLimiter::for('account', fn (Request $request) => Limit::perMinute(6)
+            ->by($request->user()?->id ?: $request->ip())
             ->response(TooManyTries::response(...)));
 
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->id ?: $request->ip()));
@@ -139,5 +147,6 @@ class AppServiceProvider extends ServiceProvider
         Feature::define('error-pages', fn ($user) => false);
         Feature::define('anitrack-rating', fn ($user) => false);
         Feature::define('blog', fn ($user) => false);
+        Feature::define('account-deletion', fn ($user) => false);
     }
 }

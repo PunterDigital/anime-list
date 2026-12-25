@@ -93,7 +93,7 @@ test('a keyboard user can use the account menu, choose an import file and log ou
     const file = page.locator('input[type=file]');
     await expect(file).toBeFocused();
     const label = page.locator('label', { has: file });
-    await expect.poll(() => label.evaluate((el) => getComputedStyle(el).boxShadow)).toMatch(/ 0px 0px 0px 2px/);
+    await expect.poll(() => label.evaluate((el) => getComputedStyle(el).outlineWidth)).toBe('2px');
     const picker = page.waitForEvent('filechooser');
     await page.keyboard.press('Space');
     await picker;

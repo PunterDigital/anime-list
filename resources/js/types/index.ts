@@ -21,7 +21,7 @@ export type {
     AnimeSeason,
 } from './anime'
 export type { User, UserProfile } from './user'
-export type { UserAnimeListEntry, ListEntryResource, ListEntryPayload, ListStatus, ListViewMode, MalPreviewEntry, ImportResult, ImportStatus } from './list'
+export type { UserAnimeListEntry, ListEntryResource, ListEntryPayload, ListStatus, ListViewMode, MalPreviewEntry, MalPreviewState, ImportResult, ImportStatus } from './list'
 export { LIST_STATUS_LABELS, LIST_STATUSES } from './list'
 export type { ScheduleSlot, ScheduleAnime } from './schedule'
 export type { PaginatedResponse, ApiResponse, ApiError, SearchResponse } from './api'

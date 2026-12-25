@@ -68,6 +68,7 @@ class User extends Authenticatable implements PasskeyUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'mal_token_expires_at' => 'datetime',
+            'closed_at' => 'datetime',
             'timezone_chosen_at' => 'datetime',
             'is_admin' => 'boolean',
             'list_is_public' => 'boolean',

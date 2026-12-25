@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { router, useForm, usePage } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import type { User } from '@/types'
@@ -12,7 +12,11 @@ import AppButton from '@/Components/ui/AppButton.vue'
 import AppToggleSwitch from '@/Components/ui/AppToggleSwitch.vue'
 import { useListVisibility } from '@/composables/useListVisibility'
 import { Passkeys } from '@laravel/passkeys'
+import DeleteAccountSection from '@/Components/DeleteAccountSection.vue'
+import { useFeature } from '@/composables/useFeature'
+import { deviceName } from '@/lib/deviceName'
 import { http, isHttpError } from '@/lib/http'
+import { useToast } from '@/composables/useToast'
 import { useFormErrors } from '@/composables/useFormErrors'
 
 defineOptions({ layout: AppLayout })
@@ -37,6 +41,7 @@ interface Passkey {
     alias: string
     enabled: boolean
     created_at: string | null
+    last_used_at: string | null
 }
 
 const props = defineProps<{
@@ -51,6 +56,7 @@ const page = usePage<{
     flash: { message?: string; newApiToken?: NewApiToken }
 }>()
 const user = computed(() => page.props.auth.user)
+const canDeleteAccount = useFeature('account-deletion')
 
 const profileForm = useForm({
     name: user.value.name,
@@ -149,8 +155,18 @@ function dismissNewToken() {
     justCreatedToken.value = null
 }
 
-function copyToken(value: string) {
-    void navigator.clipboard?.writeText(value)
+const toast = useToast()
+const tokenCopied = ref(false)
+
+// The token is only shown once, so say whether the copy worked (card 6695).
+async function copyToken(value: string) {
+    try {
+        await navigator.clipboard.writeText(value)
+        tokenCopied.value = true
+        setTimeout(() => { tokenCopied.value = false }, 3000)
+    } catch {
+        toast.add({ severity: 'error', summary: "Couldn't copy", detail: 'Select the token and copy it yourself.', life: 6000 })
+    }
 }
 
 // The server doesn't know the visitor's format or time zone, so its HTML and the browser's
@@ -182,7 +198,7 @@ onMounted(() => {
 async function addPasskey() {
     passkeyError.value = null
     passkeyBusy.value = true
-    const alias = passkeyAlias.value.trim() || 'Passkey'
+    const alias = passkeyAlias.value.trim() || deviceName(navigator.userAgent, props.passkeys.map((passkey) => passkey.alias))
 
     // Adding a passkey needs the password first (card 5529).
     try {
@@ -211,6 +227,28 @@ async function addPasskey() {
     } finally {
         passkeyBusy.value = false
     }
+}
+
+const renamingId = ref<string | null>(null)
+const renameForm = useForm({ alias: '' })
+
+function startRename(passkey: Passkey) {
+    renameForm.clearErrors()
+    renameForm.alias = passkey.alias
+    renamingId.value = passkey.id
+    void nextTick(() => document.getElementById(`passkey-name-${passkey.id}`)?.focus())
+}
+
+function stopRename(passkey: Passkey) {
+    renamingId.value = null
+    void nextTick(() => document.getElementById(`passkey-rename-${passkey.id}`)?.focus())
+}
+
+function renamePasskey(passkey: Passkey) {
+    renameForm.patch(route('settings.passkeys.update', { passkey: passkey.id }), {
+        preserveScroll: true,
+        onSuccess: () => stopRename(passkey),
+    })
 }
 
 function deletePasskey(passkey: Passkey) {
@@ -460,7 +498,7 @@ function summariseUserAgent(ua: string | null): string {
                 <div class="flex-1 min-w-48">
                     <AppInputText
                         v-model="passkeyAlias"
-                        placeholder="e.g. YubiKey 5C, MacBook Touch ID"
+                        placeholder="Name (optional), e.g. YubiKey 5C"
                         aria-label="Passkey name"
                         class="w-full"
                         :disabled="passkeyBusy"
@@ -498,13 +536,46 @@ function summariseUserAgent(ua: string | null): string {
                     :key="passkey.id"
                     class="py-3 flex items-start justify-between gap-3"
                 >
-                    <div class="min-w-0 flex-1">
+                    <form
+                        v-if="renamingId === passkey.id"
+                        class="flex min-w-0 flex-1 flex-wrap items-start gap-2"
+                        @submit.prevent="renamePasskey(passkey)"
+                        @keydown.esc="stopRename(passkey)"
+                    >
+                        <div class="min-w-48 flex-1">
+                            <AppInputText
+                                :id="`passkey-name-${passkey.id}`"
+                                v-model="renameForm.alias"
+                                :aria-label="`New name for ${passkey.alias}`"
+                                class="w-full"
+                                maxlength="50"
+                                required
+                                :invalid="!!renameForm.errors.alias"
+                            />
+                            <p v-if="renameForm.errors.alias" class="text-red-400 text-sm mt-1">{{ renameForm.errors.alias }}</p>
+                        </div>
+                        <AppButton type="submit" size="small" label="Save name" :loading="renameForm.processing" />
+                        <AppButton size="small" label="Cancel" severity="secondary" text @click="stopRename(passkey)" />
+                    </form>
+                    <div v-else class="min-w-0 flex-1">
                         <div class="font-medium truncate">{{ passkey.alias }}</div>
-                        <div class="text-xs text-gray-600 mt-0.5">
-                            Added {{ formatWhen(passkey.created_at) }}
+                        <div class="text-xs text-gray-400 mt-0.5">
+                            Added {{ formatWhen(passkey.created_at) }} ·
+                            {{ passkey.last_used_at ? `Last used ${formatWhen(passkey.last_used_at)}` : 'Not used yet' }}
                         </div>
                     </div>
                     <AppButton
+                        v-if="renamingId !== passkey.id"
+                        :id="`passkey-rename-${passkey.id}`"
+                        size="small"
+                        label="Rename"
+                        severity="secondary"
+                        outlined
+                        :aria-label="`Rename ${passkey.alias}`"
+                        @click="startRename(passkey)"
+                    />
+                    <AppButton
+                        v-if="renamingId !== passkey.id"
                         type="button"
                         size="small"
                         label="Remove"
@@ -549,10 +620,11 @@ function summariseUserAgent(ua: string | null): string {
                         >{{ justCreatedToken.plain_text }}</code>
                     </div>
                     <div class="flex flex-col gap-2 shrink-0">
+                        <span role="status" class="sr-only">{{ tokenCopied ? 'Token copied' : '' }}</span>
                         <AppButton
                             type="button"
                             size="small"
-                            label="Copy"
+                            :label="tokenCopied ? 'Copied' : 'Copy'"
                             severity="secondary"
                             @click="copyToken(justCreatedToken.plain_text)"
                         />
@@ -628,5 +700,7 @@ function summariseUserAgent(ua: string | null): string {
                 </li>
             </ul>
         </div>
+
+        <DeleteAccountSection v-if="canDeleteAccount" :is-admin="user.is_admin" :has-passkeys="passkeys.length > 0" />
     </div>
 </template>

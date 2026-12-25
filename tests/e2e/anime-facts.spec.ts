@@ -118,7 +118,7 @@ test('the import bar says its percentage from 0%', async ({ page }) => {
     await expect(page).not.toHaveURL(/\/login/);
 
     let processed = 0;
-    await page.route('**/import/upload', (route) => route.fulfill({ json: { token: 't', total: 100, entries: [] } }));
+    await page.route('**/import/upload', (route) => route.fulfill({ json: { token: 't', total: 100, entries: [], counts: { new: 100, on_list: 0, look_up: 0, not_found: 0 } } }));
     await page.route('**/import/confirm', (route) => route.fulfill({ json: { status: 'queued', token: 't' } }));
     await page.route('**/import/status*', (route) => route.fulfill({ json: { status: 'processing', processed, total: 100 } }));
     await page.goto('/import');

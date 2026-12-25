@@ -424,6 +424,13 @@ as `php <that dir>/composer/composer.phar`.
   `AppButton :loading` keeps its width and focus and swallows presses. The pressed look of all buttons is one rule in
   `app.css`. A failed Inertia request shows one toast (`networkError` in `app.ts`). E2E: `list-actions.spec.ts`; use its
   `trackSaves()`, since `networkidle` doesn't wait after the first load.
+- Share previews (card 6716): the root view prints every `og:*` and `twitter:*` tag from `App\Support\ShareTags`; never write
+  them in a page's `<Head>`. A page's own title, description and canonical link are picked up from the SSR head. Call `ShareTags::set()` in
+  the controller when the page has a picture or a better text, never for something private. The site's picture comes from
+  `node scripts/share-picture.mjs`; a new one gets a new file name. They only change on a first load, not on Inertia visits.
+- Playlists (card 6675): the slug is made once, so a rename keeps the address. Title, description and Public need Save; the items
+  save by themselves, one request after the other (`saveItems` in `PlaylistEditPage.vue`), since a new order has to match the items.
+  E2E: `playlists.spec.ts` as `playlist-e2e`.
 - My List under SSR (card 6282): the Share link is `route('profile.list', …)`, never `window.location`,
   and the first status tab comes from `page.url`, so the server and the browser draw the same list.
   `ssr.spec.ts` signs in as `shelf-e2e` and checks `/list` and `/list?status=watching`.
@@ -440,6 +447,9 @@ as `php <that dir>/composer/composer.phar`.
   focus back, and leaving the box or following a link closes it. Don't close on blur with a timer: it threw keyboard users
   out. `SearchBar.vue` is in every page's header, so it holds only the form; the list (`SearchSuggestions.vue`) downloads
   on focus. E2E: `header.spec.ts`.
+- Coming back after signing in (card 6688): login and sign-up links take `signInQuery(page.url, page.component)`
+  (`lib/signInQuery.ts`); the server only accepts paths on this site (`RedirectPath`). `AppButton` with `href` is a link
+  that looks like the button. E2E: `new-people.spec.ts`.
 - Account forms (cards 6687, 6689): `Components/ui/AppField.vue` ties a label, hint and error to one control, and
   `composables/useFormErrors.ts` clears an error when its field is edited and moves to the first one after a failed save.
   A page form's rate limit uses `->response(TooManyTries::response(...))`: it goes back to the form with a `throttle` error

@@ -35,6 +35,8 @@ class UserAnimeList extends Model
         self::STATUS_DROPPED,
     ];
 
+    public const MAX_NOTES_LENGTH = 2000;
+
     protected $fillable = [
         'user_id',
         'anime_id',

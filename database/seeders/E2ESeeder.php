@@ -71,6 +71,8 @@ class E2ESeeder extends Seeder
             Anime::factory()->finished()->create([
                 'title_english' => $english,
                 'title_romaji' => $romaji,
+                // Their real numbers on MyAnimeList, for import.spec.ts (card 6678).
+                'mal_id' => [52991, 1, 32182][$i],
                 'format' => 'TV',
                 'episodes' => 12,
                 // The CSP only allows AniList image hosts, so no placeholder URLs.

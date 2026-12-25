@@ -97,7 +97,7 @@ function onDeleted() {
     <div class="space-y-3 sm:space-y-4">
         <!-- Card 6711: the titles start in the top half of the screen -->
         <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-            <h1 class="text-2xl font-bold tracking-tight text-gray-100 sm:text-3xl">Your collection</h1>
+            <h1 class="text-2xl font-bold text-gray-100 md:text-3xl">Your collection</h1>
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1 max-sm:order-last max-sm:w-full">
                 <div class="flex items-center gap-2">
                     <AppToggleSwitch id="list-is-public" v-model="listIsPublic" @update:model-value="saveVisibility" />

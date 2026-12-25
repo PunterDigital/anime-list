@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/Layouts/AppLayout.vue'
+import PageHeader from '@/Components/PageHeader.vue'
 import CoverImage from '@/Components/CoverImage.vue'
 import ScoreBadge from '@/Components/ScoreBadge.vue'
 import { statusLabel } from '@/lib/labels'
@@ -39,12 +40,13 @@ function animeUrl(anime: RankedCard): string {
     </Head>
 
     <div class="mx-auto max-w-5xl space-y-6">
-        <h1 class="text-3xl font-bold text-gray-100 text-center">Top 100 Anime</h1>
+        <PageHeader title="Top 100 Anime" />
 
         <!-- Tabs -->
-        <div class="flex justify-center gap-1 rounded-lg bg-gray-900 p-1">
+        <div class="flex w-fit gap-1 rounded-lg bg-gray-900 p-1">
             <Link
                 :href="route('top.rated')"
+                :aria-current="metric === 'rated' ? 'page' : undefined"
                 class="rounded-md px-6 py-2 text-sm font-medium transition"
                 :class="metric === 'rated'
                     ? 'bg-gray-700 text-gray-100'
@@ -54,6 +56,7 @@ function animeUrl(anime: RankedCard): string {
             </Link>
             <Link
                 :href="route('top.popular')"
+                :aria-current="metric === 'popular' ? 'page' : undefined"
                 class="rounded-md px-6 py-2 text-sm font-medium transition"
                 :class="metric === 'popular'
                     ? 'bg-gray-700 text-gray-100'
@@ -72,12 +75,12 @@ function animeUrl(anime: RankedCard): string {
                 class="flex items-center gap-3 rounded-lg border border-gray-800 bg-gray-900 p-3 sm:gap-4 transition hover:border-gray-700 hover:bg-gray-800/80"
             >
                 <!-- Rank -->
-                <div class="w-7 shrink-0 text-center sm:w-10 text-lg font-bold" :class="index < 3 ? 'text-primary-400' : 'text-gray-500'">
+                <div class="w-7 shrink-0 text-center sm:w-10 text-lg font-bold" :class="index < 3 ? 'text-gray-100' : 'text-gray-400'">
                     {{ index + 1 }}
                 </div>
 
                 <!-- Cover -->
-                <div class="h-16 w-11 shrink-0 overflow-hidden rounded bg-gray-800">
+                <div class="aspect-[5/7] w-11 shrink-0 overflow-hidden rounded bg-gray-800">
                     <CoverImage
                         v-if="item.cover_image_medium || item.cover_image_large"
                         :src="item.cover_image_medium || item.cover_image_large"
@@ -100,22 +103,14 @@ function animeUrl(anime: RankedCard): string {
 
                 <!-- Score & Popularity -->
                 <div class="flex shrink-0 items-center gap-4">
-                    <div v-if="metric === 'rated'" class="text-right">
-                        <ScoreBadge :score="item.bayesian_score ?? item.average_score" size="md" />
-                    </div>
-                    <div v-if="metric === 'popular'" class="text-right">
+                    <ScoreBadge v-if="metric === 'rated'" :score="item.bayesian_score ?? item.average_score" size="md" />
+                    <div v-else class="text-right">
                         <span class="text-sm font-semibold text-gray-300">{{ item.popularity?.toLocaleString('en-US') }}</span>
-                        <div class="text-[10px] text-gray-500">popularity</div>
+                        <div class="text-xs text-gray-500">popularity</div>
                     </div>
                     <!-- Secondary metric -->
-                    <div class="hidden text-right sm:block">
-                        <template v-if="metric === 'rated'">
-                            <span class="text-xs text-gray-500">{{ item.popularity?.toLocaleString('en-US') }} pop</span>
-                        </template>
-                        <template v-else>
-                            <ScoreBadge :score="item.bayesian_score ?? item.average_score" size="sm" />
-                        </template>
-                    </div>
+                    <span v-if="metric === 'rated'" class="hidden text-xs text-gray-400 sm:block">{{ item.popularity?.toLocaleString('en-US') }} pop</span>
+                    <span v-else class="hidden sm:block"><ScoreBadge :score="item.bayesian_score ?? item.average_score" size="sm" /></span>
                 </div>
             </Link>
         </div>

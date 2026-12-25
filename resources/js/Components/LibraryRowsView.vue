@@ -54,7 +54,7 @@ function details(entry: ListEntryResource): string {
                     >
                         {{ entryTitle(e) }}
                     </Link>
-                    <div class="mt-0.5 hidden flex-wrap items-center gap-2 text-[11px] text-gray-400 sm:flex">
+                    <div class="mt-0.5 hidden flex-wrap items-center gap-2 text-xs text-gray-400 sm:flex">
                         <span class="inline-flex items-center gap-1.5">
                             <span class="h-1.5 w-1.5 rounded-full" :class="LIST_STATUS_DOTS[e.status]" />
                             {{ LIST_STATUS_LABELS[e.status] }}
@@ -71,7 +71,7 @@ function details(entry: ListEntryResource): string {
                         :aria-label="LIST_STATUS_LABELS[e.status]"
                     />
                     <div class="order-2 ml-auto flex-none sm:order-none sm:ml-0 sm:w-44">
-                        <div class="font-mono text-xs text-gray-300 sm:text-[11px]" data-test="entry-progress">
+                        <div class="font-mono text-xs text-gray-300 sm:text-xs" data-test="entry-progress">
                             {{ e.progress }} / {{ e.anime?.episodes ?? '?' }}
                         </div>
                         <div class="mt-1 hidden h-[3px] overflow-hidden rounded-full bg-gray-800 sm:block">
@@ -91,11 +91,11 @@ function details(entry: ListEntryResource): string {
                             type="button"
                             class="order-3 h-10 min-w-10 rounded-md border border-gray-700 bg-gray-800 px-2 font-mono text-xs text-gray-300 transition hover:border-primary-400 hover:text-primary-400 aria-disabled:cursor-default aria-disabled:text-gray-500 aria-disabled:hover:border-gray-700 aria-disabled:hover:text-gray-500 sm:h-8"
                             :aria-disabled="!canAddEpisode(e) || undefined"
-                            :aria-label="`+1 episode of ${entryTitle(e)}`"
-                            title="Add one episode"
+                            :aria-label="canAddEpisode(e) ? `+1 episode of ${entryTitle(e)}` : `Done: ${entryTitle(e)}`"
+                            :title="canAddEpisode(e) ? 'Add one episode' : 'You have seen every episode'"
                             @click="emit('progress', e)"
                         >
-                            +1
+                            {{ canAddEpisode(e) ? '+1' : 'Done' }}
                         </button>
                         <button
                             type="button"

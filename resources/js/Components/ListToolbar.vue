@@ -74,7 +74,7 @@ watch(status, () => nextTick(() => showChosen(tabRow.value)))
             >
                 <span v-if="t.key !== 'all'" class="h-1.5 w-1.5 rounded-full" :class="LIST_STATUS_DOTS[t.key as ListStatus]" />
                 {{ t.label }}
-                <span class="font-mono text-[11px] text-gray-400">{{ t.count }}</span>
+                <span class="font-mono text-xs text-gray-400">{{ t.count }}</span>
             </button>
         </div>
 

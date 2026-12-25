@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import PageHeader from '@/Components/PageHeader.vue'
 import AnimeCard from '@/Components/AnimeCard.vue'
 import AppButton from '@/Components/ui/AppButton.vue'
 import FilterSidebar from '@/Components/FilterSidebar.vue'
@@ -74,12 +75,15 @@ const showMobileFilters = ref(false)
         <link rel="canonical" :href="paged(route('anime.index'), anime.meta.current_page)" />
     </Head>
 
+    <PageHeader title="Browse anime" class="mb-4" />
+
     <div class="mb-6">
         <form @submit.prevent="onSearchSubmit">
             <div class="relative">
                 <input
                     v-model="filters.search"
                     type="search"
+                    aria-label="Search by title"
                     placeholder="Search by title..."
                     class="w-full rounded-lg border border-control-border bg-gray-900 px-4 py-3 text-gray-200 placeholder-gray-400 outline-none transition focus:border-primary-400 focus:ring-1 focus:ring-primary-400"
                     @input="onSearchInput"

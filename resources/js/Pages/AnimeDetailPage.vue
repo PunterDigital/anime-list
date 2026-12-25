@@ -248,7 +248,6 @@ function goBack() {
 }
 
 // Card 6690: the facts people look for first. Only what is known is in the lines.
-const score = computed(() => props.anime.average_score?.toFixed(1) ?? null)
 const kindLine = computed(() => {
     const { format, episodes, season, season_year } = props.anime
     return [
@@ -260,7 +259,6 @@ const kindLine = computed(() => {
     ].filter(Boolean).join(' · ')
 })
 const factsLine = computed(() => [
-    score.value && `★ ${score.value}`,
     props.anime.episodes && episodesLabel(props.anime.episodes),
     props.anime.status && statusLabel(props.anime.status),
 ].filter(Boolean).join(' · '))
@@ -336,7 +334,7 @@ function franchiseLabel(entry: SeasonEntry): string {
 
                 <!-- Title block -->
                 <div class="min-w-0 flex-1 pb-2">
-                    <div class="mb-2 font-mono text-[11px] uppercase tracking-[0.1em] text-gray-300 drop-shadow" data-test="anime-kind">
+                    <div class="mb-2 font-mono text-xs uppercase tracking-[0.1em] text-gray-300 drop-shadow" data-test="anime-kind">
                         {{ kindLine }}
                     </div>
                     <h1 class="text-3xl font-bold tracking-tight text-gray-100 drop-shadow-lg sm:text-4xl md:text-5xl">
@@ -351,7 +349,8 @@ function franchiseLabel(entry: SeasonEntry): string {
                     <p v-if="anime.title_native" class="text-xs text-gray-400 drop-shadow">{{ anime.title_native }}</p>
 
                     <!-- On phones the info box is two screens down, after the synopsis. -->
-                    <p v-if="factsLine" class="mt-3 text-sm font-medium text-gray-100 drop-shadow md:hidden" data-test="anime-facts">
+                    <p v-if="factsLine || anime.average_score != null" class="mt-3 flex flex-wrap items-center gap-2 text-sm font-medium text-gray-100 drop-shadow md:hidden" data-test="anime-facts">
+                        <ScoreBadge :score="anime.average_score" size="sm" />
                         {{ factsLine }}
                     </p>
 
@@ -398,6 +397,7 @@ function franchiseLabel(entry: SeasonEntry): string {
                                 type="button"
                                 class="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-xs text-gray-200 transition hover:bg-gray-800"
                                 :class="entry.status === s ? 'bg-gray-800' : ''"
+                                :aria-pressed="entry.status === s"
                                 @click="changeStatus(s)"
                             >
                                 <span class="h-1.5 w-1.5 rounded-full" :class="LIST_STATUS_DOTS[s]" />
@@ -478,8 +478,8 @@ function franchiseLabel(entry: SeasonEntry): string {
                 <div class="min-w-0 space-y-8">
                     <!-- Synopsis -->
                     <section v-if="anime.synopsis">
-                        <div class="mb-3 font-mono text-[11px] uppercase tracking-[0.1em] text-gray-500">Synopsis</div>
-                        <div class="prose prose-invert prose-p:text-gray-200 prose-p:leading-relaxed max-w-none text-[15px]">
+                        <h2 class="mb-3 font-mono text-xs uppercase tracking-[0.1em] text-gray-500">Synopsis</h2>
+                        <div class="prose prose-invert prose-p:text-gray-200 prose-p:leading-relaxed max-w-none text-base">
                             <!-- AnimeResource strips the synopsis down to a few formatting tags. -->
                             <!-- eslint-disable-next-line vue/no-v-html -->
                             <div v-html="anime.synopsis" />
@@ -493,6 +493,7 @@ function franchiseLabel(entry: SeasonEntry): string {
                                 v-for="t in availableTabs"
                                 :key="t.key"
                                 type="button"
+                                :aria-pressed="currentTab === t.key"
                                 class="-mb-px whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm transition"
                                 :class="currentTab === t.key
                                     ? 'border-primary-400 font-medium text-primary-400'
@@ -513,7 +514,7 @@ function franchiseLabel(entry: SeasonEntry): string {
                             <div v-else-if="currentTab === 'franchise'">
                                 <div class="mb-4 flex items-baseline justify-between">
                                     <div>
-                                        <div class="font-mono text-[11px] uppercase tracking-[0.08em] text-gray-500">Franchise timeline</div>
+                                        <h2 class="font-mono text-xs uppercase tracking-[0.08em] text-gray-500">Franchise timeline</h2>
                                         <div class="mt-1 text-sm text-gray-400">{{ seasons.length }} entries</div>
                                     </div>
                                 </div>
@@ -548,12 +549,12 @@ function franchiseLabel(entry: SeasonEntry): string {
                                             </div>
                                             <div class="min-w-0 flex-1">
                                                 <div class="mb-1 flex flex-wrap items-center gap-2">
-                                                    <span class="font-mono text-[10px] uppercase tracking-[0.08em] text-gray-500">
+                                                    <span class="font-mono text-xs uppercase tracking-[0.08em] text-gray-500">
                                                         {{ franchiseLabel(s) }}
                                                     </span>
                                                     <span
                                                         v-if="s.is_current"
-                                                        class="rounded-full bg-primary-400/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-primary-300"
+                                                        class="rounded-full bg-primary-400/10 px-2 py-0.5 text-xs font-medium uppercase tracking-wider text-primary-300"
                                                     >
                                                         This page
                                                     </span>
@@ -576,19 +577,19 @@ function franchiseLabel(entry: SeasonEntry): string {
                                 <p v-if="missingEpisodes" class="mb-3 text-sm text-gray-400">
                                     {{ missingEpisodes }}
                                 </p>
-                                <div class="mb-3 flex flex-wrap items-center gap-1.5">
+                                <!-- One of them at a time, so it looks like the switch on Top 100 (card 6720). -->
+                                <div role="group" aria-label="Show episodes" class="mb-3 flex w-fit max-w-full gap-1 overflow-x-auto rounded-lg bg-gray-900 p-1">
                                     <button
                                         v-for="f in EPISODE_FILTERS"
                                         :key="f"
                                         type="button"
-                                        class="rounded-full border px-3 py-1 text-xs transition"
-                                        :class="episodeFilter === f
-                                            ? 'border-primary-400 bg-primary-400/10 text-primary-300'
-                                            : 'border-gray-700 bg-gray-800 text-gray-400 hover:border-gray-600 hover:text-gray-200'"
+                                        :aria-pressed="episodeFilter === f"
+                                        class="rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap transition"
+                                        :class="episodeFilter === f ? 'bg-gray-700 text-gray-100' : 'text-gray-400 hover:text-gray-200'"
                                         @click="episodeFilter = f"
                                     >
                                         <span class="capitalize">{{ f }}</span>
-                                        <span class="ml-1.5 font-mono text-[11px] text-gray-500">{{ episodeCounts[f] }}</span>
+                                        <span class="ml-1.5 font-mono text-xs text-gray-500">{{ episodeCounts[f] }}</span>
                                     </button>
                                 </div>
 
@@ -597,7 +598,7 @@ function franchiseLabel(entry: SeasonEntry): string {
                                 </div>
 
                                 <div v-else class="overflow-hidden rounded-xl border border-gray-800 bg-gray-900/50">
-                                    <div class="hidden grid-cols-[3rem_minmax(0,1fr)_10rem_5rem] gap-3 border-b border-gray-800 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.1em] text-gray-500 md:grid">
+                                    <div class="hidden grid-cols-[3rem_minmax(0,1fr)_10rem_5rem] gap-3 border-b border-gray-800 px-4 py-2 font-mono text-xs uppercase tracking-[0.1em] text-gray-500 md:grid">
                                         <div>EP</div>
                                         <div>Title</div>
                                         <div>Air date</div>
@@ -609,7 +610,7 @@ function franchiseLabel(entry: SeasonEntry): string {
                                         class="grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-3 px-4 py-3 md:grid-cols-[3rem_minmax(0,1fr)_10rem_5rem]"
                                         :class="i > 0 ? 'border-t border-gray-800' : ''"
                                     >
-                                        <div class="font-mono text-xs font-semibold text-primary-400">
+                                        <div class="font-mono text-xs font-semibold text-gray-200">
                                             {{ String(ep.number).padStart(2, '0') }}
                                         </div>
                                         <div class="min-w-0">
@@ -619,20 +620,20 @@ function franchiseLabel(entry: SeasonEntry): string {
                                                 </span>
                                                 <span
                                                     v-if="ep.status === 'upcoming'"
-                                                    class="rounded-full bg-primary-400/10 px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-primary-300"
+                                                    class="rounded-full bg-primary-400/10 px-2 py-0.5 font-mono text-xs font-medium uppercase tracking-wider text-primary-300"
                                                 >
                                                     Upcoming
                                                 </span>
                                                 <span
                                                     v-else-if="ep.status === 'unknown' && anime.status !== 'CANCELLED'"
-                                                    class="rounded-full border border-dashed border-gray-700 px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-gray-500"
+                                                    class="rounded-full border border-dashed border-gray-700 px-2 py-0.5 font-mono text-xs font-medium uppercase tracking-wider text-gray-500"
                                                 >
                                                     TBA
                                                 </span>
                                             </div>
-                                            <div class="mt-1 flex items-center gap-2 text-[11px] text-gray-500 md:hidden">
+                                            <div class="mt-1 flex items-center gap-2 text-xs text-gray-500 md:hidden">
                                                 <span v-if="ep.air_date" class="font-mono">{{ episodeDate(ep) }}</span>
-                                                <span v-if="ep.air_date && ep.status === 'upcoming'" class="font-mono text-primary-400">
+                                                <span v-if="ep.air_date && ep.status === 'upcoming'" class="font-mono text-gray-200">
                                                     · {{ formatCountdown(ep.air_date) }}
                                                 </span>
                                                 <span v-if="ep.runtime_minutes" class="font-mono">· {{ ep.runtime_minutes }}m</span>
@@ -641,7 +642,7 @@ function franchiseLabel(entry: SeasonEntry): string {
                                         <div class="hidden font-mono text-xs text-gray-400 md:block">
                                             <template v-if="ep.air_date">
                                                 <div>{{ episodeDate(ep) }}</div>
-                                                <div v-if="ep.status === 'upcoming'" class="text-primary-400">
+                                                <div v-if="ep.status === 'upcoming'" class="text-gray-200">
                                                     {{ formatCountdown(ep.air_date) }}
                                                 </div>
                                             </template>
@@ -670,9 +671,9 @@ function franchiseLabel(entry: SeasonEntry): string {
                                     </div>
                                     <div class="flex-1">
                                         <div class="text-sm font-medium text-gray-100">Episode {{ s.episode }}</div>
-                                        <div class="mt-0.5 font-mono text-[11px] text-gray-500">{{ formatLocalDate(s.airs_at) }}</div>
+                                        <div class="mt-0.5 font-mono text-xs text-gray-500">{{ formatLocalDate(s.airs_at) }}</div>
                                     </div>
-                                    <div class="font-mono text-xs font-medium text-primary-400">
+                                    <div class="font-mono text-xs font-medium text-gray-200">
                                         {{ formatCountdown(s.airs_at) }}
                                     </div>
                                 </div>
@@ -698,7 +699,7 @@ function franchiseLabel(entry: SeasonEntry): string {
                                             </div>
                                             <div class="min-w-0">
                                                 <p class="truncate text-sm font-medium text-gray-100">{{ char.name_full }}</p>
-                                                <p v-if="char.role" class="font-mono text-[10px] uppercase tracking-wider text-gray-500">
+                                                <p v-if="char.role" class="font-mono text-xs uppercase tracking-wider text-gray-500">
                                                     {{ char.role === 'MAIN' ? 'Main' : char.role === 'SUPPORTING' ? 'Supporting' : 'Background' }}
                                                 </p>
                                             </div>
@@ -712,7 +713,7 @@ function franchiseLabel(entry: SeasonEntry): string {
                                                 :key="`${va.id}-${va.language}`"
                                                 class="flex items-center justify-end gap-2"
                                             >
-                                                <span class="shrink-0 rounded bg-gray-800 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-gray-400">
+                                                <span class="shrink-0 rounded bg-gray-800 px-1.5 py-0.5 font-mono text-xs font-semibold uppercase text-gray-400">
                                                     {{ languageLabel(va.language) }}
                                                 </span>
                                                 <div class="min-w-0 text-right">
@@ -753,53 +754,56 @@ function franchiseLabel(entry: SeasonEntry): string {
                     <div class="rounded-xl border border-gray-800 bg-gray-900/50 p-5">
                         <div class="grid grid-cols-2 gap-x-4 gap-y-4">
                             <div>
-                                <div class="mb-1 font-mono text-[10px] uppercase tracking-[0.1em] text-gray-500">AniList score</div>
-                                <div class="text-sm font-medium text-gray-100">{{ score ? `★ ${score} / 10` : '—' }}</div>
+                                <div class="mb-1 font-mono text-xs uppercase tracking-[0.1em] text-gray-500">AniList score</div>
+                                <div class="text-sm font-medium text-gray-100">
+                                    <template v-if="anime.average_score != null"><ScoreBadge :score="anime.average_score" size="sm" /> / 10</template>
+                                    <template v-else>—</template>
+                                </div>
                             </div>
                             <div v-if="anitrackRatingEnabled" data-test="anitrack-rating">
-                                <div class="mb-1 font-mono text-[10px] uppercase tracking-[0.1em] text-gray-500">AniTrack rating</div>
+                                <div class="mb-1 font-mono text-xs uppercase tracking-[0.1em] text-gray-500">AniTrack rating</div>
                                 <div v-if="anitrack_rating" class="text-sm font-medium text-gray-100">
-                                    ★ {{ anitrack_rating.average.toFixed(1) }}
+                                    <ScoreBadge :score="anitrack_rating.average" size="sm" />
                                     <span class="font-normal text-gray-500">· {{ anitrack_rating.count.toLocaleString('en-US') }} ratings</span>
                                 </div>
                                 <div v-else class="text-sm font-medium text-gray-400">No Rating Yet</div>
                             </div>
                             <div v-if="anime.popularity">
-                                <div class="mb-1 font-mono text-[10px] uppercase tracking-[0.1em] text-gray-500">Popularity</div>
+                                <div class="mb-1 font-mono text-xs uppercase tracking-[0.1em] text-gray-500">Popularity</div>
                                 <div class="text-sm font-medium text-gray-100">On {{ anime.popularity.toLocaleString('en-US') }} AniList list{{ anime.popularity === 1 ? '' : 's' }}</div>
                             </div>
                             <div>
-                                <div class="mb-1 font-mono text-[10px] uppercase tracking-[0.1em] text-gray-500">Format</div>
+                                <div class="mb-1 font-mono text-xs uppercase tracking-[0.1em] text-gray-500">Format</div>
                                 <div class="text-sm font-medium text-gray-100">{{ formatLabel(anime.format) }}</div>
                             </div>
                             <div>
-                                <div class="mb-1 font-mono text-[10px] uppercase tracking-[0.1em] text-gray-500">Episodes</div>
+                                <div class="mb-1 font-mono text-xs uppercase tracking-[0.1em] text-gray-500">Episodes</div>
                                 <div class="text-sm font-medium text-gray-100">{{ anime.episodes ?? '?' }}</div>
                             </div>
                             <div v-if="anime.duration">
-                                <div class="mb-1 font-mono text-[10px] uppercase tracking-[0.1em] text-gray-500">Duration</div>
+                                <div class="mb-1 font-mono text-xs uppercase tracking-[0.1em] text-gray-500">Duration</div>
                                 <div class="text-sm font-medium text-gray-100">{{ anime.duration }} min</div>
                             </div>
                             <div v-if="anime.season && anime.season_year">
-                                <div class="mb-1 font-mono text-[10px] uppercase tracking-[0.1em] text-gray-500">Season</div>
+                                <div class="mb-1 font-mono text-xs uppercase tracking-[0.1em] text-gray-500">Season</div>
                                 <div class="text-sm font-medium text-gray-100">{{ seasonLabel(anime.season, anime.season_year) }}</div>
                             </div>
                             <div v-if="anime.aired" class="col-span-2" data-test="aired">
-                                <div class="mb-1 font-mono text-[10px] uppercase tracking-[0.1em] text-gray-500">{{ anime.aired.label }}</div>
+                                <div class="mb-1 font-mono text-xs uppercase tracking-[0.1em] text-gray-500">{{ anime.aired.label }}</div>
                                 <div class="text-sm font-medium text-gray-100">{{ anime.aired.text }}</div>
                             </div>
                             <div v-if="anime.source">
-                                <div class="mb-1 font-mono text-[10px] uppercase tracking-[0.1em] text-gray-500">Source</div>
+                                <div class="mb-1 font-mono text-xs uppercase tracking-[0.1em] text-gray-500">Source</div>
                                 <div class="text-sm font-medium text-gray-100">{{ sourceLabel(anime.source) }}</div>
                             </div>
                             <div>
-                                <div class="mb-1 font-mono text-[10px] uppercase tracking-[0.1em] text-gray-500">Status</div>
+                                <div class="mb-1 font-mono text-xs uppercase tracking-[0.1em] text-gray-500">Status</div>
                                 <div class="text-sm font-medium text-gray-100">{{ anime.status ? statusLabel(anime.status) : 'Unknown' }}</div>
                             </div>
                         </div>
 
                         <div v-if="mainStudios.length" class="mt-5 border-t border-gray-800 pt-4">
-                            <div class="mb-2 font-mono text-[10px] uppercase tracking-[0.1em] text-gray-500">
+                            <div class="mb-2 font-mono text-xs uppercase tracking-[0.1em] text-gray-500">
                                 Studio{{ mainStudios.length > 1 ? 's' : '' }}
                             </div>
                             <div class="flex flex-wrap gap-1.5">
@@ -819,7 +823,7 @@ function franchiseLabel(entry: SeasonEntry): string {
                         </div>
 
                         <div v-if="otherStudios.length" class="mt-4">
-                            <div class="mb-2 font-mono text-[10px] uppercase tracking-[0.1em] text-gray-500">Producers</div>
+                            <div class="mb-2 font-mono text-xs uppercase tracking-[0.1em] text-gray-500">Producers</div>
                             <div class="flex flex-wrap gap-1.5">
                                 <component
                                     :is="studioPagesEnabled && studioRoute(s) ? 'Link' : 'span'"
@@ -839,7 +843,7 @@ function franchiseLabel(entry: SeasonEntry): string {
 
                     <!-- External links -->
                     <div v-if="anime.external_ids?.length" class="rounded-xl border border-gray-800 bg-gray-900/50 p-5">
-                        <div class="mb-3 font-mono text-[11px] uppercase tracking-[0.1em] text-gray-500">External links</div>
+                        <h2 class="mb-3 font-mono text-xs uppercase tracking-[0.1em] text-gray-500">External links</h2>
                         <div class="flex flex-wrap gap-1.5">
                             <a
                                 v-for="link in anime.external_ids"
@@ -849,14 +853,14 @@ function franchiseLabel(entry: SeasonEntry): string {
                                 rel="noopener noreferrer"
                                 class="rounded-full border border-gray-700 px-2.5 py-1 text-xs text-gray-300 transition hover:border-primary-400 hover:text-primary-300"
                             >
-                                {{ link.platform }}
+                                {{ link.platform }} <span aria-hidden="true">↗</span>
                             </a>
                         </div>
                     </div>
 
                     <!-- Related preview -->
                     <div v-if="relations.length" class="rounded-xl border border-gray-800 bg-gray-900/50 p-5">
-                        <div class="mb-2 font-mono text-[11px] uppercase tracking-[0.1em] text-gray-500">Related</div>
+                        <h2 class="mb-2 font-mono text-xs uppercase tracking-[0.1em] text-gray-500">Related</h2>
                         <Link
                             v-for="rel in relations"
                             :key="rel.id"
@@ -874,7 +878,7 @@ function franchiseLabel(entry: SeasonEntry): string {
                                 <div class="truncate text-sm font-medium text-gray-200 transition group-hover:text-primary-300">
                                     {{ rel.related_anime?.title_english || rel.related_anime?.title_romaji }}
                                 </div>
-                                <div class="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-gray-500">
+                                <div class="mt-0.5 font-mono text-xs uppercase tracking-wider text-gray-500">
                                     {{ relationLabel(rel.relation_type) }}
                                 </div>
                             </div>
@@ -886,7 +890,7 @@ function franchiseLabel(entry: SeasonEntry): string {
             <!-- Recommendations row -->
             <div v-if="recommendations.length" class="mt-14 border-t border-gray-800 pt-10">
                 <div class="mb-5">
-                    <div class="font-mono text-[11px] uppercase tracking-[0.1em] text-gray-500">If you like this, try</div>
+                    <div class="font-mono text-xs uppercase tracking-[0.1em] text-gray-500">If you like this, try</div>
                     <h2 class="mt-1 text-xl font-semibold text-gray-100">You might also enjoy</h2>
                 </div>
                 <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
@@ -908,9 +912,8 @@ function franchiseLabel(entry: SeasonEntry): string {
                         <div class="mt-2 line-clamp-2 text-xs font-medium text-gray-200 transition group-hover:text-primary-300">
                             {{ rec.title_english || rec.title_romaji }}
                         </div>
-                        <div class="mt-1 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-gray-500">
-                            <span v-if="rec.average_score != null">★ {{ rec.average_score.toFixed(1) }}</span>
-                            <span v-if="rec.average_score != null && rec.format">·</span>
+                        <div class="mt-1 flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-gray-500">
+                            <ScoreBadge :score="rec.average_score" size="sm" />
                             <span v-if="rec.format">{{ rec.format.replace(/_/g, ' ') }}</span>
                         </div>
                     </Link>

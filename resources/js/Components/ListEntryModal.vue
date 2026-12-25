@@ -135,8 +135,9 @@ const displayTitle = computed(() => props.anime.title_english || props.anime.tit
             <p class="text-sm text-gray-400">{{ displayTitle }}</p>
 
             <div>
-                <label class="block text-sm text-gray-400 mb-1">Status</label>
+                <label :for="`${fieldId}-status`" class="block text-sm text-gray-400 mb-1">Status</label>
                 <AppSelect
+                    :id="`${fieldId}-status`"
                     v-model="status"
                     aria-label="Status"
                     :options="statusOptions"
@@ -147,9 +148,10 @@ const displayTitle = computed(() => props.anime.title_english || props.anime.tit
             </div>
 
             <div>
-                <label class="block text-sm text-gray-400 mb-1">
+                <!-- Not a <label>: a phone gives it the taps just above the slider (card 6686). -->
+                <div class="block text-sm text-gray-400 mb-1">
                     Score: {{ displayScore > 0 ? displayScore : 'none' }}
-                </label>
+                </div>
                 <AppSlider
                     v-model="displayScore"
                     aria-label="Score"
@@ -186,21 +188,21 @@ const displayTitle = computed(() => props.anime.title_english || props.anime.tit
 
             <div class="grid grid-cols-2 gap-4">
                 <div>
-                    <label class="block text-sm text-gray-400 mb-1">Start Date</label>
+                    <label :for="`${fieldId}-started`" class="block text-sm text-gray-400 mb-1">Start Date</label>
                     <AppInputText
+                        :id="`${fieldId}-started`"
                         v-model="startedAt"
                         type="date"
                         class="w-full"
-                        aria-label="Start Date"
                     />
                 </div>
                 <div>
-                    <label class="block text-sm text-gray-400 mb-1">Finish Date</label>
+                    <label :for="`${fieldId}-completed`" class="block text-sm text-gray-400 mb-1">Finish Date</label>
                     <AppInputText
+                        :id="`${fieldId}-completed`"
                         v-model="completedAt"
                         type="date"
                         class="w-full"
-                        aria-label="Finish Date"
                         :invalid="!!errors.completed_at"
                     />
                 </div>
@@ -218,8 +220,8 @@ const displayTitle = computed(() => props.anime.title_english || props.anime.tit
                     + Add Notes
                 </button>
                 <div v-else>
-                    <label class="block text-sm text-gray-400 mb-1">Notes</label>
-                    <AppTextarea v-model="notes" rows="2" class="w-full" aria-label="Notes" />
+                    <label :for="`${fieldId}-notes`" class="block text-sm text-gray-400 mb-1">Notes</label>
+                    <AppTextarea :id="`${fieldId}-notes`" v-model="notes" rows="2" class="w-full" />
                 </div>
             </div>
         </div>

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import { useAnimeSearch } from '@/composables/useAnimeSearch'
 import CoverImage from '@/Components/CoverImage.vue'
+import ScoreBadge from '@/Components/ScoreBadge.vue'
 import type { AnimeCard } from '@/types/anime'
 import AppButton from '@/Components/ui/AppButton.vue'
 
@@ -197,17 +198,12 @@ const stats = computed(() => [
                                             :color="anime.cover_image_color"
                                             img-class="transition group-hover:scale-105"
                                         />
-                                        <span
-                                            v-if="anime.average_score"
-                                            class="absolute right-1.5 top-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-primary-300 backdrop-blur"
-                                        >
-                                            {{ anime.average_score.toFixed(1) }}
-                                        </span>
+                                        <ScoreBadge :score="anime.average_score" size="sm" class="absolute right-1.5 top-1.5" />
                                     </div>
                                     <p class="mt-2 line-clamp-1 px-1 text-xs font-medium text-gray-100">
                                         {{ displayTitle(anime) }}
                                     </p>
-                                    <p class="mt-0.5 line-clamp-1 px-1 text-[11px] text-gray-500">
+                                    <p class="mt-0.5 line-clamp-1 px-1 text-xs text-gray-500">
                                         {{ progressLabel(anime) }}
                                     </p>
                                 </Link>

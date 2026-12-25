@@ -20,6 +20,7 @@ const model = defineModel<number>({ default: 0 })
 const { rootClass, rootStyle, controlAttrs } = useSplitAttrs()
 
 const track = ref<HTMLElement | null>(null)
+const handle = ref<HTMLElement | null>(null)
 const dragging = ref(false)
 
 const percent = computed(() => {
@@ -50,7 +51,7 @@ function onPointerDown(event: PointerEvent) {
     // A finger may be starting to scroll the page: the browser then cancels the pointer, and
     // the value has to be what it was.
     if (event.pointerType !== 'touch') setValue(valueAt(event.clientX))
-    track.value?.querySelector<HTMLElement>('[role="slider"]')?.focus()
+    handle.value?.focus()
 }
 
 function onPointerMove(event: PointerEvent) {
@@ -97,6 +98,7 @@ function onKeydown(event: KeyboardEvent) {
         <span data-ui="slider-track" class="absolute inset-x-0 top-1/2 -mt-[3px] block h-1.5 rounded-md bg-control-border" />
         <span data-ui="slider-range" class="absolute left-0 top-1/2 -mt-[3px] block h-1.5 rounded-md bg-control-accent-text" :style="{ width: `${percent}%` }" />
         <span
+            ref="handle"
             v-bind="controlAttrs"
             data-ui="slider-handle"
             role="slider"

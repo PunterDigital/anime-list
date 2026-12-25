@@ -23,7 +23,7 @@ const peoplePages = useFeature('voice-actor-pages')
             <div class="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4 [&_a]:text-gray-500 [&_a]:transition [&_a:hover]:text-gray-200">
                 <!-- Navigation -->
                 <div>
-                    <h3 class="mb-3 text-sm font-semibold text-gray-300">Navigate</h3>
+                    <h2 class="mb-3 text-sm font-semibold text-gray-300">Navigate</h2>
                     <ul class="space-y-2 text-sm">
                         <li><Link :href="route('home')">Home</Link></li>
                         <li><Link :href="route('anime.index')">Browse Anime</Link></li>
@@ -41,7 +41,7 @@ const peoplePages = useFeature('voice-actor-pages')
 
                 <!-- Company -->
                 <div>
-                    <h3 class="mb-3 text-sm font-semibold text-gray-300">AniTrack</h3>
+                    <h2 class="mb-3 text-sm font-semibold text-gray-300">AniTrack</h2>
                     <p class="text-sm text-gray-500">
                         Track your anime, discover new shows, and share your list with friends.
                     </p>
@@ -58,7 +58,7 @@ const peoplePages = useFeature('voice-actor-pages')
 
                 <!-- Legal -->
                 <div>
-                    <h3 class="mb-3 text-sm font-semibold text-gray-300">Legal</h3>
+                    <h2 class="mb-3 text-sm font-semibold text-gray-300">Legal</h2>
                     <ul class="space-y-2 text-sm">
                         <li><Link :href="route('terms')">Terms of Service</Link></li>
                         <li><Link :href="route('privacy')">Privacy Policy</Link></li>
@@ -68,7 +68,7 @@ const peoplePages = useFeature('voice-actor-pages')
 
                 <!-- Business information -->
                 <div v-if="business">
-                    <h3 class="mb-3 text-sm font-semibold text-gray-300">Business Information</h3>
+                    <h2 class="mb-3 text-sm font-semibold text-gray-300">Business Information</h2>
                     <address class="text-sm not-italic leading-relaxed text-gray-500">
                         {{ business.name }}<br />
                         {{ business.address.street }}<br />

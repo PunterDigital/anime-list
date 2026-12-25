@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/Layouts/AppLayout.vue'
+import PageHeader from '@/Components/PageHeader.vue'
 import AnimeCard from '@/Components/AnimeCard.vue'
 import SeasonSelector from '@/Components/SeasonSelector.vue'
 import type { SeasonalGroup, AnimeSeason, AdjacentSeasons } from '@/types/anime'
@@ -30,14 +31,15 @@ function formatLabel(format: string): string {
     </Head>
 
     <div class="space-y-8">
-        <div class="flex flex-col items-center gap-4">
-            <h1 class="text-3xl font-bold text-gray-100">Seasonal Anime</h1>
-            <SeasonSelector
-                :year="year"
-                :season="season"
-                :adjacent-seasons="adjacentSeasons"
-            />
-        </div>
+        <PageHeader title="Seasonal Anime">
+            <template #actions>
+                <SeasonSelector
+                    :year="year"
+                    :season="season"
+                    :adjacent-seasons="adjacentSeasons"
+                />
+            </template>
+        </PageHeader>
 
         <div v-if="groups.length" class="space-y-10">
             <section v-for="(group, groupIndex) in groups" :key="group.format">

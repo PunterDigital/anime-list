@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/Layouts/AppLayout.vue'
+import PageHeader from '@/Components/PageHeader.vue'
 import type { BlogIndexSeo, BlogPostCard } from '@/types/blog'
 
 // Card 4481: /blog, the published posts newest first.
@@ -24,10 +25,7 @@ defineProps<{
     </Head>
 
     <div class="mx-auto max-w-4xl space-y-8 py-4">
-        <header class="space-y-2">
-            <h1 class="text-3xl font-bold sm:text-4xl">Blog</h1>
-            <p class="text-gray-400">{{ seo.description }}</p>
-        </header>
+        <PageHeader title="Blog">{{ seo.description }}</PageHeader>
 
         <p v-if="posts.data.length === 0" class="text-gray-400" data-test="blog-empty">No posts yet. Check back soon.</p>
 

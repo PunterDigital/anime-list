@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, shallowRef, type Component } from 'vue'
 import { router, usePage } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import PageHeader from '@/Components/PageHeader.vue'
 import ScheduleDayColumn from '@/Components/ScheduleDayColumn.vue'
 import { useCountdown } from '@/composables/useCountdown'
 import { addDays, localDateIn, mondayOf, zoneLabel } from '@/lib/timeZones'
@@ -94,44 +95,44 @@ function toggleWatchingOnly() {
     </Head>
 
     <div class="space-y-6">
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-                <h1 class="text-2xl font-bold text-gray-100">Airing Schedule</h1>
-                <p class="mt-1 text-sm text-gray-400" data-test="schedule-zone">
-                    Times in {{ zoneLabel(timeZone, now) }}
-                    <Link v-if="isAuth" :href="route('settings')" aria-label="Change time zone" class="ml-1 text-primary-400 hover:text-primary-300">Change</Link>
-                </p>
-            </div>
-            <div class="flex items-center gap-3">
-                <button
-                    v-if="isAuth"
-                    class="rounded-lg border px-3 py-1.5 text-sm transition"
-                    :class="myListOnly
-                        ? 'border-primary-500 bg-primary-600/20 text-primary-400'
-                        : 'border-gray-700 bg-gray-900 text-gray-400 hover:text-gray-200'"
-                    @click="toggleWatchingOnly"
-                >
-                    My List
-                </button>
-
-                <!-- The same switch as on Top 100 (card 6710). -->
-                <div role="group" aria-label="Week" class="flex items-center gap-1 rounded-lg bg-gray-900 p-1">
+        <PageHeader title="Airing Schedule">
+            <span data-test="schedule-zone">
+                Times in {{ zoneLabel(timeZone, now) }}
+                <Link v-if="isAuth" :href="route('settings')" aria-label="Change time zone" class="ml-1 text-primary-400 hover:text-primary-300">Change</Link>
+            </span><template #actions>
+                <div class="flex items-center gap-3">
                     <button
-                        v-for="(label, offset) in ['This Week', 'Next Week']"
-                        :key="label"
+                        v-if="isAuth"
                         type="button"
-                        :aria-pressed="weekOffset === offset"
-                        class="rounded-md px-3 py-1.5 text-sm font-medium transition"
-                        :class="weekOffset === offset
-                            ? 'bg-gray-700 text-gray-100'
-                            : 'text-gray-400 hover:text-gray-200'"
-                        @click="weekOffset !== offset && navigate(offset)"
+                        :aria-pressed="myListOnly"
+                        class="rounded-lg border px-3 py-1.5 text-sm transition"
+                        :class="myListOnly
+                            ? 'border-primary-500 bg-primary-600/20 text-primary-400'
+                            : 'border-gray-700 bg-gray-900 text-gray-400 hover:text-gray-200'"
+                        @click="toggleWatchingOnly"
                     >
-                        {{ label }}
+                        My List
                     </button>
+
+                    <!-- The same switch as on Top 100 (card 6710). -->
+                    <div role="group" aria-label="Week" class="flex items-center gap-1 rounded-lg bg-gray-900 p-1">
+                        <button
+                            v-for="(label, offset) in ['This Week', 'Next Week']"
+                            :key="label"
+                            type="button"
+                            :aria-pressed="weekOffset === offset"
+                            class="rounded-md px-3 py-1.5 text-sm font-medium transition"
+                            :class="weekOffset === offset
+                                ? 'bg-gray-700 text-gray-100'
+                                : 'text-gray-400 hover:text-gray-200'"
+                            @click="weekOffset !== offset && navigate(offset)"
+                        >
+                            {{ label }}
+                        </button>
+                    </div>
                 </div>
-            </div>
-        </div>
+            </template>
+        </PageHeader>
 
         <component :is="TimeZoneQuestion" v-if="TimeZoneQuestion" />
 

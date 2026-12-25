@@ -63,13 +63,13 @@ function displayTitle(slot: ValidSlot): string {
                     <p class="break-words text-xs font-medium text-gray-200 group-hover:text-primary-400 transition" data-test="schedule-title">
                         {{ displayTitle(slot) }}
                     </p>
-                    <p class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] text-gray-400">
+                    <p class="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-gray-400">
                         <span class="whitespace-nowrap">EP {{ slot.episode }}</span>
                         <ScoreBadge :score="slot.anime.average_score" size="sm" />
                     </p>
-                    <p class="mt-0.5 flex flex-wrap gap-x-1.5 text-[11px] text-gray-400">
+                    <p class="mt-0.5 flex flex-wrap gap-x-1.5 text-xs text-gray-400">
                         <span class="whitespace-nowrap">{{ formatLocalTime(slot.airs_at) }}</span>
-                        <span class="whitespace-nowrap font-medium text-primary-400">{{ formatCountdown(slot.airs_at) }}</span>
+                        <span class="whitespace-nowrap font-medium text-gray-200">{{ formatCountdown(slot.airs_at) }}</span>
                     </p>
                 </div>
             </Link>

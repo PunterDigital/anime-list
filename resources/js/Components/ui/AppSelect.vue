@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends object">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch } from 'vue'
+import { useLabelClick } from '@/composables/useLabelClick'
 import { onViewChange, placeNear, useSplitAttrs } from './splitAttrs'
 
 // Card 4272: replaces PrimeVue's Select with the props AniTrack used. The
@@ -44,6 +45,7 @@ const id = (useAttrs().id as string | undefined) ?? ownId
 const listId = `${id}-list`
 const root = ref<HTMLElement | null>(null)
 const combobox = ref<HTMLElement | null>(null)
+useLabelClick(id, combobox)
 const overlay = ref<HTMLElement | null>(null)
 const listContainer = ref<HTMLElement | null>(null)
 const filterInput = ref<HTMLInputElement | null>(null)

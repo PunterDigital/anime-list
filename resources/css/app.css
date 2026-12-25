@@ -60,6 +60,11 @@
     --color-toast-error-border: #b91c1c;
 }
 
+/* Keeps what you tab or jump to out from under the 64 px sticky header (card 6685). */
+html {
+    scroll-padding-top: 5rem;
+}
+
 body {
     font-family: system-ui, -apple-system, sans-serif;
 }

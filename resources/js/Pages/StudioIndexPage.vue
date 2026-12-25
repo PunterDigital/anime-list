@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import PageHeader from '@/Components/PageHeader.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import PaginationBar, { numbered, paged } from '@/Components/PaginationBar.vue'
 import type { StudioCard } from '@/types/anime'
@@ -94,12 +95,9 @@ function studioUrl(studio: StudioCard): string {
     </Head>
 
     <div>
-        <div class="mb-6">
-            <h1 class="text-2xl font-bold text-gray-100 md:text-3xl">{{ labels.heading }}</h1>
-            <p class="mt-1 text-sm text-gray-400">
-                Browse {{ studios.meta.total.toLocaleString('en-US') }} {{ labels.countSuffix }}.
-            </p>
-        </div>
+        <PageHeader :title="labels.heading" class="mb-6">
+            Browse {{ studios.meta.total.toLocaleString('en-US') }} {{ labels.countSuffix }}.
+        </PageHeader>
 
         <div class="mb-6">
             <form @submit.prevent="onSearchSubmit">

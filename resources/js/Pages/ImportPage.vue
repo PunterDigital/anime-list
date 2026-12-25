@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/Layouts/AppLayout.vue'
+import PageHeader from '@/Components/PageHeader.vue'
 import ImportWizard from '@/Components/ImportWizard.vue'
 import type { ImportStatus } from '@/types'
 
@@ -11,8 +12,8 @@ defineProps<{ running: ImportStatus | null }>()
 
 <template>
     <Head title="Import from MAL" />
-    <div>
-        <h1 class="text-2xl font-bold mb-6">Import from MAL</h1>
+    <div class="mx-auto max-w-2xl">
+        <PageHeader title="Import from MyAnimeList" class="mb-6" />
         <ImportWizard :running="running" />
     </div>
 </template>

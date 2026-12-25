@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { router } from '@inertiajs/vue3'
 import { http, isHttpError } from '@/lib/http'
 import type { MalPreviewEntry, MalPreviewState, ImportResult, ImportStatus } from '@/types'
 import { LIST_STATUS_LABELS } from '@/types'
@@ -199,7 +198,6 @@ function reset() {
 
         <!-- Step 1: Upload -->
         <div v-if="step === 'upload'" class="bg-gray-900 border border-gray-800 rounded-xl p-8 text-center">
-            <h2 class="text-lg font-semibold mb-2">Import from MyAnimeList</h2>
             <p class="text-gray-400 text-sm mb-6">
                 Upload your MAL XML export file. You can export your list from
                 MyAnimeList under Settings → Import/Export.
@@ -352,7 +350,7 @@ function reset() {
             />
 
             <div class="flex gap-2">
-                <AppButton label="Go to My List" @click="router.visit(route('list'))" />
+                <AppButton label="Go to My List" :href="route('list')" />
                 <AppButton label="Import another file" severity="secondary" text @click="reset" />
             </div>
         </div>

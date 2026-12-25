@@ -38,7 +38,7 @@ const {
     </div>
 
     <div v-else class="space-y-3 sm:space-y-4">
-        <h1 class="text-2xl font-bold tracking-tight text-gray-100 sm:text-3xl">
+        <h1 class="text-2xl font-bold text-gray-100 md:text-3xl">
             <Link :href="route('profile.show', { user: profile.username })" class="transition hover:text-primary-400">{{ profile.name }}</Link>'s Anime List
         </h1>
 

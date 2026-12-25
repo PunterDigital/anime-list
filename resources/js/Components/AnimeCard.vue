@@ -63,8 +63,8 @@ function animeUrl(anime: GridCard): string {
                     <ScoreBadge :score="anime.average_score" size="sm" />
                 </div>
                 <div v-if="anime.next_airing_episode" class="absolute top-2 right-2">
-                    <span class="rounded bg-primary-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                        EP {{ anime.next_airing_episode.episode }}
+                    <span class="rounded bg-primary-600 px-1.5 py-0.5 text-xs font-semibold text-white">
+                        Ep {{ anime.next_airing_episode.episode }} next
                     </span>
                 </div>
             </div>

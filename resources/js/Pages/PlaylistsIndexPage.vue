@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/Layouts/AppLayout.vue'
+import PageHeader from '@/Components/PageHeader.vue'
 import type { PlaylistCard } from '@/types'
 import AppButton from '@/Components/ui/AppButton.vue'
 import CoverImage from '@/Components/CoverImage.vue'
@@ -14,12 +15,7 @@ defineProps<{
 <template>
     <Head title="My Playlists" />
     <div>
-        <div class="flex items-center justify-between mb-6">
-            <h1 class="text-2xl font-bold">My Playlists</h1>
-            <Link :href="route('playlists.create')">
-                <AppButton label="Create Playlist" size="small" />
-            </Link>
-        </div>
+        <PageHeader title="My Playlists" class="mb-6"><template #actions><AppButton :href="route('playlists.create')" label="Create Playlist" size="small" /></template></PageHeader>
 
         <div v-if="playlists.length === 0" class="text-center py-16 text-gray-500">
             <p class="text-lg mb-2">No playlists yet</p>

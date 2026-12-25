@@ -6,8 +6,10 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Anime;
 use App\Models\Studio;
 use App\Models\User;
+use Illuminate\Support\Facades\File;
 use Symfony\Component\Finder\Finder;
 use Tests\TestCase;
+use Tighten\Ziggy\BladeRouteGenerator;
 use Tighten\Ziggy\Ziggy;
 
 /**
@@ -130,5 +132,21 @@ class LighterPagesTest extends TestCase
     {
         $this->get('/schedule')->assertOk()
             ->assertSee('<link rel="preconnect" href="https://s4.anilist.co">', false);
+    }
+
+    /** Card 6685: the printed list leaves out what only route().current() needs. */
+    public function test_the_printed_route_list_has_only_what_our_pages_use(): void
+    {
+        // It prints the whole list once a process; here an earlier test may have had it.
+        BladeRouteGenerator::$generated = false;
+        $html = $this->get('/login')->assertOk()->getContent();
+        $this->assertSame(1, preg_match('/const Ziggy=(\{.*?\});<\/script>/s', (string) $html, $m));
+        $ziggy = json_decode($m[1], true, flags: JSON_THROW_ON_ERROR);
+
+        $this->assertSame(['uri' => 'anime/{anime}', 'bindings' => ['anime' => 'slug']], $ziggy['routes']['anime.show']);
+        $this->assertSame(url('/'), $ziggy['url']);
+        foreach (File::allFiles(resource_path('js')) as $file) {
+            $this->assertDoesNotMatchRegularExpression('/route\(\)\s*\.\s*current\(/', $file->getContents(), $file->getRelativePathname());
+        }
     }
 }

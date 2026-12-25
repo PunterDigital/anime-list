@@ -49,6 +49,12 @@ class MalExportService
             $node->appendChild($doc->createElement('my_status', self::STATUS_MAP[$entry->status] ?? 'Plan to Watch'));
             $node->appendChild($doc->createElement('my_rewatching', $entry->is_rewatching ? '1' : '0'));
             $node->appendChild($doc->createElement('my_rewatching_ep', '0'));
+            // Always there, as in MyAnimeList's own export. Control characters would make the file invalid.
+            $comments = $doc->createElement('my_comments');
+            $comments->appendChild($doc->createTextNode(
+                (string) preg_replace('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]/u', '', $entry->notes ?? ''),
+            ));
+            $node->appendChild($comments);
             $node->appendChild($doc->createElement('update_on_import', '1'));
             $animeNodes[] = $node;
         }

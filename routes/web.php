@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AboutController;
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin\AdminAnimeController;
 use App\Http\Controllers\Admin\AdminBlogImageController;
 use App\Http\Controllers\Admin\AdminBlogPostController;
@@ -153,11 +154,15 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [RegisteredUserController::class, 'store'])->middleware('throttle:auth');
 
     Route::get('/passkeys/login/options', [PasskeyController::class, 'loginOptions'])
-        ->middleware('throttle:auth')
+        ->middleware('throttle:passkey-options')
         ->name('passkeys.login.options');
     Route::post('/passkeys/login', [PasskeyController::class, 'login'])
         ->middleware('throttle:auth')
         ->name('passkeys.login');
+
+    // Bringing a closed account back (card 6697). No flag: whoever closed one can always do this.
+    Route::get('/restore-account', [AccountController::class, 'showRestore'])->name('account.restore');
+    Route::post('/restore-account', [AccountController::class, 'restore'])->middleware('throttle:auth')->name('account.restore.store');
 
     Route::get('/forgot-password', [PasswordResetLinkController::class, 'create'])->name('password.request');
     Route::post('/forgot-password', [PasswordResetLinkController::class, 'store'])
@@ -223,6 +228,13 @@ Route::middleware('auth')->group(function () {
     });
     Route::patch('/settings/passkeys/{passkey}', [PasskeyController::class, 'update'])->name('settings.passkeys.update');
     Route::delete('/settings/passkeys/{passkey}', [PasskeyController::class, 'destroy'])->name('settings.passkeys.destroy');
+
+    // Card 6697, behind the account-deletion flag.
+    Route::middleware('throttle:account')->group(function () {
+        Route::post('/settings/account/close', [AccountController::class, 'close'])->name('settings.account.close');
+        Route::get('/settings/account/passkey-options', [AccountController::class, 'passkeyOptions'])->name('settings.account.passkey-options');
+        Route::post('/settings/account/close-with-passkey', [AccountController::class, 'closeWithPasskey'])->name('settings.account.close-with-passkey');
+    });
 
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 });

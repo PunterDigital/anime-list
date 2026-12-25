@@ -46,6 +46,8 @@ class UserAnimeList extends Model
     /** The most episodes an entry takes when the anime's own total isn't known (card 6677). */
     public const MAX_PROGRESS = 9999;
 
+    public const MAX_NOTES_LENGTH = 2000;
+
     protected $fillable = [
         'user_id',
         'anime_id',

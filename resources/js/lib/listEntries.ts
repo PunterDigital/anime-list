@@ -12,12 +12,17 @@ import type { ListEntryResource, ListStatus } from '@/types'
  * Changes to one entry are sent one after the other. Presses that come in while a request is
  * on its way are sent together in the next one, so five quick presses are five episodes.
  *
+ * Leaving the page sends what is still waiting (card 7024). A change holds the number or status to
+ * end up with, never "one more", so nothing counts twice.
+ *
  * Only the browser writes here: the server renders many people's pages in one process.
  */
 type Change = { progress?: number, status?: ListStatus }
 
 interface Queue {
     waiting: Change | null
+    /** Sent when the page was left; matters only if the browser brings the page back. */
+    leaving?: Promise<ListEntryResource>
     /** Someone chose a status, so the result needs no explaining. */
     picked: boolean
     done: Promise<void>
@@ -84,6 +89,21 @@ export async function entrySettled(id: number): Promise<void> {
     await queues.get(id)?.done
 }
 
+async function save(id: number, change: Change): Promise<ListEntryResource> {
+    return (await http.patch<ListEntryResource>(`/api/list/${id}`, change, { keepalive: true })).data
+}
+
+function sendWaiting() {
+    for (const [id, queue] of queues) {
+        if (!queue.waiting) continue
+        queue.leaving = save(id, queue.waiting)
+        // changeEntry() below handles a failure, if the page is still there to do it.
+        queue.leaving.catch(() => {})
+        queue.waiting = null
+    }
+}
+if (typeof window !== 'undefined') window.addEventListener('pagehide', sendWaiting)
+
 /**
  * Shows the change at once and saves it. A failure puts the entry back to what the server
  * last said and calls `onError`. `onSaved` gets the result once every waiting change is in.
@@ -111,10 +131,11 @@ export function changeEntry(
     queue.done = (async () => {
         let result: ListEntryResource | null = null
         try {
-            while (queue.waiting) {
-                const patch = queue.waiting
-                queue.waiting = null
-                const { data } = await http.patch<ListEntryResource>(`/api/list/${id}`, patch)
+            while (queue.leaving || queue.waiting) {
+                const next = queue.leaving ?? save(id, queue.waiting!)
+                if (queue.leaving) queue.leaving = undefined
+                else queue.waiting = null
+                const data = await next
                 if (queues.get(id) !== queue) return
                 rememberEntry(data)
                 result = data

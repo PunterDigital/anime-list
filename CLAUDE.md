@@ -420,6 +420,9 @@ as `php <that dir>/composer/composer.phar`.
   night two possible Mondays. `users.timezone_chosen_at` is null while nobody picked the zone: a UTC account like that is asked
   once on /schedule (`TimeZoneQuestion.vue`). Never change someone's zone without a yes. Only you see it on your profile.
   E2E: `openSchedule()` in `schedule.spec.ts` fixes the clock and the shows.
+- Airings (card 6683): `AiringScheduleStore` is the only way to write `airing_schedules`. AniList gives an airing a new id
+  when it plans an episode again, so the store removes the row with the old one; `(anime_id, episode)` is unique. The hourly
+  sync asks for 14 days, so next week is complete.
 - The public/private switch (card 6662) saves by itself through `useListVisibility()` and `PATCH /settings/list-visibility`,
   on My List and in Settings. "Save Profile" doesn't send it. Show anything that depends on it from `savedPublic`.
 - Changing list entries (cards 6666, 6667, 6714, 6672): pages show `currentEntries(props.entries)` or `currentEntryFor()` from

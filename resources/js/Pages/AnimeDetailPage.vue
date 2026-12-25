@@ -22,9 +22,7 @@ import { statusDotClass } from '@/composables/useLibraryTheme'
 defineOptions({ layout: AppLayout })
 
 interface OgMeta {
-    title: string
     description: string
-    image: string | null
     url: string
     noindex: boolean
 }
@@ -259,15 +257,6 @@ function displayScore(): string {
         <meta name="description" :content="og.description" />
         <meta v-if="og.noindex" name="robots" content="noindex,follow" />
         <link rel="canonical" :href="og.url" />
-        <meta property="og:title" :content="og.title" />
-        <meta property="og:description" :content="og.description" />
-        <meta v-if="og.image" property="og:image" :content="og.image" />
-        <meta property="og:url" :content="og.url" />
-        <meta property="og:type" content="website" />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" :content="og.title" />
-        <meta name="twitter:description" :content="og.description" />
-        <meta v-if="og.image" name="twitter:image" :content="og.image" />
     </Head>
 
     <div class="-mx-4 -mt-6">

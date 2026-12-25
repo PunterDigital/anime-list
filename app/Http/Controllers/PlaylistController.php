@@ -11,8 +11,10 @@ use App\Models\Playlist;
 use App\Models\PlaylistItem;
 use App\Services\FeatureFlagService;
 use App\Services\PlaylistService;
+use App\Support\ShareTags;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -50,7 +52,7 @@ class PlaylistController extends Controller
         ]);
     }
 
-    public function show(Playlist $playlist, Request $request): Response
+    public function show(Playlist $playlist, Request $request, ShareTags $share): Response
     {
         // The owner's account is closed or deleted: gone from the site, playlists included (card 6697).
         abort_if($playlist->user === null, 404);
@@ -64,6 +66,15 @@ class PlaylistController extends Controller
         }
 
         $this->playlistService->getPlaylistWithItems($playlist, includeNsfw: $request->user() !== null);
+
+        if ($playlist->is_public) {
+            $cover = $playlist->items->first()?->anime;
+            $share->set(
+                title: $playlist->title,
+                description: Str::limit(trim("By {$playlist->user->username}, {$playlist->items->count()} anime. {$playlist->description}"), 200),
+                image: $cover?->cover_image_large ?: $cover?->cover_image_medium,
+            );
+        }
 
         return Inertia::render('PlaylistDetailPage', [
             'playlist' => new PlaylistResource($playlist),
@@ -122,6 +133,7 @@ class PlaylistController extends Controller
             'anime_id' => ['required', 'integer', 'exists:anime,id'],
             'note' => ['nullable', 'string', 'max:500'],
             'is_optional' => ['boolean'],
+            'position' => ['sometimes', 'integer', 'min:1'],
         ]);
 
         $item = $this->playlistService->addItem(
@@ -129,6 +141,7 @@ class PlaylistController extends Controller
             $request->input('anime_id'),
             $request->input('note'),
             $request->boolean('is_optional'),
+            $request->has('position') ? $request->integer('position') : null,
         );
 
         $item->load('anime:id,slug,title_romaji,title_english,cover_image_medium,cover_image_large,cover_image_color,format,status,episodes,average_score,season,season_year,anilist_id');

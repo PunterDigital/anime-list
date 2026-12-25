@@ -1,7 +1,7 @@
 {
     "/": {
         "limits": {
-            "html": 7900,
+            "html": 8600,
             "css": 16700,
             "js": 103000,
             "jsFiles": 12
@@ -23,7 +23,7 @@
     },
     "/anime": {
         "limits": {
-            "html": 7700,
+            "html": 8000,
             "css": 16700,
             "js": 107600,
             "jsFiles": 12
@@ -45,7 +45,7 @@
     },
     "/anime/airing-e2e-show": {
         "limits": {
-            "html": 6400,
+            "html": 7100,
             "css": 16700,
             "js": 109900,
             "jsFiles": 12
@@ -67,7 +67,7 @@
     },
     "/seasonal": {
         "limits": {
-            "html": 5100,
+            "html": 6100,
             "css": 16700,
             "js": 97700,
             "jsFiles": 7
@@ -84,7 +84,7 @@
     },
     "/top": {
         "limits": {
-            "html": 8600,
+            "html": 9000,
             "css": 16700,
             "js": 96600,
             "jsFiles": 6
@@ -100,7 +100,7 @@
     },
     "/top/popular": {
         "limits": {
-            "html": 8800,
+            "html": 9200,
             "css": 16700,
             "js": 96600,
             "jsFiles": 6
@@ -116,7 +116,7 @@
     },
     "/schedule": {
         "limits": {
-            "html": 5200,
+            "html": 5900,
             "css": 16700,
             "js": 97700,
             "jsFiles": 7

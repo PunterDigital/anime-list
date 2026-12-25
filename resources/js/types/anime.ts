@@ -30,7 +30,8 @@ export type GridCard = Shown<'cover_image_color' | 'average_score' | 'episodes'>
     & Partial<Pick<AnimeCard, 'genres'>>
     & { next_airing_episode: Pick<AiringScheduleEntry, 'episode'> | null }
 export type BrowseCard = GridCard & Pick<AnimeCard, 'genres'>
-export type RankedCard = Shown<'cover_image_color' | 'average_score' | 'episodes' | 'status' | 'bayesian_score' | 'popularity'>
+export type RankedCard = Shown<'cover_image_color' | 'episodes' | 'status' | 'bayesian_score' | 'popularity'>
+    & Partial<Pick<AnimeCard, 'average_score'>>
 
 // Same fields as App\Support\AnimePageFields.
 export interface AnimeDetail extends Omit<AnimeCard, 'anilist_id' | 'bayesian_score' | 'next_airing_episode'> {
@@ -228,11 +229,13 @@ export interface AdjacentSeasons {
 
 export interface BrowseFilters {
     search?: string
-    format?: AnimeFormat
-    status?: AnimeStatus
+    format: AnimeFormat[]
+    status: AnimeStatus[]
     season?: AnimeSeason
     season_year?: number
-    genre?: string
+    year_from?: number
+    year_to?: number
+    genre: string[]
     studio?: number
     sort?: string
 }

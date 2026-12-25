@@ -107,7 +107,8 @@ test('a title without a score has no "your score", and a dash on My List', async
 test('a public list shows a dash for a title without a score', async ({ page }) => {
     await changeProps(page, '/user/far-e2e/list', (props) => props.entries.forEach((entry: object) => Object.assign(entry, { score: 0, display_score: 0 })));
     await page.goto('/user/far-e2e/list');
-    await expect(page.locator('table tbody tr').first().locator('td', { hasText: /^\s*-\s*$/ })).toHaveCount(1);
+    await page.getByRole('button', { name: 'Table' }).click();
+    await expect(page.locator('[data-test="entry-score"]').first()).toHaveText('—');
 });
 
 test('the import bar says its percentage from 0%', async ({ page }) => {

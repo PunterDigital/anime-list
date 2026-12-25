@@ -54,6 +54,26 @@ class BigListTest extends TestCase
         }
     }
 
+    /** Card 6712: the public list looks like My List now, but a visitor gets nothing more than before. */
+    public function test_a_visitor_gets_no_notes_and_no_private_entries(): void
+    {
+        $user = $this->listWith(2);
+        $user->animeList()->update(['notes' => 'only for me']);
+        $user->animeList()->first()->update(['is_private' => true]);
+
+        $props = $this->get("/user/{$user->username}/list")->assertOk()->viewData('page')['props'];
+
+        $this->assertCount(1, $props['entries']);
+        $this->assertSame(
+            ['id', 'anime_id', 'status', 'score', 'display_score', 'progress', 'rewatch_count', 'is_rewatching',
+                'started_at', 'completed_at', 'notes', 'tags', 'is_private', 'updated_at', 'anime'],
+            array_keys($props['entries'][0]),
+        );
+        $this->assertNull($props['entries'][0]['notes']);
+        $this->assertNull($props['entries'][0]['is_private']);
+        $this->assertSame(1, array_sum((array) $props['counts']));
+    }
+
     public function test_the_api_without_paging_returns_the_whole_list_as_before(): void
     {
         $user = $this->listWith(5);

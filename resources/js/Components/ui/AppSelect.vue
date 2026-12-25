@@ -1,11 +1,13 @@
 <script setup lang="ts" generic="T extends object">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useId, watch } from 'vue'
-import { useSplitAttrs } from './splitAttrs'
+import { useLabelClick } from '@/composables/useLabelClick'
+import { onViewChange, placeNear, useSplitAttrs } from './splitAttrs'
 
 // Card 4272: replaces PrimeVue's Select with the props AniTrack used. The
 // trigger is a combobox (WAI-ARIA "select-only combobox"): Enter, Space or
 // ArrowDown opens it, the arrows/Home/End move, Enter picks, Escape and Tab
-// close it, Delete/Backspace clear it when `showClear` is on. The list goes
+// close it, Delete/Backspace clear it when `showClear` is on. Typing jumps to
+// the option that starts with it, or fills the `filter` box. The list goes
 // to <body> so table and card containers with overflow don't clip it.
 // `class`/`style` go on the outer box, other attributes on the combobox.
 // Layers (card 4329): the list (z 1103) sits above AppDialog's mask (1101)
@@ -43,6 +45,7 @@ const id = (useAttrs().id as string | undefined) ?? ownId
 const listId = `${id}-list`
 const root = ref<HTMLElement | null>(null)
 const combobox = ref<HTMLElement | null>(null)
+useLabelClick(id, combobox)
 const overlay = ref<HTMLElement | null>(null)
 const listContainer = ref<HTMLElement | null>(null)
 const filterInput = ref<HTMLInputElement | null>(null)
@@ -50,7 +53,8 @@ const open = ref(false)
 const mounted = ref(false)
 const query = ref('')
 const focusedIndex = ref(-1)
-const position = ref<{ top: number, left: number, minWidth: number }>({ top: 0, left: 0, minWidth: 0 })
+const position = ref({ top: 0, left: 0, minWidth: 0, maxHeight: 0 })
+let isUp: boolean | undefined
 
 const labelOf = (option: T) => String((option as Record<string, unknown>)[props.optionLabel] ?? '')
 const valueOf = (option: T) => (option as Record<string, unknown>)[props.optionValue]
@@ -64,16 +68,25 @@ const visibleOptions = computed(() => {
 })
 const optionId = (index: number) => `${id}-option-${index}`
 
+// Always inside the screen (card 6713): called again when the options arrive, and on every
+// scroll or resize, so the list moves along with its box.
 function place() {
-    if (!root.value) return
+    if (!root.value || !overlay.value) return
     const rect = root.value.getBoundingClientRect()
-    const height = overlay.value?.offsetHeight ?? 0
-    const below = window.innerHeight - rect.bottom
-    // Flip above when it doesn't fit below and there is more room above.
-    const top = below < height + 2 && rect.top > below
-        ? rect.top + window.scrollY - height - 2
-        : rect.bottom + window.scrollY + 2
-    position.value = { top, left: rect.left + window.scrollX, minWidth: rect.width }
+    // The height it would like: the filter box, and up to 14rem of options.
+    const options = listContainer.value!
+    const height = options.offsetTop + Math.min(224, options.scrollHeight) + 2
+    const { up, maxHeight } = placeNear(rect, height, isUp)
+    isUp = up
+    const screen = document.documentElement.clientWidth
+    const minWidth = Math.min(rect.width, screen - 16)
+    const left = Math.max(8, Math.min(rect.left, screen - 8 - Math.max(minWidth, overlay.value.offsetWidth)))
+    position.value = {
+        top: window.scrollY + (up ? rect.top - Math.min(height, maxHeight) - 2 : rect.bottom + 2),
+        left: left + window.scrollX,
+        minWidth,
+        maxHeight,
+    }
 }
 
 async function show() {
@@ -83,11 +96,12 @@ async function show() {
     focusedIndex.value = index
     open.value = true
     emit('open')
-    place()
+    isUp = undefined
     await nextTick()
     place()
+    await nextTick()
     scrollToFocused()
-    if (props.filter) filterInput.value?.focus()
+    if (props.filter) filterInput.value?.focus({ preventScroll: true })
 }
 
 function hide(refocus = true) {
@@ -119,6 +133,24 @@ function move(to: number) {
     if (count === 0) return
     focusedIndex.value = Math.max(0, Math.min(count - 1, to))
     nextTick(scrollToFocused)
+}
+
+let typed = ''
+let typedTimer: ReturnType<typeof setTimeout> | undefined
+function typeAhead(key: string) {
+    show()
+    clearTimeout(typedTimer)
+    typedTimer = setTimeout(() => { typed = '' }, 600)
+    typed += key.toLocaleLowerCase()
+    // The same letter again goes to the next option with it.
+    const again = [...typed].every((letter) => letter === typed[0])
+    const word = again ? typed[0]! : typed
+    const count = props.options.length
+    const from = again ? focusedIndex.value + 1 : Math.max(0, focusedIndex.value)
+    for (let step = 0; step < count; step++) {
+        const index = (from + step) % count
+        if (labelOf(props.options[index]!).toLocaleLowerCase().startsWith(word)) return move(index)
+    }
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -178,6 +210,11 @@ function onKeydown(event: KeyboardEvent) {
                 clear()
             }
             break
+        default:
+            if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey || event.target === filterInput.value) break
+            event.preventDefault()
+            if (props.filter) show().then(() => { query.value = event.key })
+            else if (props.options.length) typeAhead(event.key)
     }
 }
 
@@ -188,27 +225,24 @@ function onDocumentPointerDown(event: PointerEvent) {
 }
 
 function onWindowChange(event: Event) {
-    // The list's own scroll keeps it open; any other scroll or a resize closes it.
-    if (event.type === 'scroll' && overlay.value?.contains(event.target as Node)) return
-    hide(false)
+    // Not for the list's own scroll.
+    if (event.target instanceof Node && overlay.value?.contains(event.target)) return
+    place()
 }
 
 watch(open, (isOpen) => {
+    onViewChange(onWindowChange, isOpen)
     if (isOpen) {
         document.addEventListener('pointerdown', onDocumentPointerDown, true)
-        window.addEventListener('scroll', onWindowChange, true)
-        window.addEventListener('resize', onWindowChange)
     } else {
         document.removeEventListener('pointerdown', onDocumentPointerDown, true)
-        window.removeEventListener('scroll', onWindowChange, true)
-        window.removeEventListener('resize', onWindowChange)
     }
 })
 
 watch(query, () => {
     focusedIndex.value = visibleOptions.value.length > 0 ? 0 : -1
-    nextTick(place)
 })
+watch(visibleOptions, place, { flush: 'post' })
 
 // Teleport only after mount, so the server-rendered HTML and hydration agree.
 onMounted(() => { mounted.value = true })
@@ -254,13 +288,13 @@ onBeforeUnmount(() => hide(false))
             class="flex w-4 shrink-0 cursor-pointer items-center justify-center self-center text-control-muted"
             @click.stop="clear"
         >
-            <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" class="size-4" aria-hidden="true">
-                <path d="M2 2l10 10M12 2L2 12" />
+            <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true">
+                <path d="M2.5 2.5l9 9m0-9l-9 9" />
             </svg>
         </button>
         <span data-ui="select-dropdown" aria-hidden="true" class="flex w-10 shrink-0 items-center justify-center rounded-r-lg text-control-muted">
-            <svg viewBox="0 0 14 14" fill="currentColor" class="size-4">
-                <path d="M7.01744 10.398C6.91269 10.3985 6.8089 10.378 6.71215 10.3379C6.61541 10.2977 6.52766 10.2386 6.45405 10.1641L1.13907 4.84913C1.03306 4.69404 0.985221 4.5065 1.00399 4.31958C1.02276 4.13266 1.10693 3.95838 1.24166 3.82747C1.37639 3.69655 1.55301 3.61742 1.74039 3.60402C1.92777 3.59062 2.11386 3.64382 2.26584 3.75424L7.01744 8.47394L11.769 3.75424C11.9189 3.65709 12.097 3.61306 12.2748 3.62921C12.4527 3.64535 12.6199 3.72073 12.7498 3.84328C12.8797 3.96582 12.9647 4.12842 12.9912 4.30502C13.0177 4.48162 12.9841 4.662 12.8958 4.81724L7.58083 10.1322C7.50996 10.2125 7.42344 10.2775 7.32656 10.3232C7.22968 10.3689 7.12449 10.3944 7.01744 10.398Z" />
+            <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" class="size-4">
+                <path d="M1.8 4.5L7 9.7l5.2-5.2" />
             </svg>
         </span>
 
@@ -269,8 +303,8 @@ onBeforeUnmount(() => hide(false))
                 v-if="open"
                 ref="overlay"
                 data-ui="select-overlay"
-                class="absolute z-[1103] cursor-default rounded-lg border border-control-track bg-control-overlay text-base leading-normal text-white shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1),0_2px_4px_-2px_rgba(0,0,0,0.1)]"
-                :style="{ top: `${position.top}px`, left: `${position.left}px`, minWidth: `${position.minWidth}px` }"
+                class="absolute z-[1103] flex w-max max-w-[calc(100vw-1rem)] cursor-default flex-col rounded-lg border border-control-track bg-control-overlay text-base leading-normal text-white shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1),0_2px_4px_-2px_rgba(0,0,0,0.1)]"
+                :style="{ top: `${position.top}px`, left: `${position.left}px`, minWidth: `${position.minWidth}px`, maxHeight: `${position.maxHeight}px` }"
                 @click.stop
             >
                 <div v-if="filter" data-ui="select-header" class="px-4 pb-1 pt-2">
@@ -288,12 +322,12 @@ onBeforeUnmount(() => hide(false))
                             class="w-full appearance-none rounded-lg border border-control-border bg-control-field py-2 pl-3 pr-10 text-base leading-normal text-white shadow-[0_1px_2px_0_rgba(18,18,23,0.05)] outline-none transition-[border-color] duration-200 placeholder:text-control-muted hover:border-control-border-hover focus:border-control-accent-text"
                             @keydown="onKeydown"
                         />
-                        <svg data-ui="select-filter-icon" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true" class="pointer-events-none absolute right-3 top-1/2 -mt-2 size-4 text-control-muted">
-                            <path fill-rule="evenodd" clip-rule="evenodd" d="M2.67602 11.0265C3.6661 11.688 4.83011 12.0411 6.02086 12.0411C6.81149 12.0411 7.59438 11.8854 8.32483 11.5828C8.87005 11.357 9.37808 11.0526 9.83317 10.6803L12.9769 13.8241C13.0323 13.8801 13.0983 13.9245 13.171 13.9548C13.2438 13.985 13.3219 14.0003 13.4007 14C13.4795 14.0003 13.5575 13.985 13.6303 13.9548C13.7031 13.9245 13.7691 13.8801 13.8244 13.8241C13.9367 13.7116 13.9998 13.5592 13.9998 13.4003C13.9998 13.2414 13.9367 13.089 13.8244 12.9765L10.6807 9.8328C11.053 9.37773 11.3573 8.86972 11.5831 8.32452C11.8857 7.59408 12.0414 6.81119 12.0414 6.02056C12.0414 4.8298 11.6883 3.66579 11.0268 2.67572C10.3652 1.68564 9.42494 0.913972 8.32483 0.45829C7.22472 0.00260857 6.01418 -0.116618 4.84631 0.115686C3.67844 0.34799 2.60568 0.921393 1.76369 1.76338C0.921698 2.60537 0.348296 3.67813 0.115991 4.84601C-0.116313 6.01388 0.00291375 7.22441 0.458595 8.32452C0.914277 9.42464 1.68595 10.3649 2.67602 11.0265ZM3.35565 2.0158C4.14456 1.48867 5.07206 1.20731 6.02086 1.20731C7.29317 1.20731 8.51338 1.71274 9.41304 2.6124C10.3127 3.51206 10.8181 4.73226 10.8181 6.00457C10.8181 6.95337 10.5368 7.88088 10.0096 8.66978C9.48251 9.45868 8.73328 10.0736 7.85669 10.4367C6.98011 10.7997 6.01554 10.8947 5.08496 10.7096C4.15439 10.5245 3.2996 10.0676 2.62869 9.39674C1.95778 8.72583 1.50089 7.87104 1.31579 6.94046C1.13068 6.00989 1.22568 5.04532 1.58878 4.16874C1.95187 3.29215 2.56675 2.54292 3.35565 2.0158Z" />
+                        <svg data-ui="select-filter-icon" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="pointer-events-none absolute right-3 top-1/2 -mt-2 size-4 text-control-muted">
+                            <path d="M9.6 9.6l3.8 3.8M11.4 6a5.4 5.4 0 11-10.8 0 5.4 5.4 0 0110.8 0z" />
                         </svg>
                     </div>
                 </div>
-                <div ref="listContainer" data-ui="select-list-container" class="max-h-56 overflow-auto">
+                <div ref="listContainer" data-ui="select-list-container" class="max-h-56 min-h-0 overflow-y-auto">
                     <ul :id="listId" data-ui="select-list" role="listbox" class="m-0 flex list-none flex-col gap-0.5 p-1">
                         <li
                             v-for="(option, index) in visibleOptions"
@@ -303,7 +337,7 @@ onBeforeUnmount(() => hide(false))
                             role="option"
                             :aria-selected="valueOf(option) === model"
                             :data-focused="index === focusedIndex || undefined"
-                            class="relative flex cursor-pointer items-center whitespace-nowrap rounded-sm px-3 py-2 transition-colors duration-200"
+                            class="relative flex cursor-pointer items-center rounded-sm [overflow-wrap:anywhere] px-3 py-2 transition-colors duration-200"
                             :class="valueOf(option) === model
                                 ? (index === focusedIndex ? 'bg-control-accent text-white' : 'bg-control-accent/60 text-white')
                                 : (index === focusedIndex ? 'bg-control-secondary-hover text-white' : 'text-white hover:bg-control-secondary-hover')"

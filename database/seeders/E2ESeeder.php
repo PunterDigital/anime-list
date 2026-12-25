@@ -342,6 +342,14 @@ class E2ESeeder extends Seeder
             'list_is_public' => true,
         ]);
 
+        // Card 6682: has the multi-filters flag.
+        $browse = User::factory()->create([
+            'name' => 'Browse E2E',
+            'username' => 'browse-e2e',
+            'email' => 'browse-e2e@example.com',
+        ]);
+        app(FeatureFlagService::class)->activateForUser('multi-filters', $browse);
+
         // On for everyone on the live site, so the checks that go through every public
         // page see them too (card 6684).
         foreach (['company-pages', 'public-api', 'playlists', 'landing-page'] as $flag) {
@@ -451,6 +459,15 @@ class E2ESeeder extends Seeder
             'anime_id' => $kumo->id,
             'status' => UserAnimeList::STATUS_WATCHING,
         ]);
+
+        // Card 6676: shelf-e2e's list has more genres than one line fits, each on two titles: 001-036.
+        // Not on all 125: they are on /top too, whose HTML has a size limit.
+        $genres = collect([
+            'Action', 'Adventure', 'Comedy', 'Drama', 'Ecchi', 'Fantasy', 'Horror', 'Mahou Shoujo', 'Mecha', 'Music',
+            'Mystery', 'Psychological', 'Romance', 'Sci-Fi', 'Slice of Life', 'Sports', 'Supernatural', 'Thriller',
+        ])->map(fn (string $name) => Genre::firstOrCreate(['name' => $name])->id);
+        Anime::where('slug', 'like', 'shelf-e2e-%')->orderBy('slug')->limit(2 * $genres->count())->get()
+            ->each(fn (Anime $anime, int $i) => $anime->genres()->attach($genres[$i % $genres->count()]));
     }
 
     private function ratingTitle(string $title, string $slug): Anime

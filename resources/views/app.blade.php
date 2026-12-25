@@ -11,7 +11,6 @@
         {{-- Cover art is hot-linked from AniList's CDN (card 5710): open that
              connection while the HTML and JS load. --}}
         <link rel="preconnect" href="https://s4.anilist.co">
-        <link rel="dns-prefetch" href="https://s4.anilist.co">
         {{-- The meta tag keeps the site verifiable in AdSense. The loader script only comes
              when AdBanner would show an ad: the `ads` flag is on for this viewer and a slot is
              set (card 5715). It reads the props this page already resolved, so switching the

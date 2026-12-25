@@ -3,7 +3,8 @@ import { computed, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import PageHeader from '@/Components/PageHeader.vue'
-import PaginationBar from '@/Components/PaginationBar.vue'
+import EmptyState from '@/Components/EmptyState.vue'
+import PaginationBar, { numbered, paged } from '@/Components/PaginationBar.vue'
 import type { StudioCard } from '@/types/anime'
 
 defineOptions({ layout: AppLayout })
@@ -32,7 +33,7 @@ const labels = computed(() => props.kind === 'producer'
           description: 'Browse anime production companies and licensors.',
           countSuffix: 'producers',
           searchPlaceholder: 'Search producers...',
-          empty: 'No producers found.',
+          empty: 'No producers found',
           indexRoute: 'producers.index',
           showRoute: 'producers.show',
       }
@@ -41,7 +42,7 @@ const labels = computed(() => props.kind === 'producer'
           description: 'Browse animation studios and explore their catalog.',
           countSuffix: 'animation studios',
           searchPlaceholder: 'Search studios...',
-          empty: 'No studios found.',
+          empty: 'No studios found',
           indexRoute: 'studios.index',
           showRoute: 'studios.show',
       })
@@ -77,15 +78,20 @@ function onSearchSubmit() {
     applySearch()
 }
 
+function clearSearch() {
+    search.value = ''
+    onSearchSubmit()
+}
+
 function studioUrl(studio: StudioCard): string {
     return studio.slug ? route(labels.value.showRoute, { studio: studio.slug }) : '#'
 }
 </script>
 
 <template>
-    <Head :title="labels.heading">
+    <Head :title="numbered(labels.heading, studios.meta.current_page)">
         <meta name="description" :content="labels.description" />
-        <link rel="canonical" :href="route(labels.indexRoute)" />
+        <link rel="canonical" :href="paged(route(labels.indexRoute), studios.meta.current_page)" />
     </Head>
 
     <div>
@@ -120,9 +126,13 @@ function studioUrl(studio: StudioCard): string {
                 </span>
             </Link>
         </div>
-        <div v-else class="py-16 text-center">
-            <p class="text-gray-500">{{ labels.empty }}</p>
-        </div>
+        <EmptyState
+            v-else
+            :title="labels.empty"
+            :text="filters.search ? `Nothing matches &quot;${filters.search}&quot;.` : undefined"
+            :action="filters.search ? 'Clear search' : undefined"
+            @action="clearSearch"
+        />
 
         <div class="mt-8">
             <PaginationBar

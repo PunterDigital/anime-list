@@ -3,7 +3,8 @@ import { ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import PageHeader from '@/Components/PageHeader.vue'
-import PaginationBar from '@/Components/PaginationBar.vue'
+import EmptyState from '@/Components/EmptyState.vue'
+import PaginationBar, { numbered, paged } from '@/Components/PaginationBar.vue'
 import type { PersonCard } from '@/types/anime'
 import CoverImage from '@/Components/CoverImage.vue'
 
@@ -55,15 +56,20 @@ function onSearchSubmit() {
     applySearch()
 }
 
+function clearSearch() {
+    search.value = ''
+    onSearchSubmit()
+}
+
 function personUrl(person: PersonCard): string {
     return person.slug ? route('people.show', { person: person.slug }) : '#'
 }
 </script>
 
 <template>
-    <Head title="Voice Actors">
+    <Head :title="numbered('Voice Actors', people.meta.current_page)">
         <meta name="description" content="Browse voice actors and their anime roles on AniTrack." />
-        <link rel="canonical" :href="route('people.index')" />
+        <link rel="canonical" :href="paged(route('people.index'), people.meta.current_page)" />
     </Head>
 
     <div>
@@ -110,9 +116,13 @@ function personUrl(person: PersonCard): string {
                 </div>
             </Link>
         </div>
-        <div v-else class="py-16 text-center">
-            <p class="text-gray-500">No voice actors found.</p>
-        </div>
+        <EmptyState
+            v-else
+            title="No voice actors found"
+            :text="filters.search ? `Nothing matches &quot;${filters.search}&quot;.` : undefined"
+            :action="filters.search ? 'Clear search' : undefined"
+            @action="clearSearch"
+        />
 
         <div class="mt-8">
             <PaginationBar

@@ -68,7 +68,7 @@ for (const [name, options] of Object.entries({
 
             await page.goto('/list');
             await expect(page.getByText('Your list is empty')).toBeVisible();
-            await expect(page.getByPlaceholder('Filter your list…')).toHaveCount(0);
+            await expect(page.getByLabel('Search this list')).toHaveCount(0);
             await expect(page.getByText('Avg score')).toHaveCount(0);
             await expect(page.getByRole('button', { name: /^Watching/ })).toHaveCount(0);
             await page.getByRole('link', { name: 'Import from MyAnimeList' }).click();
@@ -84,7 +84,7 @@ for (const [name, options] of Object.entries({
             await expect(page.getByRole('alert').filter({ hasText: 'Added to List' })).toBeVisible();
             await page.goto('/list?status=dropped');
             await expect(page.getByText('Nothing in Dropped')).toBeVisible();
-            await expect(page.getByPlaceholder('Filter your list…')).toBeVisible();
+            await expect(page.getByLabel('Search this list')).toBeVisible();
             expect(errors).toEqual([]);
         });
     });

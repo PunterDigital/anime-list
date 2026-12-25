@@ -42,7 +42,10 @@ test('an anime can be ready to watch, on the anime page, the list and the profil
     await expect(menu.first().locator('xpath=following-sibling::div').getByRole('button')).toHaveText(ORDER);
     await page.getByRole('button', { name: 'Plan to Watch', exact: true }).click();
     await page.getByRole('button', { name: 'Plan to Watch', exact: true }).click();
+    // The menu shows it at once; page.goto() below would cut off a save that is still on its way.
+    const saved = page.waitForResponse((r) => r.request().method() === 'PATCH' && (r.request().postData() ?? '').includes('ready_to_watch'));
     await page.getByRole('button', { name: 'Ready to Watch', exact: true }).click();
+    await saved;
     await expect(menu).toBeVisible();
     await expect(page.getByRole('button', { name: 'Plan to Watch', exact: true })).toHaveCount(0);
 
@@ -60,9 +63,9 @@ test('an anime can be ready to watch, on the anime page, the list and the profil
     await guest.goto('/user/offline-e2e');
     await expect(guest.getByText('Ready to Watch')).toBeVisible();
     await guest.goto('/user/offline-e2e/list');
-    await expect(guest.getByRole('button', { name: /^(All|Watching|Ready to Watch|Completed|Plan to Watch|On Hold|Dropped) \(\d+\)$/ }))
+    await expect(guest.getByRole('button', { name: /^(All|Watching|Ready to Watch|Completed|Plan to Watch|On Hold|Dropped) \d+$/ }))
         .toHaveText(['All', ...ORDER].map((name) => new RegExp(`^\\s*${name}`)));
-    await guest.getByRole('button', { name: 'Ready to Watch (1)' }).click();
+    await guest.getByRole('button', { name: 'Ready to Watch 1' }).click();
     await expect(guest.getByText('Kumo E2E Show').first()).toBeVisible();
     await guest.context().close();
 

@@ -60,7 +60,7 @@ const classes = computed(() => [
     'transition-[background-color,color,border-color,outline-color,box-shadow] duration-200',
     'focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-control-accent-text',
     'disabled:cursor-default disabled:opacity-60 aria-busy:cursor-default',
-    props.size === 'small' ? 'min-h-9 px-3 py-1.5 text-sm' : 'min-h-[2.625rem] px-4 py-2 text-base',
+    props.size === 'small' ? 'min-h-10 px-3 sm:min-h-9 py-1.5 text-sm' : 'min-h-[2.625rem] px-4 py-2 text-base',
     variants[props.severity][props.text ? 'text' : props.outlined ? 'outlined' : 'solid'],
 ])
 </script>

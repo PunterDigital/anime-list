@@ -43,6 +43,7 @@ export function useQuery<T>(
         stop()
         const mine = (controller = new AbortController())
         isFetching.value = true
+        isError.value = false
         try {
             const answer = await fetcher(mine.signal)
             if (mine !== controller) return
@@ -76,5 +77,5 @@ export function useQuery<T>(
         onScopeDispose(stop)
     }
 
-    return { data, isFetching, isError }
+    return { data, isFetching, isError, retry: () => run(key.value) }
 }

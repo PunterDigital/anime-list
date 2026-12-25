@@ -224,14 +224,13 @@ Full anime detail view. Displays:
 
 **Behavior:**
 The user's anime list. Features:
-- Status tabs (`ListStatusTabs`) for filtering by status (`all`, then `LIST_STATUSES`: `plan_to_watch`, `ready_to_watch`, `watching`, `completed`, `on_hold`, `dropped`)
-- Three view modes (`table`, `card`, `compact`) persisted to `localStorage` under key `list_view`
-- Client-side sorting by: last updated, score, title, or progress
-- Inline editing: status changes and progress increments via `useListMutations`
-- Full edit modal (`ListEntryModal`) for detailed entry editing
-- Export XML link and Import link in the header
+- `ListToolbar`: status tabs (`all`, then `LIST_STATUSES`), search, sort, genres, "14 of 295 titles" and the view switch
+- `ListEntries`: the titles in the chosen view (`card`, `compact` or `table`), "Show more" and the empty messages
+- `useListView` holds the state behind both. All of it is in the address, so Back, a reload and the server agree
+- +1 per title (`useListEntries`), and `ListEntryDialog` for the rest
+- Export XML and Import in the header
 
-**Components used:** `AppLayout`, `ListStatusTabs`, `ListTableView`, `ListCardView`, `ListCompactView`, `ListEntryModal`
+`PublicListPage` (`/user/{username}/list`) uses the same parts, `readonly`. Each page remembers its own view in `localStorage` (`list_view`, `public_list_view`).
 
 ---
 
@@ -638,90 +637,19 @@ Footer has a "Remove" button (for existing entries), "Cancel", and "Save". Uses 
 
 ---
 
-#### ListStatusTabs
+#### ListToolbar
 
-**File:** `resources/js/Components/ListStatusTabs.vue`
+**File:** `resources/js/Components/ListToolbar.vue`
 
-**Props:**
-
-| Prop | Type | Description |
-|------|------|-------------|
-| `activeStatus` | `ListStatus \| 'all'` | Currently selected tab |
-| `counts` | `Record<string, number>` | Entry counts per status |
-
-**Emits:**
-
-| Event | Payload | Description |
-|-------|---------|-------------|
-| `change` | `ListStatus \| 'all'` | Tab selection changed |
-
-**Behavior:**
-Horizontal tab bar with tabs: All, Watching, Completed, Plan to Watch, On Hold, Dropped. Each tab shows the label and count in parentheses. Active tab has a primary-colored bottom border.
+`v-model`s for `status`, `sort`, `text`, `genres` and `viewMode`, plus `counts` per status, `matching` (titles left by the filters) and `allGenres`. On phones the tabs and the genres are one line each that scrolls sideways, and the chosen tab is scrolled into view.
 
 ---
 
-#### ListTableView
+#### ListEntries
 
-**File:** `resources/js/Components/ListTableView.vue`
+**File:** `resources/js/Components/ListEntries.vue`
 
-**Props:**
-
-| Prop | Type | Description |
-|------|------|-------------|
-| `entries` | `ListEntryResource[]` | List entries to display |
-
-**Emits:**
-
-| Event | Payload | Description |
-|-------|---------|-------------|
-| `update` | `[id: number, patch: Record<string, unknown>]` | Inline field update |
-| `delete` | `[id: number]` | Entry deletion |
-| `edit` | `[entry: ListEntryResource]` | Open edit modal |
-
-**Behavior:**
-Full table view with columns: thumbnail, title (links to detail), status (inline `Select` dropdown), score (inline number input), progress (with "+" increment button), type/format, and last updated date. Empty state message when no entries.
-
----
-
-#### ListCardView
-
-**File:** `resources/js/Components/ListCardView.vue`
-
-**Props:**
-
-| Prop | Type | Description |
-|------|------|-------------|
-| `entries` | `ListEntryResource[]` | List entries to display |
-
-**Emits:**
-
-| Event | Payload | Description |
-|-------|---------|-------------|
-| `edit` | `[entry: ListEntryResource]` | Open edit modal |
-
-**Behavior:**
-Card grid (6 columns on large screens) showing cover images with gradient overlays displaying title, status label, score, and progress. Edit button appears on hover (top-right corner).
-
----
-
-#### ListCompactView
-
-**File:** `resources/js/Components/ListCompactView.vue`
-
-**Props:**
-
-| Prop | Type | Description |
-|------|------|-------------|
-| `entries` | `ListEntryResource[]` | List entries to display |
-
-**Emits:**
-
-| Event | Payload | Description |
-|-------|---------|-------------|
-| `update` | `[id: number, patch: Record<string, unknown>]` | Inline field update |
-
-**Behavior:**
-Minimal row-based layout. Each row shows: linked title, inline status `Select` dropdown, score, progress with "+" button, and format. Compact text (`text-xs`), no images.
+Draws `entries` with `LibraryCardsView`, `LibraryRowsView` or `LibraryDataTable`. Emits `edit`, `progress` (+1), `more` and `clear`; with `readonly` there are no buttons. The `empty` slot is for a list without any titles.
 
 ---
 
@@ -1738,12 +1666,9 @@ List management uses `useListMutations` (TanStack Vue Query mutations via axios)
 3. On save, `updateMutation` fires `PATCH /api/list/{id}`.
 4. Cache is invalidated on success.
 
-### Inline Editing (MyListPage)
+### Quick Editing (MyListPage)
 
-- **Status change:** `ListTableView` and `ListCompactView` have inline `Select` dropdowns. Changes emit `update` with `{ status }`.
-- **Score change:** `ListTableView` has an inline number input. Changes emit `update` with `{ score }` (0-10).
-- **Progress increment:** "+" button emits `update` with `{ progress: currentProgress + 1 }`.
-- All inline updates go through `updateMutation.mutate()`.
++1 in the Grid and Rows views goes through `useListEntries`: it shows at once and is saved in order. Everything else is in `ListEntryDialog`.
 
 ### Deleting an Entry
 
@@ -1753,24 +1678,22 @@ List management uses `useListMutations` (TanStack Vue Query mutations via axios)
 
 ### View Modes
 
-`MyListPage` supports three view modes persisted to `localStorage` (key: `list_view`):
+`useListView` picks one of three, for My List and the public list:
 
-| Mode | Component | Features |
-|------|-----------|----------|
-| `table` | `ListTableView` | Full table with thumbnails, inline status/score/progress editing, type, updated date |
-| `card` | `ListCardView` | Image grid with overlay info, hover-to-edit button |
-| `compact` | `ListCompactView` | Minimal rows with inline status and progress controls, no images |
+| Mode | Component | On phones |
+|------|-----------|-----------|
+| `card` | `LibraryCardsView` | Two posters a row |
+| `compact` | `LibraryRowsView` | Title on its own line; status, score, "4 / 12" and the buttons under it |
+| `table` | `LibraryDataTable` | Title, score and progress |
 
 ### Client-Side Sorting
 
-`MyListPage` sorts entries client-side using a `sortField` ref. Available sort options:
-
-| Label | Value | Sort Logic |
-|-------|-------|------------|
-| Last Updated | `-updated_at` | By `updated_at` descending |
-| Score | `-score` | By `score` descending (null = -1) |
-| Title | `title` | By English/romaji title ascending |
-| Progress | `-progress` | By `progress` descending |
+| Label | Value |
+|-------|-------|
+| Recently updated | `-updated_at` |
+| Score | `-score` |
+| Title A–Z | `title` |
+| Progress | `-progress` (share of the episodes watched) |
 
 The sort field prefix `-` indicates descending order.
 

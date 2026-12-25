@@ -72,7 +72,7 @@ test('moods, tabs and filters say which one is on', async ({ page }) => {
 test('the status menu says that it is open, and Escape closes it', async ({ page }) => {
     await signIn(page, 'tracker-e2e@example.com');
     await page.goto('/anime/track-e2e-first');
-    const button = page.getByRole('button', { name: /^Status: / });
+    const button = page.getByRole('button', { name: 'Watching', exact: true }).first();
     await expect(button).toHaveAttribute('aria-expanded', 'false');
     await button.click();
     await expect(button).toHaveAttribute('aria-expanded', 'true');

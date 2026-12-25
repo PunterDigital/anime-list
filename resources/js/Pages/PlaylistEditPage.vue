@@ -9,8 +9,9 @@ import AppButton from '@/Components/ui/AppButton.vue'
 import AppInputText from '@/Components/ui/AppInputText.vue'
 import AppTextarea from '@/Components/ui/AppTextarea.vue'
 import AppToggleSwitch from '@/Components/ui/AppToggleSwitch.vue'
+import EmptyState from '@/Components/EmptyState.vue'
+import { useAnimeSearch } from '@/composables/useAnimeSearch'
 import { useToast } from '@/composables/useToast'
-import { http } from '@/lib/http'
 
 defineOptions({ layout: AppLayout })
 
@@ -26,36 +27,12 @@ const isPublic = ref(props.playlist?.is_public ?? true)
 const items = ref<PlaylistItem[]>(props.playlist?.items ?? [])
 
 const saving = ref(false)
-const searchQuery = ref('')
-const searchResults = ref<AnimeCard[]>([])
-const searching = ref(false)
-let searchTimeout: ReturnType<typeof setTimeout> | null = null
-
 const { storeMutation, updateMutation, destroyMutation, addItemMutation, updateItemMutation, removeItemMutation, reorderMutation } = usePlaylistMutations()
 
 // Search
-function onSearchInput() {
-    if (searchTimeout) clearTimeout(searchTimeout)
-    if (!searchQuery.value.trim()) {
-        searchResults.value = []
-        return
-    }
-    searchTimeout = setTimeout(async () => {
-        searching.value = true
-        try {
-            const { data } = await http.get<{ data: AnimeCard[] }>(route('api.search'), {
-                params: { q: searchQuery.value },
-            })
-            searchResults.value = data.data.filter(
-                anime => !items.value.some(i => i.anime.id === anime.id)
-            )
-        } catch {
-            searchResults.value = []
-        } finally {
-            searching.value = false
-        }
-    }, 300)
-}
+const { query: searchQuery, results, isLoading: searching, isError: searchFailed, retry: retrySearch, suggestion } = useAnimeSearch()
+const showSearch = computed(() => searchQuery.value.trim().length >= 2)
+const searchResults = computed(() => results.value.filter((anime) => !items.value.some((i) => i.anime.id === anime.id)))
 
 function displayTitle(anime: { title_english: string | null; title_romaji: string }): string {
     return anime.title_english || anime.title_romaji
@@ -164,7 +141,6 @@ async function addAnime(anime: AnimeCard) {
         // Added again by hand: Undo would be refused as a double.
         if (undo.value?.item.anime.id === anime.id) undo.value = null
         searchQuery.value = ''
-        searchResults.value = []
     } catch {
         failed(`${displayTitle(anime)} wasn't added. Try again.`)
     } finally {
@@ -340,12 +316,21 @@ async function deletePlaylist() {
                 <AppInputText
                     v-model="searchQuery"
                     class="w-full"
+                    aria-label="Search for anime to add"
                     placeholder="Search for anime to add..."
-                    @input="onSearchInput"
                 />
-                <div v-if="searchResults.length > 0" class="mt-1 bg-gray-900 border border-gray-700 rounded-lg overflow-hidden max-h-60 overflow-y-auto">
+                <div v-if="showSearch" class="mt-1 bg-gray-900 border border-gray-700 rounded-lg overflow-hidden max-h-60 overflow-y-auto">
+                    <div v-if="searching" role="status" class="p-4 text-center text-sm text-gray-500">Searching...</div>
+                    <EmptyState v-else-if="searchFailed" failed @action="retrySearch" />
+                    <EmptyState
+                        v-else-if="!searchResults.length"
+                        title="No results found"
+                        :text="results.length ? 'Every match is in this playlist already.' : `Nothing matches &quot;${searchQuery}&quot;.`"
+                        :action="suggestion && `Did you mean &quot;${suggestion}&quot;?`"
+                        @action="searchQuery = suggestion ?? ''"
+                    />
                     <button
-                        v-for="anime in searchResults"
+                        v-for="anime in searching ? [] : searchResults"
                         :key="anime.id!"
                         class="flex items-center gap-3 w-full px-3 py-2 hover:bg-gray-800 text-left transition"
                         :class="adding !== null && adding !== anime.id ? 'opacity-50' : ''"

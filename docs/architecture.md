@@ -165,11 +165,12 @@ resources/js/
     FilterSidebar.vue
     GenreBadge.vue
     ImportWizard.vue
-    ListCardView.vue
-    ListCompactView.vue
+    LibraryCardsView.vue
+    LibraryDataTable.vue
+    LibraryRowsView.vue
+    ListEntries.vue
     ListEntryModal.vue
-    ListStatusTabs.vue
-    ListTableView.vue
+    ListToolbar.vue
     PaginationBar.vue
     RelatedAnimeRow.vue
     ScheduleDayColumn.vue

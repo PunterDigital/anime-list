@@ -470,6 +470,9 @@ as `php <that dir>/composer/composer.phar`.
   Laravel spells it (`queryString()`): with another order or escaping, Inertia sees a new page on a reload and goes to the top. Only the
   first visit without `view` reads `localStorage`. The first title has to start in the top half of a 1366x768 screen and the top 60% of a phone.
   E2E: `list-views.spec.ts` as `shelf-e2e`, whose list has 18 genres.
+- Touch (card 6686): `AppSlider` listens in a 44 px box around its line, and a finger sets the value on release, so scrolling over it changes nothing.
+  Buttons people press often are 40 px high on phones (`h-10 sm:h-8` or `max-sm:min-h-10`), and app.css gives small fields 16 px text there.
+  `touch.spec.ts` runs axe's `target-size` on My List, its dialog and Settings.
 - Stored pages (card 6475): on Dec 22, 2026 a Cloudflare rule made browsers keep every page for a year.
   `ClearStoredPages` (first in the web group) sends `Clear-Site-Data: "cache"` once per browser, marked by
   the plain cookie `pages-cleared`. It stops by itself on 2027-12-23; delete the class after that.

@@ -148,11 +148,12 @@ const displayTitle = computed(() => props.anime.title_english || props.anime.tit
 
             <div>
                 <label class="block text-sm text-gray-400 mb-1">
-                    Score: {{ displayScore > 0 ? displayScore : '-' }}
+                    Score: {{ displayScore > 0 ? displayScore : 'none' }}
                 </label>
                 <AppSlider
                     v-model="displayScore"
                     aria-label="Score"
+                    :aria-valuetext="displayScore > 0 ? `${displayScore} of 10` : 'No score'"
                     :min="0"
                     :max="10"
                     :step="1"
@@ -211,7 +212,7 @@ const displayTitle = computed(() => props.anime.title_english || props.anime.tit
             <div>
                 <button
                     v-if="!showNotes"
-                    class="text-sm text-gray-500 hover:text-gray-300 transition"
+                    class="min-h-10 text-sm text-gray-400 hover:text-gray-200 transition"
                     @click="showNotes = true"
                 >
                     + Add Notes

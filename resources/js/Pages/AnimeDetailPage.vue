@@ -376,7 +376,7 @@ function franchiseLabel(entry: SeasonEntry): string {
                         <button
                             ref="statusButton"
                             type="button"
-                            class="inline-flex items-center gap-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1.5 text-xs text-gray-200 transition hover:bg-gray-700"
+                            class="inline-flex items-center gap-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1.5 text-xs text-gray-200 max-sm:min-h-10 transition hover:bg-gray-700"
                             :aria-expanded="statusMenuOpen"
                             @click="statusMenuOpen = !statusMenuOpen"
                         >

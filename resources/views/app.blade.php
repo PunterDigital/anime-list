@@ -57,6 +57,10 @@
         <x-inertia::head>
             <title data-inertia>{{ config('app.name', 'AniTrack') }}</title>
         </x-inertia::head>
+        {{-- After the SSR head, which it reads (card 6716). --}}
+        @foreach (app(\App\Support\ShareTags::class)->tags(app(\Inertia\Ssr\SsrState::class)->response?->head) as [$attribute, $name, $content])
+            <meta {{ $attribute }}="{{ $name }}" content="{{ $content }}">
+        @endforeach
     </head>
     <body class="antialiased bg-gray-950 text-gray-100">
         {{-- Without the server renderer the page data is printed here, minus the route list that

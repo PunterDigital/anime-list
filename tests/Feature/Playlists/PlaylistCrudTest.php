@@ -122,6 +122,42 @@ class PlaylistCrudTest extends TestCase
         $response->assertCreated()->assertJsonPath('position', 3);
     }
 
+    public function test_a_shared_link_still_works_after_a_rename(): void
+    {
+        $user = User::factory()->create();
+        $playlist = Playlist::factory()->for($user)->public()->create(['title' => 'Old name']);
+
+        $this->actingAs($user)->patchJson("/api/playlists/{$playlist->id}", ['title' => 'New name'])->assertOk();
+
+        $this->get('/playlist/old-name')->assertOk();
+    }
+
+    public function test_an_item_can_be_put_back_in_its_place(): void
+    {
+        $user = User::factory()->create();
+        $playlist = Playlist::factory()->for($user)->create();
+        // The second of three was removed, which leaves a gap.
+        $first = PlaylistItem::factory()->for($playlist)->create(['position' => 1]);
+        $third = PlaylistItem::factory()->for($playlist)->create(['position' => 3]);
+        $anime = Anime::factory()->create();
+
+        $this->actingAs($user)->postJson("/api/playlists/{$playlist->id}/items", [
+            'anime_id' => $anime->id,
+            'note' => 'After episode 12',
+            'is_optional' => true,
+            'position' => 2,
+        ])->assertCreated()
+            ->assertJsonPath('position', 2)
+            ->assertJsonPath('note', 'After episode 12')
+            ->assertJsonPath('is_optional', true);
+
+        $this->assertSame(
+            [$first->anime_id, $anime->id, $third->anime_id],
+            $playlist->items()->pluck('anime_id')->all(),
+        );
+        $this->assertSame([1, 2, 3], $playlist->items()->pluck('position')->all());
+    }
+
     public function test_user_can_reorder_items_in_their_playlist(): void
     {
         $user = User::factory()->create();

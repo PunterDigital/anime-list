@@ -39,6 +39,8 @@ export interface PlaylistPayload {
 
 export interface PlaylistItemPayload {
     anime_id: number
+    /** Its place in the list, from 1; without it the anime goes to the end. */
+    position?: number
     note?: string | null
     is_optional?: boolean
 }

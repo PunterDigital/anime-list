@@ -38,6 +38,7 @@ use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SeasonalController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\SiteStatsController;
 use App\Http\Controllers\StudioController;
 use App\Http\Controllers\TopAnimeController;
 use App\Http\Controllers\UserListController;
@@ -107,6 +108,9 @@ Route::get('/developers', [DevelopersController::class, 'index'])->name('develop
 Route::get('/alternatives', fn () => Inertia::render('AlternativesPage'))->name('alternatives');
 Route::get('/top', [TopAnimeController::class, 'rated'])->name('top.rated');
 Route::get('/top/popular', [TopAnimeController::class, 'popular'])->name('top.popular');
+
+// Card 7037: site-wide totals from everyone's lists.
+Route::get('/stats', SiteStatsController::class)->middleware('feature:site-stats')->name('stats');
 
 // Company pages — gated behind the `company-pages` Pennant flag.
 Route::middleware('feature:company-pages')->group(function () {

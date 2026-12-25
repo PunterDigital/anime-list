@@ -14,6 +14,8 @@ const blogEnabled = useFeature('blog')
 // Card 6680: these three pages had no link anywhere.
 const studioPages = useFeature('studio-pages')
 const peoplePages = useFeature('voice-actor-pages')
+// Card 7037: totals from everyone's lists.
+const siteStats = useFeature('site-stats')
 </script>
 
 <template>
@@ -33,6 +35,7 @@ const peoplePages = useFeature('voice-actor-pages')
                         <li v-if="studioPages"><Link :href="route('studios.index')">Studios</Link></li>
                         <li v-if="studioPages"><Link :href="route('producers.index')">Producers</Link></li>
                         <li v-if="peoplePages"><Link :href="route('people.index')">Voice Actors</Link></li>
+                        <li v-if="siteStats"><Link :href="route('stats')">Statistics</Link></li>
                         <li><Link :href="route('alternatives')">MAL Alternatives</Link></li>
                         <li v-if="blogEnabled"><Link :href="route('blog.index')">Blog</Link></li>
                         <li v-if="publicApiEnabled"><Link :href="route('developers')">Developers</Link></li>

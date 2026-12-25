@@ -477,6 +477,9 @@ class E2ESeeder extends Seeder
         ])->map(fn (string $name) => Genre::firstOrCreate(['name' => $name])->id);
         Anime::where('slug', 'like', 'shelf-e2e-%')->orderBy('slug')->limit(2 * $genres->count())->get()
             ->each(fn (Anime $anime, int $i) => $anime->genres()->attach($genres[$i % $genres->count()]));
+
+        // Card 7037: /stats (site-stats.spec.ts).
+        app(FeatureFlagService::class)->setGlobalStatus('site-stats', 'everyone');
     }
 
     private function ratingTitle(string $title, string $slug): Anime

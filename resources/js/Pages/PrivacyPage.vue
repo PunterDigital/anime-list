@@ -8,6 +8,8 @@ defineOptions({ layout: AppLayout })
 // Card 6697: the new promises are only true with the button in Settings. Until then the policy
 // is the old one, because an account that an admin deletes is not erased.
 const canDeleteInSettings = useFeature('account-deletion')
+// Card 7037: names the totals on /stats once that page is on.
+const siteStats = useFeature('site-stats')
 </script>
 
 <template>
@@ -17,7 +19,7 @@ const canDeleteInSettings = useFeature('account-deletion')
     </Head>
 
     <div class="mx-auto max-w-3xl space-y-8 py-4 [&_li]:max-w-prose [&_p]:max-w-prose">
-        <PageHeader title="Privacy Policy">Last updated: {{ canDeleteInSettings ? 'December 25, 2026' : 'March 8, 2026' }}</PageHeader>
+        <PageHeader title="Privacy Policy">Last updated: {{ canDeleteInSettings || siteStats ? 'December 25, 2026' : 'March 8, 2026' }}</PageHeader>
 
         <section class="space-y-3">
             <h2 class="text-xl font-semibold text-gray-200">1. Information We Collect</h2>
@@ -37,6 +39,7 @@ const canDeleteInSettings = useFeature('account-deletion')
                 <li>Provide and maintain the AniTrack service</li>
                 <li>Display your anime tracking data to you</li>
                 <li>Show your public profile and list to other users (if you enable sharing)</li>
+                <li v-if="siteStats">Work out site-wide totals for our <Link :href="route('stats')" class="text-primary-400 underline hover:text-primary-300">statistics page</Link>, such as episodes watched and average scores. Private lists count in these totals, but the page never shows who watched or scored what</li>
                 <li>Authenticate your account and secure your data</li>
             </ul>
             <p class="text-gray-400 leading-relaxed">

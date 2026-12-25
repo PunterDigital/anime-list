@@ -265,6 +265,9 @@ as `php <that dir>/composer/composer.phar`.
   `unfinished-draft`, so `blog-admin.spec.ts` checks only its own rows. `blog-public.spec.ts`
   (list, post, head tags, feed, sitemap, admin preview) and `ssr.spec.ts` (raw HTML: `<h1>`,
   meta tags, JSON-LD).
+- Statistics (card 7037, flag `site-stats`): `/stats` shows totals from everyone's lists (`App\Services\SiteStatsService`, cached an
+  hour). Private entries count, closed accounts and removed entries don't, and an anime or genre is only named from 3 people on
+  (`MIN_USERS`), so the page can't give a private list away: keep that for anything added there. Rewatches add no time.
 - PrimeVue is gone (card 4272): PrimeVue 5 became a commercial PrimeUI package that needs a
   licence key, so AniTrack moved to its own components. Don't add it back.
 - One style (cards 6706 and 6684): the accent is indigo, green only means completed, public or saved. `control-accent`

@@ -38,6 +38,7 @@ async function onSubmit() {
 
 <template>
     <form class="login" @submit.prevent="onSubmit">
+        <img src="/icons/icon-128.png" alt="" width="64" height="64" />
         <h1>Sign in to AniTrack</h1>
 
         <div class="field">

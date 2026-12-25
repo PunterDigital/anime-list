@@ -100,7 +100,7 @@ test('/welcome only promises what is there, with sharp covers', async ({ page })
     // The only seeded title with a cover, and only a large one.
     await page.getByPlaceholder('Search Frieren', { exact: false }).fill('Airing E2E');
     const cover = page.getByRole('img', { name: 'Airing E2E Show' });
-    await expect(cover).toHaveAttribute('src', /favicon-128\.png\?cover/);
+    await expect(cover).toHaveAttribute('src', /shiori-192\.png\?cover/);
 
     await page.goto('/people');
     await expect(page.getByText(/Browse [\d,]+ voice actors\./)).toBeVisible();

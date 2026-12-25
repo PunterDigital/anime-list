@@ -477,6 +477,9 @@ as `php <that dir>/composer/composer.phar`.
   them in a page's `<Head>`. A page's own title, description and canonical link are picked up from the SSR head. Call `ShareTags::set()` in
   the controller when the page has a picture or a better text, never for something private. The site's picture comes from
   `node scripts/share-picture.mjs`; a new one gets a new file name. They only change on a first load, not on Inertia visits.
+- Shiori (card 6722) is AniTrack's one mark: both headers, the icons, the picture for shared links and the extension. `node scripts/icons.mjs`
+  makes all icon files from `resources/brand/shiori-icon.jpg`; a new face gets new file names, since browsers keep icons. Her persona, prompts
+  and other pictures are in the control repo, `ops/anitrack-mascot/`.
 - Playlists (card 6675): the slug is made once, so a rename keeps the address. Title, description and Public need Save; the items
   save by themselves, one request after the other (`saveItems` in `PlaylistEditPage.vue`), since a new order has to match the items.
   E2E: `playlists.spec.ts` as `playlist-e2e`.

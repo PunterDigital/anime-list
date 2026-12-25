@@ -190,19 +190,11 @@ const stats = computed(() => [
                                     :href="animeUrl(anime)"
                                     class="group block rounded-lg border border-gray-800 bg-gray-950/40 p-2 transition hover:border-primary-500/40 hover:bg-gray-900"
                                 >
-<<<<<<< HEAD
                                     <div class="relative aspect-[5/7] overflow-hidden rounded-md bg-gray-800">
-                                        <CoverImage
-                                            v-if="anime.cover_image_medium"
-                                            :src="anime.cover_image_medium"
-                                            :alt="displayTitle(anime)"
-=======
-                                    <div class="relative aspect-[3/4] overflow-hidden rounded-md bg-gray-800">
                                         <CoverImage
                                             :src="anime.cover_image_large ?? anime.cover_image_medium"
                                             :alt="displayTitle(anime)"
                                             :color="anime.cover_image_color"
->>>>>>> claude/6715-toasts
                                             img-class="transition group-hover:scale-105"
                                         />
                                         <span

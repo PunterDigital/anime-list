@@ -9,7 +9,6 @@ import type { PaginatedResponse } from '@/types/api'
 defineOptions({ layout: AppLayout })
 
 interface OgMeta {
-    title: string
     description: string
     url: string
 }
@@ -42,10 +41,6 @@ const labels = computed(() => props.kind === 'producer'
     <Head :title="studio.name">
         <meta name="description" :content="og.description" />
         <link rel="canonical" :href="og.url" />
-        <meta property="og:title" :content="og.title" />
-        <meta property="og:description" :content="og.description" />
-        <meta property="og:url" :content="og.url" />
-        <meta property="og:type" content="website" />
     </Head>
 
     <div>

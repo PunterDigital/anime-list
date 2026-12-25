@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, nextTick } from 'vue'
 import { router } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import type { PlaylistResource, PlaylistItem, AnimeCard } from '@/types'
@@ -8,6 +8,7 @@ import AppButton from '@/Components/ui/AppButton.vue'
 import AppInputText from '@/Components/ui/AppInputText.vue'
 import AppTextarea from '@/Components/ui/AppTextarea.vue'
 import AppToggleSwitch from '@/Components/ui/AppToggleSwitch.vue'
+import { useToast } from '@/composables/useToast'
 import { http } from '@/lib/http'
 
 defineOptions({ layout: AppLayout })
@@ -59,9 +60,26 @@ function displayTitle(anime: { title_english: string | null; title_romaji: strin
     return anime.title_english || anime.title_romaji
 }
 
+const toast = useToast()
+
+function failed(detail: string) {
+    toast.add({ severity: 'error', summary: "Couldn't save", detail, life: 6000, key: 'playlist-error' })
+}
+
+// Title, description and Public need the Save button; everything below it saves by itself
+// (card 6675). `savedDetails` is what the server has.
+const savedDetails = ref({ title: title.value, description: description.value, isPublic: isPublic.value })
+const detailsSaved = ref(false)
+const detailsChanged = computed(() =>
+    title.value !== savedDetails.value.title
+    || description.value !== savedDetails.value.description
+    || isPublic.value !== savedDetails.value.isPublic)
+
 // Save playlist metadata
 async function savePlaylist() {
+    if (saving.value) return
     saving.value = true
+    detailsSaved.value = false
     try {
         if (isNew.value) {
             const playlist = await storeMutation.mutateAsync({
@@ -71,13 +89,18 @@ async function savePlaylist() {
             })
             router.visit(route('playlists.edit', { playlist: playlist.slug }))
         } else {
+            const sent = { title: title.value, description: description.value, isPublic: isPublic.value }
             await updateMutation.mutateAsync({
                 id: props.playlist!.id,
-                title: title.value,
-                description: description.value || null,
-                is_public: isPublic.value,
+                title: sent.title,
+                description: sent.description || null,
+                is_public: sent.isPublic,
             })
+            savedDetails.value = sent
+            detailsSaved.value = true
         }
+    } catch {
+        failed(isNew.value ? "The playlist wasn't created. Try again." : 'Your changes are still here. Try again.')
     } finally {
         saving.value = false
     }
@@ -87,19 +110,63 @@ async function savePlaylist() {
 const adding = ref<number | null>(null)
 const removing = ref<number[]>([])
 
+// Changes to the items go out one after the other: the server refuses an order that doesn't
+// match its items, so a new order can't overtake an add or a remove. Each change updates
+// `items` before it's done, so the next one sees it.
+const itemsStatus = ref<'' | 'Saving…' | 'Saved'>('')
+let turn: Promise<unknown> = Promise.resolve()
+let waiting = 0
+
+async function saveItems<T>(change: () => Promise<T>): Promise<T> {
+    waiting++
+    itemsStatus.value = 'Saving…'
+    const run = turn.then(change)
+    turn = run.catch(() => {})
+    try {
+        const result = await run
+        if (--waiting === 0) itemsStatus.value = 'Saved'
+        return result
+    } catch (error) {
+        waiting--
+        itemsStatus.value = ''
+        throw error
+    }
+}
+
+/** The order the server has. */
+let savedOrder = items.value.map(item => item.id)
+/** The item removed last, still in its place on the page as a line with Undo. */
+const undo = ref<{ item: PlaylistItem; index: number } | null>(null)
+const undoing = ref(false)
+
+const rows = computed(() => {
+    const list: { item: PlaylistItem; index: number; removed: boolean }[] =
+        items.value.map((item, index) => ({ item, index, removed: false }))
+    if (undo.value) list.splice(undo.value.index, 0, { ...undo.value, removed: true })
+    return list
+})
+
+function focusOn(selector: string) {
+    nextTick(() => document.querySelector<HTMLElement>(selector)?.focus())
+}
+
 // Add anime
 async function addAnime(anime: AnimeCard) {
     if (!props.playlist || adding.value !== null) return
     adding.value = anime.id
     try {
-        const item = await addItemMutation.mutateAsync({
-            playlistId: props.playlist.id,
-            anime_id: anime.id!,
+        await saveItems(async () => {
+            const item = await addItemMutation.mutateAsync({ playlistId: props.playlist!.id, anime_id: anime.id! })
+            items.value.push(item)
+            savedOrder.push(item.id)
         })
-        items.value.push(item)
+        // Added again by hand: Undo would be refused as a double.
+        if (undo.value?.item.anime.id === anime.id) undo.value = null
         searchQuery.value = ''
         searchResults.value = []
-    } catch { /* handled by mutation */ } finally {
+    } catch {
+        failed(`${displayTitle(anime)} wasn't added. Try again.`)
+    } finally {
         adding.value = null
     }
 }
@@ -109,29 +176,69 @@ async function removeItem(item: PlaylistItem) {
     if (!props.playlist || removing.value.includes(item.id)) return
     removing.value.push(item.id)
     try {
-        await removeItemMutation.mutateAsync({
-            playlistId: props.playlist.id,
-            itemId: item.id,
+        await saveItems(async () => {
+            await removeItemMutation.mutateAsync({ playlistId: props.playlist!.id, itemId: item.id })
+            const index = items.value.findIndex(i => i.id === item.id)
+            undo.value = { item: { ...items.value[index]! }, index }
+            items.value.splice(index, 1)
+            savedOrder = savedOrder.filter(id => id !== item.id)
         })
-        items.value = items.value.filter(i => i.id !== item.id)
-    } catch { /* handled by mutation */ } finally {
+        focusOn('[data-test="undo-remove"]')
+    } catch {
+        failed(`${displayTitle(item.anime)} wasn't removed. Try again.`)
+    } finally {
         removing.value = removing.value.filter(id => id !== item.id)
     }
 }
 
-// Update item note/optional
-async function updateItem(item: PlaylistItem, patch: { note?: string | null; is_optional?: boolean }) {
-    if (!props.playlist) return
+async function undoRemove() {
+    if (!props.playlist || !undo.value || undoing.value) return
+    undoing.value = true
+    const { item, index } = undo.value
     try {
-        await updateItemMutation.mutateAsync({
-            playlistId: props.playlist.id,
+        await saveItems(async () => {
+            const restored = await addItemMutation.mutateAsync({
+                playlistId: props.playlist!.id,
+                anime_id: item.anime.id!,
+                note: item.note,
+                is_optional: item.is_optional,
+                position: index + 1,
+            })
+            items.value.splice(index, 0, restored)
+            savedOrder.splice(index, 0, restored.id)
+            undo.value = null
+            focusOn(`[data-remove="${restored.id}"]`)
+        })
+    } catch {
+        failed(`${displayTitle(item.anime)} wasn't put back. Try again.`)
+    } finally {
+        undoing.value = false
+    }
+}
+
+// Update item note/optional
+async function updateItem(item: PlaylistItem, patch: { note?: string | null; is_optional?: boolean }): Promise<boolean> {
+    if (!props.playlist) return false
+    try {
+        await saveItems(() => updateItemMutation.mutateAsync({
+            playlistId: props.playlist!.id,
             itemId: item.id,
             ...patch,
-        })
+        }))
         const idx = items.value.findIndex(i => i.id === item.id)
         if (idx !== -1) Object.assign(items.value[idx], patch)
-    } catch { /* handled by mutation */ }
+        return true
+    } catch {
+        failed(`The change to ${displayTitle(item.anime)} wasn't saved. Try again.`)
+        return false
+    }
 }
+
+async function changeOptional(item: PlaylistItem, box: HTMLInputElement) {
+    if (!await updateItem(item, { is_optional: box.checked })) box.checked = item.is_optional
+}
+
+const iconButton = 'flex size-10 shrink-0 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-800 hover:text-gray-100 disabled:pointer-events-none disabled:opacity-30'
 
 // Move item up/down
 async function moveItem(index: number, direction: 'up' | 'down') {
@@ -143,25 +250,39 @@ async function moveItem(index: number, direction: 'up' | 'down') {
     items.value[index] = items.value[newIndex]
     items.value[newIndex] = temp
 
-    // Update positions
-    items.value.forEach((item, i) => { item.position = i + 1 })
+    // The focus stays on the item that moved; at the end of the list its button is off.
+    const atEnd = direction === 'up' ? newIndex === 0 : newIndex === items.value.length - 1
+    focusOn(`[data-${atEnd === (direction === 'up') ? 'down' : 'up'}="${temp!.id}"]`)
 
-    await reorderMutation.mutateAsync({
-        playlistId: props.playlist.id,
-        itemIds: items.value.map(i => i.id),
-    })
+    try {
+        await saveItems(async () => {
+            const order = items.value.map(i => i.id)
+            await reorderMutation.mutateAsync({ playlistId: props.playlist!.id, itemIds: order })
+            savedOrder = order
+        })
+    } catch {
+        items.value.sort((a, b) => savedOrder.indexOf(a.id) - savedOrder.indexOf(b.id))
+        failed('The order is back to how it was. Try again.')
+    }
 }
 
 // Delete playlist
 async function deletePlaylist() {
-    if (!props.playlist || !confirm('Delete this playlist?')) return
-    await destroyMutation.mutateAsync(props.playlist.id)
-    router.visit(route('playlists.index'))
+    if (!props.playlist) return
+    const count = items.value.length
+    const lost = count === 0 ? '' : ` Its list of ${count} anime and your notes are deleted too.`
+    if (!window.confirm(`Delete "${savedDetails.value.title}"?${lost} Links you shared stop working. This can't be undone.`)) return
+    try {
+        await destroyMutation.mutateAsync(props.playlist.id)
+        router.visit(route('playlists.index'))
+    } catch {
+        toast.add({ severity: 'error', summary: "Couldn't delete", detail: 'The playlist is still here. Try again.', life: 6000, key: 'playlist-error' })
+    }
 }
 </script>
 
 <template>
-    <Head :title="isNew ? 'Create Playlist' : `Edit: ${playlist!.title}`" />
+    <Head :title="isNew ? 'Create Playlist' : `Edit: ${savedDetails.title}`" />
     <div class="max-w-3xl mx-auto">
         <div class="flex items-center justify-between mb-6">
             <h1 class="text-2xl font-bold">{{ isNew ? 'Create Playlist' : 'Edit Playlist' }}</h1>
@@ -176,27 +297,43 @@ async function deletePlaylist() {
         <!-- Metadata form -->
         <div class="bg-gray-900 border border-gray-800 rounded-xl p-6 space-y-4 mb-6">
             <div>
-                <label class="block text-sm text-gray-400 mb-1">Title</label>
-                <AppInputText v-model="title" class="w-full" placeholder="e.g. Gundam Watch Order" />
+                <label for="playlist-title" class="block text-sm text-gray-400 mb-1">Title</label>
+                <AppInputText id="playlist-title" v-model="title" maxlength="255" class="w-full" placeholder="e.g. Gundam Watch Order" />
             </div>
             <div>
-                <label class="block text-sm text-gray-400 mb-1">Description</label>
-                <AppTextarea v-model="description" class="w-full" rows="3" placeholder="Describe this watch order..." />
+                <label for="playlist-description" class="block text-sm text-gray-400 mb-1">Description</label>
+                <AppTextarea id="playlist-description" v-model="description" maxlength="2000" class="w-full" rows="3" placeholder="Describe this watch order..." />
             </div>
             <div class="flex items-center gap-3">
-                <AppToggleSwitch v-model="isPublic" />
-                <label class="text-sm text-gray-300 cursor-pointer" @click="isPublic = !isPublic">Public</label>
+                <AppToggleSwitch id="playlist-public" v-model="isPublic" aria-describedby="playlist-public-help" />
+                <div>
+                    <label for="playlist-public" class="text-sm text-gray-300 cursor-pointer">Public</label>
+                    <p id="playlist-public-help" class="text-xs text-gray-400">
+                        {{ isPublic ? 'Anyone with the link can see it.' : 'Only you can see it.' }}
+                    </p>
+                </div>
             </div>
-            <AppButton
-                :label="isNew ? 'Create Playlist' : 'Save Changes'"
-                :loading="saving"
-                :disabled="!title.trim()"
-                @click="savePlaylist"
-            />
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <AppButton
+                    :label="isNew ? 'Create Playlist' : 'Save Changes'"
+                    :loading="saving"
+                    :disabled="!title.trim()"
+                    @click="savePlaylist"
+                />
+                <span v-if="!isNew" role="status" class="text-sm" :class="detailsChanged ? 'text-amber-400' : 'text-green-400'">
+                    {{ detailsChanged ? 'Not saved yet' : detailsSaved ? 'Saved' : '' }}
+                </span>
+            </div>
         </div>
 
         <!-- Items section (only after playlist is created) -->
         <template v-if="!isNew">
+            <div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-3">
+                <h2 class="text-lg font-semibold">Anime in this playlist</h2>
+                <span role="status" class="text-sm" :class="itemsStatus === 'Saved' ? 'text-green-400' : 'text-gray-400'">{{ itemsStatus }}</span>
+                <p class="w-full text-sm text-gray-400">Changes here save by themselves.</p>
+            </div>
+
             <!-- Add anime search -->
             <div class="mb-4">
                 <label class="block text-sm text-gray-400 mb-1">Add anime</label>
@@ -231,85 +368,101 @@ async function deletePlaylist() {
             </div>
 
             <!-- Items list -->
-            <div class="space-y-2">
-                <div
-                    v-for="(item, index) in items"
-                    :key="item.id"
-                    class="bg-gray-900 border border-gray-800 rounded-lg p-3 transition-opacity"
-                    :class="removing.includes(item.id) ? 'opacity-40' : ''"
-                    :aria-busy="removing.includes(item.id) || undefined"
-                >
-                    <div class="flex items-center gap-3">
-                        <!-- Reorder buttons -->
-                        <div class="flex flex-col gap-0.5">
-                            <button
-                                class="text-gray-500 hover:text-gray-300 disabled:opacity-30 text-xs"
-                                :disabled="index === 0"
-                                @click="moveItem(index, 'up')"
-                            >
-                                &#9650;
-                            </button>
-                            <button
-                                class="text-gray-500 hover:text-gray-300 disabled:opacity-30 text-xs"
-                                :disabled="index === items.length - 1"
-                                @click="moveItem(index, 'down')"
-                            >
-                                &#9660;
-                            </button>
-                        </div>
-
-                        <!-- Position -->
-                        <span class="text-sm text-gray-500 w-6 text-center">{{ index + 1 }}</span>
-
-                        <!-- Cover -->
-                        <img
-                            v-if="item.anime.cover_image_medium"
-                            :src="item.anime.cover_image_medium"
-                            :alt="displayTitle(item.anime)"
-                            class="w-10 h-14 object-cover rounded flex-shrink-0"
+            <ol class="space-y-2">
+                <template v-for="{ item, index, removed } in rows" :key="removed ? 'removed' : item.id">
+                    <li v-if="removed" class="flex items-center justify-between gap-3 rounded-lg border border-dashed border-gray-700 p-3 text-sm text-gray-400">
+                        <span class="min-w-0">Removed {{ displayTitle(item.anime) }}</span>
+                        <AppButton
+                            label="Undo"
+                            severity="secondary"
+                            :loading="undoing"
+                            :aria-label="`Undo: put ${displayTitle(item.anime)} back`"
+                            data-test="undo-remove"
+                            @click="undoRemove"
                         />
+                    </li>
+                    <li
+                        v-else
+                        class="bg-gray-900 border border-gray-800 rounded-lg p-3 transition-opacity"
+                        :class="removing.includes(item.id) ? 'opacity-40' : ''"
+                        :aria-busy="removing.includes(item.id) || undefined"
+                    >
+                        <!-- On phones the buttons get their own line, so the title keeps its room -->
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 sm:flex-nowrap">
+                            <span class="text-sm text-gray-400 w-6 text-center">{{ index + 1 }}</span>
 
-                        <!-- Info -->
-                        <div class="flex-1 min-w-0">
-                            <div class="text-sm font-medium text-gray-100 truncate">{{ displayTitle(item.anime) }}</div>
-                            <div class="text-xs text-gray-500">{{ item.anime.format }} &middot; {{ item.anime.episodes ? `${item.anime.episodes} eps` : 'Ongoing' }}</div>
-                        </div>
-
-                        <!-- Optional toggle -->
-                        <label class="flex items-center gap-1.5 text-xs text-gray-400 cursor-pointer flex-shrink-0">
-                            <input
-                                type="checkbox"
-                                :checked="item.is_optional"
-                                class="rounded border-control-border"
-                                @change="updateItem(item, { is_optional: !item.is_optional })"
+                            <img
+                                v-if="item.anime.cover_image_medium"
+                                :src="item.anime.cover_image_medium"
+                                alt=""
+                                class="w-10 h-14 object-cover rounded flex-shrink-0"
                             />
-                            Optional
-                        </label>
 
-                        <!-- Remove -->
-                        <button
-                            class="text-gray-500 hover:text-red-400 transition text-sm flex-shrink-0"
-                            :aria-label="`Remove ${displayTitle(item.anime)}`"
-                            @click="removeItem(item)"
-                        >
-                            &times;
-                        </button>
-                    </div>
+                            <div class="min-w-0 flex-1 basis-1/2 sm:basis-0">
+                                <div class="text-sm font-medium text-gray-100 line-clamp-2" data-test="item-title">{{ displayTitle(item.anime) }}</div>
+                                <div class="text-xs text-gray-400">{{ item.anime.format }} &middot; {{ item.anime.episodes ? `${item.anime.episodes} eps` : 'Ongoing' }}</div>
+                            </div>
 
-                    <!-- Note -->
-                    <div class="mt-2 ml-14">
-                        <input
-                            :value="item.note ?? ''"
-                            type="text"
-                            class="w-full bg-transparent border-0 border-b border-gray-800 text-sm text-gray-400 placeholder-gray-400 focus:border-primary-400 focus:ring-0 px-0 py-1"
-                            placeholder="Add a note (e.g. 'Watch after Season 1 episode 12')..."
-                            @blur="($event.target as HTMLInputElement).value !== (item.note ?? '') && updateItem(item, { note: ($event.target as HTMLInputElement).value || null })"
-                        />
-                    </div>
-                </div>
-            </div>
+                            <div class="flex w-full items-center justify-end gap-1 sm:w-auto">
+                                <label class="mr-auto flex min-h-10 items-center gap-1.5 text-xs text-gray-400 cursor-pointer sm:mr-2">
+                                    <input
+                                        type="checkbox"
+                                        :checked="item.is_optional"
+                                        :aria-label="`${displayTitle(item.anime)} is optional`"
+                                        class="rounded border-control-border"
+                                        @change="changeOptional(item, $event.target as HTMLInputElement)"
+                                    />
+                                    Optional
+                                </label>
+                                <button
+                                    type="button"
+                                    :class="iconButton"
+                                    :disabled="index === 0"
+                                    :aria-label="`Move ${displayTitle(item.anime)} up`"
+                                    :data-up="item.id"
+                                    @click="moveItem(items.indexOf(item), 'up')"
+                                >
+                                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-5" aria-hidden="true"><path d="M5 12l5-5 5 5" /></svg>
+                                </button>
+                                <button
+                                    type="button"
+                                    :class="iconButton"
+                                    :disabled="index === items.length - 1"
+                                    :aria-label="`Move ${displayTitle(item.anime)} down`"
+                                    :data-down="item.id"
+                                    @click="moveItem(items.indexOf(item), 'down')"
+                                >
+                                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-5" aria-hidden="true"><path d="M5 8l5 5 5-5" /></svg>
+                                </button>
+                                <button
+                                    type="button"
+                                    :class="[iconButton, 'hover:text-red-400']"
+                                    :aria-label="`Remove ${displayTitle(item.anime)}`"
+                                    :data-remove="item.id"
+                                    @click="removeItem(item)"
+                                >
+                                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="size-5" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" /></svg>
+                                </button>
+                            </div>
+                        </div>
 
-            <div v-if="items.length === 0" class="text-center py-8 text-gray-500 text-sm">
+                        <!-- Note -->
+                        <div class="mt-2 sm:ml-9">
+                            <input
+                                :value="item.note ?? ''"
+                                type="text"
+                                maxlength="500"
+                                :aria-label="`Note for ${displayTitle(item.anime)}`"
+                                class="w-full bg-transparent border-0 border-b border-gray-800 text-base sm:text-sm text-gray-300 placeholder-gray-400 focus:border-primary-400 focus:ring-0 px-0 py-1"
+                                placeholder="Add a note (e.g. 'Watch after Season 1 episode 12')..."
+                                @blur="($event.target as HTMLInputElement).value !== (item.note ?? '') && updateItem(item, { note: ($event.target as HTMLInputElement).value || null })"
+                            />
+                        </div>
+                    </li>
+                </template>
+            </ol>
+
+            <div v-if="rows.length === 0" class="text-center py-8 text-gray-500 text-sm">
                 Search above to add anime to this playlist.
             </div>
         </template>

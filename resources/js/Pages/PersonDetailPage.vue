@@ -8,9 +8,7 @@ import CoverImage from '@/Components/CoverImage.vue'
 defineOptions({ layout: AppLayout })
 
 interface OgMeta {
-    title: string
     description: string
-    image: string | null
     url: string
 }
 
@@ -51,11 +49,6 @@ function formatBirthdate(date: string | null): string {
     <Head :title="person.name_full">
         <meta name="description" :content="og.description" />
         <link rel="canonical" :href="og.url" />
-        <meta property="og:title" :content="og.title" />
-        <meta property="og:description" :content="og.description" />
-        <meta v-if="og.image" property="og:image" :content="og.image" />
-        <meta property="og:url" :content="og.url" />
-        <meta property="og:type" content="profile" />
     </Head>
 
     <div>

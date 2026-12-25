@@ -32,7 +32,6 @@ export interface BlogIndexSeo {
 }
 
 export interface BlogPostSeo extends BlogIndexSeo {
-    image: string | null
     published_time: string | null
     modified_time: string | null
     noindex: boolean

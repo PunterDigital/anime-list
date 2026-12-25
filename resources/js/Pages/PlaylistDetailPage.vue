@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import type { PlaylistResource } from '@/types'
 import AppButton from '@/Components/ui/AppButton.vue'
+import CoverImage from '@/Components/CoverImage.vue'
 
 defineOptions({ layout: AppLayout })
 
@@ -57,13 +58,13 @@ function displayTitle(anime: { title_english: string | null; title_romaji: strin
                 <component
                     :is="item.anime.slug ? Link : 'div'"
                     v-bind="item.anime.slug ? { href: route('anime.show', { anime: item.anime.slug }) } : {}"
-                    class="flex-shrink-0"
+                    class="aspect-[5/7] w-12 shrink-0 self-start"
                 >
-                    <img
+                    <CoverImage
                         v-if="item.anime.cover_image_medium"
                         :src="item.anime.cover_image_medium"
                         :alt="displayTitle(item.anime)"
-                        class="w-12 h-16 object-cover rounded"
+                        class="overflow-hidden rounded"
                     />
                 </component>
 

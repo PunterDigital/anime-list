@@ -10,7 +10,7 @@ defineOptions({ layout: AppLayout })
         <link rel="canonical" :href="route('privacy')" />
     </Head>
 
-    <div class="mx-auto max-w-3xl space-y-8 py-4">
+    <div class="mx-auto max-w-3xl space-y-8 py-4 [&_li]:max-w-prose [&_p]:max-w-prose">
         <h1 class="text-3xl font-bold">Privacy Policy</h1>
         <p class="text-sm text-gray-500">Last updated: March 8, 2026</p>
 

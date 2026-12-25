@@ -3,6 +3,7 @@ import AppLayout from '@/Layouts/AppLayout.vue'
 import PaginationBar from '@/Components/PaginationBar.vue'
 import ScoreBadge from '@/Components/ScoreBadge.vue'
 import type { PersonDetail, VoiceActorRole } from '@/types/anime'
+import CoverImage from '@/Components/CoverImage.vue'
 
 defineOptions({ layout: AppLayout })
 
@@ -77,7 +78,7 @@ function formatBirthdate(date: string | null): string {
                         class="w-full"
                         loading="lazy"
                     />
-                    <div v-else class="flex aspect-[3/4] items-center justify-center text-gray-600">
+                    <div v-else class="flex aspect-[5/7] items-center justify-center text-gray-600">
                         <span class="text-5xl">?</span>
                     </div>
                 </div>
@@ -127,13 +128,11 @@ function formatBirthdate(date: string | null): string {
                             class="group flex items-center gap-3 rounded-lg border border-gray-800 bg-gray-900/40 p-2 transition hover:border-primary-600 hover:bg-gray-900"
                         >
                             <!-- Anime cover -->
-                            <div class="h-20 w-14 shrink-0 overflow-hidden rounded-md bg-gray-800">
-                                <img
+                            <div class="aspect-[5/7] w-14 shrink-0 overflow-hidden rounded-md bg-gray-800">
+                                <CoverImage
                                     v-if="role.anime?.cover_image_medium"
                                     :src="role.anime.cover_image_medium"
                                     :alt="role.anime.title_romaji"
-                                    class="h-full w-full object-cover"
-                                    loading="lazy"
                                 />
                             </div>
 

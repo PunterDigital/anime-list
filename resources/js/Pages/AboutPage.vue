@@ -30,7 +30,7 @@ const pillars = [
         <link rel="canonical" :href="route('about')" />
     </Head>
 
-    <div class="mx-auto max-w-3xl space-y-12 py-4">
+    <div class="mx-auto max-w-3xl space-y-12 py-4 [&_li]:max-w-prose [&_p]:max-w-prose">
         <header class="space-y-4">
             <h1 class="text-3xl font-bold sm:text-4xl">About AniTrack</h1>
             <p class="text-lg leading-relaxed text-gray-300">

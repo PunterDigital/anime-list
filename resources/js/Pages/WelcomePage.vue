@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useAnimeSearch } from '@/composables/useAnimeSearch'
 import type { AnimeCard } from '@/types/anime'
 import AppButton from '@/Components/ui/AppButton.vue'
+import CoverImage from '@/Components/CoverImage.vue'
 
 const props = defineProps<{
     featuredAnime: AnimeCard[]
@@ -193,13 +194,12 @@ const stats = computed(() => [
                                     :href="animeUrl(anime)"
                                     class="group block rounded-lg border border-gray-800 bg-gray-950/40 p-2 transition hover:border-primary-500/40 hover:bg-gray-900"
                                 >
-                                    <div class="relative aspect-[3/4] overflow-hidden rounded-md bg-gray-800">
-                                        <img
+                                    <div class="relative aspect-[5/7] overflow-hidden rounded-md bg-gray-800">
+                                        <CoverImage
                                             v-if="anime.cover_image_medium"
                                             :src="anime.cover_image_medium"
                                             :alt="displayTitle(anime)"
-                                            loading="lazy"
-                                            class="h-full w-full object-cover transition group-hover:scale-105"
+                                            img-class="transition group-hover:scale-105"
                                         />
                                         <span
                                             v-if="anime.average_score"

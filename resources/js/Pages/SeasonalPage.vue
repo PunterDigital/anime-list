@@ -49,7 +49,7 @@ function formatLabel(format: string): string {
                     {{ formatLabel(group.format) }}
                     <span class="ml-2 text-sm font-normal text-gray-500">({{ group.anime.length }})</span>
                 </h2>
-                <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8">
                     <AnimeCard
                         v-for="(anime, index) in group.anime"
                         :key="anime.id ?? anime.anilist_id"

@@ -77,6 +77,10 @@ body {
     color: var(--color-gray-200);
     line-height: 1.7;
 }
+/* About 80 characters a line (card 6694); tables, code and pictures keep the full width. */
+.blog-prose > :is(p, ul, ol, blockquote, h2, h3, h4) {
+    max-width: 65ch;
+}
 .blog-prose > * + * {
     margin-top: 1em;
 }

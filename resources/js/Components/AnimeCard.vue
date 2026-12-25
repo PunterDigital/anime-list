@@ -47,7 +47,7 @@ function animeUrl(anime: GridCard): string {
     >
         <!-- Grid Mode -->
         <div v-if="mode === 'grid'" class="space-y-2">
-            <div class="relative aspect-[3/4] overflow-hidden rounded-lg bg-gray-800">
+            <div class="relative aspect-[5/7] overflow-hidden rounded-lg bg-gray-800">
                 <CoverImage
                     v-if="anime.cover_image_large || anime.cover_image_medium"
                     :src="anime.cover_image_large || anime.cover_image_medium"
@@ -82,7 +82,7 @@ function animeUrl(anime: GridCard): string {
 
         <!-- List Mode -->
         <template v-else>
-            <div class="h-24 w-16 shrink-0 overflow-hidden rounded-md bg-gray-800">
+            <div class="aspect-[5/7] w-16 shrink-0 self-start overflow-hidden rounded-md bg-gray-800">
                 <CoverImage
                     v-if="anime.cover_image_medium"
                     :src="anime.cover_image_medium"

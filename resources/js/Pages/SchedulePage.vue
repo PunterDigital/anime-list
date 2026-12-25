@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, shallowRef, type Component } from 'vue'
 import { router, usePage } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import ScheduleDayColumn from '@/Components/ScheduleDayColumn.vue'
 import { useCountdown } from '@/composables/useCountdown'
-import { useLazyPart } from '@/lib/lazyPart'
 import { addDays, localDateIn, mondayOf, zoneLabel } from '@/lib/timeZones'
 import type { User } from '@/types'
 import type { ScheduleSlot } from '@/types/schedule'
@@ -43,9 +42,11 @@ const isEmpty = computed(() => days.value.every((day) => !day.slots.length))
 
 // Card 6664: only for accounts that are on UTC without having picked it, so others don't download it.
 const page = usePage<{ auth: { user: User | null } }>()
-const { component: TimeZoneQuestion, load: loadQuestion } = useLazyPart(() => import('@/Components/TimeZoneQuestion.vue'))
-onMounted(() => {
-    if (page.props.auth.user?.timezone_is_default) loadQuestion()
+const TimeZoneQuestion = shallowRef<Component | null>(null)
+onMounted(async () => {
+    if (!page.props.auth.user?.timezone_is_default) return
+    // A failed download only means the question comes next time.
+    TimeZoneQuestion.value = await import('@/Components/TimeZoneQuestion.vue').then((part) => part.default, () => null)
 })
 
 function navigate(offset: number) {

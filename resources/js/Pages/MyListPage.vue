@@ -84,6 +84,10 @@ function onSaved(entry: ListEntryResource) {
         life: 3000,
     })
 }
+
+function onDeleted() {
+    showEditModal.value = false
+}
 </script>
 
 <template>
@@ -164,7 +168,7 @@ function onSaved(entry: ListEntryResource) {
             :entry="editingEntry"
             @close="showEditModal = false"
             @saved="onSaved"
-            @deleted="showEditModal = false"
+            @deleted="onDeleted"
         />
     </div>
 </template>

@@ -20,7 +20,7 @@ const props = defineProps<{
     anime: Pick<PaginatedResponse<BrowseCard>, 'data' | 'meta'>
 }>()
 
-const { filters, applyFilters, clearFilters, hasActiveFilters } = useBrowseFilters()
+const { filters, multi, applyFilters, clearFilters } = useBrowseFilters()
 
 // The server doesn't know the saved view, so the page starts as a grid on both sides.
 const viewMode = ref<'grid' | 'list'>('grid')
@@ -34,24 +34,16 @@ function setViewMode(mode: 'grid' | 'list') {
 }
 
 const chips = computed(() => filterChips(filters, props.studio))
+const hasActiveFilters = computed(() => !!(filters.search || chips.value.length))
 
-function removeFilter(key: keyof BrowseFilters) {
-    Object.assign(filters, { [key]: undefined })
-    applyFilters()
-}
-
-function searchFor(text: string | undefined) {
-    filters.search = text
+function changeFilters(changed: Partial<BrowseFilters>) {
+    Object.assign(filters, changed)
     applyFilters()
 }
 
 function updateSort(sort: string | undefined) {
     filters.sort = sort
     applyFilters()
-}
-
-function updateFilters(newFilters: typeof filters) {
-    Object.assign(filters, newFilters)
 }
 
 let searchDebounce: ReturnType<typeof setTimeout> | null = null
@@ -104,8 +96,8 @@ const showMobileFilters = ref(false)
                     :filters="filters"
                     :can-clear="hasActiveFilters"
                     :studio="studio"
-                    @update:filters="updateFilters"
-                    @apply="applyFilters"
+                    :multi="multi"
+                    @change="changeFilters"
                     @clear="clearFilters"
                 />
             </div>
@@ -125,11 +117,11 @@ const showMobileFilters = ref(false)
                 </button>
                 <button
                     v-for="chip in chips"
-                    :key="chip.key"
+                    :key="chip.label"
                     type="button"
                     class="rounded-full border border-primary-400 bg-primary-500/10 px-3 py-1.5 text-xs text-primary-300"
                     :aria-label="`Remove filter ${chip.label}`"
-                    @click="removeFilter(chip.key)"
+                    @click="changeFilters(chip.without)"
                 >
                     {{ chip.label }} <span aria-hidden="true">&times;</span>
                 </button>
@@ -141,8 +133,8 @@ const showMobileFilters = ref(false)
                     :filters="filters"
                     :can-clear="hasActiveFilters"
                     :studio="studio"
-                    @update:filters="updateFilters"
-                    @apply="applyFilters"
+                    :multi="multi"
+                    @change="changeFilters"
                     @clear="clearFilters"
                 />
             </div>
@@ -175,14 +167,14 @@ const showMobileFilters = ref(false)
                     title="No anime found"
                     :text="`Nothing matches &quot;${filters.search}&quot;.`"
                     :action="`Did you mean &quot;${suggestion}&quot;?`"
-                    @action="searchFor(suggestion)"
+                    @action="changeFilters({ search: suggestion })"
                 />
                 <EmptyState
                     v-else-if="filters.search && !chips.length"
                     title="No anime found"
                     :text="`Nothing matches &quot;${filters.search}&quot;.`"
                     action="Clear search"
-                    @action="searchFor(undefined)"
+                    @action="changeFilters({ search: undefined })"
                 />
                 <EmptyState
                     v-else

@@ -117,3 +117,54 @@ async function studioId(page: Page): Promise<number> {
     const { studios } = await (await page.request.get('/api/anime/filters')).json();
     return studios.find((studio: { name: string }) => studio.name === 'Kumo Studio').id;
 }
+
+// Card 6682, behind the multi-filters flag: browse-e2e has it, guests don't.
+test('several genres and formats and a range of years can be picked and taken off', async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto('/login');
+    await page.locator('#email').fill('browse-e2e@example.com');
+    await page.locator('#password').fill('password');
+    await page.locator('form').getByRole('button', { name: 'Login', exact: true }).click();
+    await expect(page).not.toHaveURL(/\/login/);
+    const query = () => decodeURIComponent(new URL(page.url()).search);
+
+    // An old link still works; its year becomes a range of one year.
+    await page.goto('/anime?filter[genre]=Kumo Genre&filter[season_year]=2020');
+    const genres = page.getByRole('group', { name: 'Genre (all of these)' });
+    await expect(genres.getByRole('button', { name: 'Kumo Genre' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('combobox', { name: 'From year' })).toHaveText('2020');
+    await expect(page.getByRole('combobox', { name: 'To year' })).toHaveText('2020');
+
+    // With the keyboard.
+    await page.goto('/anime');
+    const formats = page.getByRole('group', { name: 'Format (any of these)' });
+    await formats.getByRole('button', { name: 'TV', exact: true }).focus();
+    await page.keyboard.press('Space');
+    await expect.poll(query).toBe('?filter[format]=TV');
+    await formats.getByRole('button', { name: 'Movie' }).focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(query).toBe('?filter[format]=TV,MOVIE');
+    await expect(formats.getByRole('button', { name: 'Movie' })).toBeFocused();
+
+    // From after To is turned round.
+    for (const [label, year] of [['To year', '2001'], ['From year', '2024']]) {
+        await page.getByRole('combobox', { name: label }).focus();
+        await page.keyboard.type(year!.slice(0, 1));
+        await expect(page.getByRole('searchbox', { name: 'Filter options' })).toBeFocused();
+        await page.keyboard.type(year!.slice(1));
+        await page.keyboard.press('Enter');
+    }
+    await expect.poll(query).toBe('?filter[format]=TV,MOVIE&filter[year_from]=2001&filter[year_to]=2024');
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByRole('button', { name: 'Filters (3)' })).toBeVisible();
+    await page.getByRole('button', { name: 'Remove filter 2001 to 2024' }).click();
+    await page.getByRole('button', { name: 'Remove filter TV' }).click();
+    await expect.poll(query).toBe('?filter[format]=MOVIE');
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Remove filter Movie' })).toBeVisible();
+    await page.getByRole('button', { name: 'Filters (1)' }).click();
+    await expect(formats.last().getByRole('button', { name: 'Movie' })).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    expect(errors).toEqual([]);
+});

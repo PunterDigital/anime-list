@@ -462,3 +462,7 @@ as `php <that dir>/composer/composer.phar`.
   made-up titles: about 45 ms before, 50 ms after, for a search that isn't cached yet.
 - Browse sorts (card 6681): `-aired_from` (Newest) leaves out what hasn't aired, `upcoming` is only that. Paginated public
   pages call `LastPage::orRedirect()`, so a page past the end goes to the last one. E2E: `search.spec.ts`.
+- Several filter values (card 6682, flag `multi-filters`): genres match all, formats, statuses and studios any, with commas in the
+  address; `year_from` / `year_to` is the range, and an old `season_year` link becomes a range of one year. The server takes these
+  with the flag off too; the flag only changes the controls. They download on their own (`MultiFilters.vue`), because /anime
+  is close to its size limit. The query builder splits every filter at commas, so a filter callback can get a list.

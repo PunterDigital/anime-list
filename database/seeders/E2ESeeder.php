@@ -338,6 +338,7 @@ class E2ESeeder extends Seeder
         ]);
         app(FeatureFlagService::class)->activateForUser('playlists', $browse);
         app(FeatureFlagService::class)->activateForUser('landing-page', $browse);
+        app(FeatureFlagService::class)->activateForUser('multi-filters', $browse);
 
         // Cards 6666, 6667, 6714: a list of its own for list-actions.spec.ts. "First" is the last
         // one by "Recently updated", so a card that moved after +1 would show.

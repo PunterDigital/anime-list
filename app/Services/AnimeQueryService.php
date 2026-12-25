@@ -33,16 +33,18 @@ class AnimeQueryService
                 AllowedFilter::exact('status'),
                 AllowedFilter::exact('season'),
                 AllowedFilter::exact('season_year'),
+                // Card 6682: a title has to have every genre, but only one of the formats,
+                // statuses or studios.
                 AllowedFilter::callback('genre', function ($query, $value) {
-                    $query->whereHas('genres', function ($q) use ($value) {
-                        $q->where('name', $value);
-                    });
+                    foreach (self::values($value) as $genre) {
+                        $query->whereHas('genres', fn ($q) => $q->where('name', $genre));
+                    }
                 }),
                 AllowedFilter::callback('studio', function ($query, $value) {
-                    $query->whereHas('studios', function ($q) use ($value) {
-                        $q->where('studios.id', $value);
-                    });
+                    $query->whereHas('studios', fn ($q) => $q->whereIn('studios.id', self::values($value)));
                 }),
+                AllowedFilter::callback('year_from', fn ($query, $value) => $query->where('season_year', '>=', (int) (self::values($value)[0] ?? 0))),
+                AllowedFilter::callback('year_to', fn ($query, $value) => $query->where('season_year', '<=', (int) (self::values($value)[0] ?? 9999))),
                 AllowedFilter::callback('search', function ($query, $value) {
                     // The query builder splits values at commas: "One, Piece" arrives as a list.
                     $term = trim(implode(' ', Arr::flatten(Arr::wrap($value))));
@@ -96,6 +98,16 @@ class AnimeQueryService
                 ],
             ],
         ];
+    }
+
+    /**
+     * The values of a filter: one, or several with commas between them.
+     *
+     * @return list<string>
+     */
+    private static function values(mixed $value): array
+    {
+        return array_slice(array_values(array_unique(array_map(strval(...), Arr::flatten(Arr::wrap($value))))), 0, 10);
     }
 
     public function cachedGenres(): array

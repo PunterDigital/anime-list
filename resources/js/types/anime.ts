@@ -225,11 +225,13 @@ export interface AdjacentSeasons {
 
 export interface BrowseFilters {
     search?: string
-    format?: AnimeFormat
-    status?: AnimeStatus
+    format: AnimeFormat[]
+    status: AnimeStatus[]
     season?: AnimeSeason
     season_year?: number
-    genre?: string
+    year_from?: number
+    year_to?: number
+    genre: string[]
     studio?: number
     sort?: string
 }

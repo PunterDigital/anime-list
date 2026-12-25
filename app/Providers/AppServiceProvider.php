@@ -124,6 +124,8 @@ class AppServiceProvider extends ServiceProvider
     private function defineFeatureFlags(): void
     {
         Feature::define('playlists', fn ($user) => false);
+        // Card 6682: several genres, formats and statuses, and a range of years on /anime.
+        Feature::define('multi-filters', fn ($user) => false);
         Feature::define('studio-pages', fn ($user) => false);
         Feature::define('voice-actor-pages', fn ($user) => false);
         Feature::define('public-api', fn ($user) => false);

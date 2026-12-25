@@ -196,6 +196,8 @@ export interface SeasonEntry {
     episodes: number | null
     format: AnimeFormat | null
     average_score: number | null
+    /** When it came out, if known. */
+    year: number | null
     is_current: boolean
 }
 

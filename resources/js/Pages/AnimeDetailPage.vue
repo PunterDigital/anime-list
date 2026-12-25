@@ -9,6 +9,7 @@ import ScoreBadge from '@/Components/ScoreBadge.vue'
 import ListEntryDialog from '@/Components/ListEntryDialog.vue'
 import TrailerFacade from '@/Components/TrailerFacade.vue'
 import { EMPTY_IMAGE } from '@/lib/emptyImage'
+import { episodesLabel, statusLabel } from '@/lib/labels'
 import { parseTrailer } from '@/lib/trailer'
 import type { AnimeDetail, RowCard, EpisodeEntry, SeasonEntry, StudioEntry, VoiceActorEntry } from '@/types/anime'
 import type { ListEntryResource, ListStatus, User } from '@/types'
@@ -54,18 +55,6 @@ function displayTitle(anime: AnimeDetail): string {
 function formatLabel(format: string | null): string {
     if (!format) return 'Unknown'
     return format.replace(/_/g, ' ')
-}
-
-function statusLabel(status: string | null): string {
-    if (!status) return 'Unknown'
-    const map: Record<string, string> = {
-        FINISHED: 'Finished',
-        RELEASING: 'Airing',
-        NOT_YET_RELEASED: 'Not Yet Aired',
-        CANCELLED: 'Cancelled',
-        HIATUS: 'Hiatus',
-    }
-    return map[status] || status
 }
 
 function sourceLabel(source: string | null): string {
@@ -248,9 +237,27 @@ function goBack() {
     }
 }
 
-function displayScore(): string {
-    if (props.anime.average_score == null) return '—'
-    return props.anime.average_score.toFixed(1)
+// Card 6690: the facts people look for first. Only what is known is in the lines.
+const score = computed(() => props.anime.average_score?.toFixed(1) ?? null)
+const kindLine = computed(() => {
+    const { format, episodes, season, season_year } = props.anime
+    return [
+        format && formatLabel(format),
+        // "Movie · 1 episode" says nothing.
+        episodes && !(format === 'MOVIE' && episodes === 1) && episodesLabel(episodes),
+        season && season_year && seasonLabel(season, season_year),
+        mainStudios.value.map((studio) => studio.name).join(' × '),
+    ].filter(Boolean).join(' · ')
+})
+const factsLine = computed(() => [
+    score.value && `★ ${score.value}`,
+    props.anime.episodes && episodesLabel(props.anime.episodes),
+    props.anime.status && statusLabel(props.anime.status),
+].filter(Boolean).join(' · '))
+
+// What an entry in the franchise is, instead of a season number we would have to guess (card 6671).
+function franchiseLabel(entry: SeasonEntry): string {
+    return [entry.format && formatLabel(entry.format), entry.year].filter(Boolean).join(' · ')
 }
 </script>
 
@@ -324,10 +331,8 @@ function displayScore(): string {
 
                 <!-- Title block -->
                 <div class="min-w-0 flex-1 pb-2">
-                    <div class="mb-2 font-mono text-[11px] uppercase tracking-[0.1em] text-gray-300 drop-shadow">
-                        {{ formatLabel(anime.format) }}
-                        <span v-if="anime.season && anime.season_year"> · {{ seasonLabel(anime.season, anime.season_year) }}</span>
-                        <span v-if="mainStudios.length"> · {{ mainStudios.map(s => s.name).join(' × ') }}</span>
+                    <div class="mb-2 font-mono text-[11px] uppercase tracking-[0.1em] text-gray-300 drop-shadow" data-test="anime-kind">
+                        {{ kindLine }}
                     </div>
                     <h1 class="text-3xl font-bold tracking-tight text-gray-100 drop-shadow-lg sm:text-4xl md:text-5xl">
                         {{ displayTitle(anime) }}
@@ -339,6 +344,11 @@ function displayScore(): string {
                         {{ anime.title_romaji }}
                     </p>
                     <p v-if="anime.title_native" class="text-xs text-gray-400 drop-shadow">{{ anime.title_native }}</p>
+
+                    <!-- On phones the info box is two screens down, after the synopsis. -->
+                    <p v-if="factsLine" class="mt-3 text-sm font-medium text-gray-100 drop-shadow md:hidden" data-test="anime-facts">
+                        {{ factsLine }}
+                    </p>
 
                     <div v-if="anime.genres?.length" class="mt-4 flex flex-wrap gap-1.5">
                         <Link
@@ -400,7 +410,8 @@ function displayScore(): string {
                         <span class="font-mono font-medium text-gray-100">{{ entry.progress }} / {{ anime.episodes ?? '?' }}</span>
                         <span class="ml-2 text-gray-500">episodes</span>
                     </div>
-                    <template v-if="entry.display_score != null">
+                    <!-- 0 is "no score" (card 6671). -->
+                    <template v-if="entry.display_score">
                         <div class="hidden h-6 w-px bg-gray-800 sm:block" />
                         <div class="text-sm">
                             <span class="font-mono text-gray-100">★ {{ entry.display_score }}</span>
@@ -504,8 +515,9 @@ function displayScore(): string {
                                 <div class="relative pl-7">
                                     <div class="absolute bottom-2 left-[11px] top-2 w-px bg-gray-800" />
                                     <div
-                                        v-for="(s, i) in seasons"
+                                        v-for="s in seasons"
                                         :key="s.id"
+                                        data-test="franchise-entry"
                                         class="relative pb-3 last:pb-0"
                                     >
                                         <div
@@ -532,20 +544,20 @@ function displayScore(): string {
                                             <div class="min-w-0 flex-1">
                                                 <div class="mb-1 flex flex-wrap items-center gap-2">
                                                     <span class="font-mono text-[10px] uppercase tracking-[0.08em] text-gray-500">
-                                                        Season {{ i + 1 }}
+                                                        {{ franchiseLabel(s) }}
                                                     </span>
                                                     <span
                                                         v-if="s.is_current"
                                                         class="rounded-full bg-primary-400/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-primary-300"
                                                     >
-                                                        Currently watching
+                                                        This page
                                                     </span>
                                                 </div>
                                                 <div class="truncate text-sm font-medium text-gray-100">
                                                     {{ s.title_english || s.title_romaji }}
                                                 </div>
-                                                <div class="mt-1 font-mono text-xs text-gray-500">
-                                                    {{ formatLabel(s.format) }} · {{ s.episodes ?? '?' }} ep
+                                                <div v-if="s.episodes" class="mt-1 font-mono text-xs text-gray-400">
+                                                    {{ episodesLabel(s.episodes) }}
                                                 </div>
                                             </div>
                                             <ScoreBadge :score="s.average_score" size="sm" />
@@ -738,8 +750,8 @@ function displayScore(): string {
                     <div class="rounded-xl border border-gray-800 bg-gray-900/50 p-5">
                         <div class="grid grid-cols-2 gap-x-4 gap-y-4">
                             <div>
-                                <div class="mb-1 font-mono text-[10px] uppercase tracking-[0.1em] text-gray-500">Score</div>
-                                <div class="text-sm font-medium text-gray-100">★ {{ displayScore() }}</div>
+                                <div class="mb-1 font-mono text-[10px] uppercase tracking-[0.1em] text-gray-500">AniList score</div>
+                                <div class="text-sm font-medium text-gray-100">{{ score ? `★ ${score} / 10` : '—' }}</div>
                             </div>
                             <div v-if="anitrackRatingEnabled" data-test="anitrack-rating">
                                 <div class="mb-1 font-mono text-[10px] uppercase tracking-[0.1em] text-gray-500">AniTrack rating</div>
@@ -751,7 +763,7 @@ function displayScore(): string {
                             </div>
                             <div v-if="anime.popularity">
                                 <div class="mb-1 font-mono text-[10px] uppercase tracking-[0.1em] text-gray-500">Popularity</div>
-                                <div class="text-sm font-medium text-gray-100">#{{ anime.popularity.toLocaleString('en-US') }}</div>
+                                <div class="text-sm font-medium text-gray-100">On {{ anime.popularity.toLocaleString('en-US') }} AniList list{{ anime.popularity === 1 ? '' : 's' }}</div>
                             </div>
                             <div>
                                 <div class="mb-1 font-mono text-[10px] uppercase tracking-[0.1em] text-gray-500">Format</div>
@@ -782,7 +794,7 @@ function displayScore(): string {
                             </div>
                             <div>
                                 <div class="mb-1 font-mono text-[10px] uppercase tracking-[0.1em] text-gray-500">Status</div>
-                                <div class="text-sm font-medium text-gray-100">{{ statusLabel(anime.status) }}</div>
+                                <div class="text-sm font-medium text-gray-100">{{ anime.status ? statusLabel(anime.status) : 'Unknown' }}</div>
                             </div>
                         </div>
 

@@ -137,6 +137,11 @@ class AnimePageCacheTest extends TestCase
             array_column($again['seasons'], 'id'),
         );
         $this->assertTrue($again['seasons'][2]['is_current']);
+        // Card 6671: the year stands where a guessed season number was; without a season it's the premiere's.
+        $this->assertSame(
+            array_map(fn (Anime $s) => $s->season_year ?? $s->aired_from->year, $this->seasons),
+            array_column($again['seasons'], 'year'),
+        );
         $this->assertCount(20, $again['anime']['characters']); // of 25: what the tab shows (card 6406)
         $this->assertCount(180, $again['anime']['episodes_list']);
         $this->assertCount(4, $again['anime']['relations']); // of 10: what the box shows

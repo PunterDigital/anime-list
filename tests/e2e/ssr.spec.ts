@@ -190,9 +190,9 @@ test('shared links have a title, text and picture in the first HTML', async ({ r
     expect(await share('/')).toMatchObject({ ...site, 'og:title': 'AniTrack: discover, track and manage your anime' });
     expect(await share('/anime?page=2')).toMatchObject({
         ...site,
-        'og:title': 'Browse & Search Anime — AniTrack',
+        'og:title': 'Browse & Search Anime - Page 2 — AniTrack',
         'og:description': 'Browse, search and discover anime by title, genre, format, season, and more on AniTrack.',
-        'og:url': `${baseURL}/anime`,
+        'og:url': `${baseURL}/anime?page=2`,
     });
     expect(await share('/schedule')).toMatchObject({ ...site, 'og:description': 'See what anime is airing this week on AniTrack.' });
     expect(await share('/playlist/watch-order-e2e')).toMatchObject({

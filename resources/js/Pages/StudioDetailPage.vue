@@ -63,7 +63,7 @@ const labels = computed(() => props.kind === 'producer'
                 rel="noopener noreferrer"
                 class="mt-2 inline-block text-sm text-primary-400 hover:text-primary-300"
             >
-                Official website &rarr;
+                Official website <span aria-hidden="true">↗</span>
             </a>
         </div>
 

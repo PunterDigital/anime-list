@@ -20,7 +20,7 @@ test('an anime scored by ten users shows the AniTrack rating next to the score',
 
     const rating = page.locator('[data-test="anitrack-rating"]');
     await expect(rating).toContainText('AniTrack rating');
-    await expect(rating).toContainText('★ 8.4');
+    await expect(rating).toContainText('8.4');
     await expect(rating).toContainText('· 10 ratings');
     // It sits right after the existing score in the info grid.
     await expect(rating.locator('xpath=preceding-sibling::div[1]')).toContainText('AniList score');

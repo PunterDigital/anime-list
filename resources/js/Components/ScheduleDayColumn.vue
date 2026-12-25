@@ -69,7 +69,7 @@ function displayTitle(slot: ValidSlot): string {
                     </p>
                     <p class="mt-0.5 flex flex-wrap gap-x-1.5 text-[11px] text-gray-400">
                         <span class="whitespace-nowrap">{{ formatLocalTime(slot.airs_at) }}</span>
-                        <span class="whitespace-nowrap font-medium text-primary-400">{{ formatCountdown(slot.airs_at) }}</span>
+                        <span class="whitespace-nowrap font-medium text-gray-200">{{ formatCountdown(slot.airs_at) }}</span>
                     </p>
                 </div>
             </Link>

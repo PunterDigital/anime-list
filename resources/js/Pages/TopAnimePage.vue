@@ -72,7 +72,7 @@ function animeUrl(anime: RankedCard): string {
                 class="flex items-center gap-3 rounded-lg border border-gray-800 bg-gray-900 p-3 sm:gap-4 transition hover:border-gray-700 hover:bg-gray-800/80"
             >
                 <!-- Rank -->
-                <div class="w-7 shrink-0 text-center sm:w-10 text-lg font-bold" :class="index < 3 ? 'text-primary-400' : 'text-gray-500'">
+                <div class="w-7 shrink-0 text-center sm:w-10 text-lg font-bold" :class="index < 3 ? 'text-gray-100' : 'text-gray-400'">
                     {{ index + 1 }}
                 </div>
 

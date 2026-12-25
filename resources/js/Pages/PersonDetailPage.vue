@@ -96,7 +96,7 @@ function formatBirthdate(date: string | null): string {
                             rel="noopener noreferrer"
                             class="text-xs text-primary-400 hover:text-primary-300"
                         >
-                            AniList &rarr;
+                            AniList <span aria-hidden="true">↗</span>
                         </a>
                     </div>
                 </div>

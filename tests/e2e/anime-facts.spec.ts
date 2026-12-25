@@ -23,7 +23,7 @@ test('the info box says what the numbers are', async ({ page }) => {
     await page.goto(PATH);
     const box = page.locator('aside');
     await expect(box.getByText('AniList score')).toBeVisible();
-    await expect(box.getByText('★ 9.0 / 10')).toBeVisible();
+    await expect(box.locator('div', { hasText: /^\s*9\.0\s*\/ 10\s*$/ }).first()).toBeVisible();
     await expect(box.getByText('On 1,002,349 AniList lists')).toBeVisible();
     await expect(box).not.toContainText('#');
     await expect(page.locator('[data-test="anime-kind"]')).toHaveText('TV · 28 episodes · Fall 2023 · Madhouse');
@@ -36,7 +36,7 @@ test('a phone shows score, episodes and status on the first screen', async ({ pa
     await changeProps(page, PATH, (props) => Object.assign(props.anime, { average_score: 9, episodes: 28, status: 'FINISHED' }));
     await page.goto(PATH);
     const facts = page.locator('[data-test="anime-facts"]');
-    await expect(facts).toHaveText('★ 9.0 · 28 episodes · Finished');
+    await expect(facts).toHaveText('9.0 28 episodes · Finished');
     await expect(facts).toBeInViewport();
 });
 

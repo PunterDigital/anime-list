@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { Link } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import UserAvatar from '@/Components/UserAvatar.vue'
 import type { UserProfile } from '@/types'
@@ -63,18 +64,22 @@ const totalEntries = computed(() => {
                 {{ profile.name }}'s list is private.
             </p>
             <div v-else-if="totalEntries > 0" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
-                <div
+                <component
+                    :is="profile.list_is_public ? Link : 'div'"
                     v-for="status in LIST_STATUSES"
                     :key="status"
-                    class="bg-gray-800 rounded-lg p-4 text-center"
+                    v-bind="profile.list_is_public ? { href: route('profile.list', { user: profile.username, status }) } : {}"
+                    class="block bg-gray-800 rounded-lg p-4 text-center"
+                    :class="profile.list_is_public ? 'transition hover:bg-gray-700' : ''"
+                    data-test="status-count"
                 >
-                    <div class="text-2xl font-bold text-primary-400">
+                    <div class="text-2xl font-bold" :class="profile.list_is_public ? 'text-primary-400' : 'text-gray-100'">
                         {{ stats[status] ?? 0 }}
                     </div>
                     <div class="text-xs text-gray-400 mt-1">
                         {{ LIST_STATUS_LABELS[status] }}
                     </div>
-                </div>
+                </component>
             </div>
             <p v-else class="text-gray-500">No anime in list yet.</p>
 

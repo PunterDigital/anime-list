@@ -289,8 +289,8 @@ function airedAgo(iso: string): string {
                             :color="item.anime.cover_image_color"
                             img-class="transition-transform group-hover:scale-105"
                         />
-                        <div class="absolute left-2 top-2 rounded-md bg-primary-600 px-2 py-0.5 text-xs font-semibold text-white shadow">
-                            Ep {{ item.latest_episode }}
+                        <div class="absolute top-2 right-2">
+                            <span class="rounded bg-primary-600 px-1.5 py-0.5 text-xs font-semibold text-white">Ep {{ item.latest_episode }} out</span>
                         </div>
                         <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-2">
                             <span class="inline-block rounded bg-gray-950/90 px-1.5 py-0.5 text-xs font-medium text-gray-200">{{ airedAgo(item.aired_at) }}</span>

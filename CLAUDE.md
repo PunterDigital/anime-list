@@ -401,6 +401,8 @@ as `php <that dir>/composer/composer.phar`.
   extra weight is worth it, run `npm run build && UPDATE_SIZE_LIMITS=1 npx playwright test --project=ssr size-limits`
   and commit the JSON, so the raise shows in the PR (say why there). JS sizes match the live site within 2%; the HTML
   is smaller than live, because the E2E data has few titles. Google's script waiting for the page is `google-tag.spec.ts`.
+- Too many JS files on a page: helpers of a few hundred bytes that several pages share go into one `shared` file
+  (`SMALL_SHARED` in `vite.config.ts`). Add a new one there before raising `jsFiles` (card 6679).
 - Smaller HTML (card 6406): the route list is printed once, by `@routes`. `ziggy.skip-route-function` keeps Ziggy's
   19 KB `route()` out of it (`app.ts` puts the bundled one on `window`), `ssr.ts` takes the `ziggy` prop out before
   the page data is written, and `app.blade.php` does the same when SSR doesn't answer. A route name our JS uses but

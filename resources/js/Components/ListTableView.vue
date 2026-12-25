@@ -100,11 +100,11 @@ function incrementProgress(entry: ListEntryResource) {
                             min="0"
                             max="10"
                             step="1"
-                            :value="entry.display_score ?? ''"
+                            :value="entry.display_score || ''"
                             class="w-16 rounded border border-control-border bg-gray-800 px-2 py-1 text-center text-gray-200 text-xs"
                             @change="handleScoreChange(entry, $event)"
                         />
-                        <span v-else class="text-gray-300 text-xs">{{ entry.display_score ?? '-' }}</span>
+                        <span v-else class="text-gray-300 text-xs">{{ entry.display_score || '-' }}</span>
                     </td>
                     <td class="py-2 pr-4">
                         <div class="flex items-center gap-1">

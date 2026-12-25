@@ -26,12 +26,16 @@ const clamped = computed(() => Math.min(100, Math.max(0, props.value)))
     >
         <div
             v-if="mode === 'determinate'"
-            class="absolute inset-y-0 left-0 flex items-center justify-center overflow-hidden bg-control-accent transition-[width] duration-1000 ease-in-out"
+            class="absolute inset-y-0 left-0 bg-control-accent transition-[width] duration-1000 ease-in-out"
             :style="{ width: `${clamped}%` }"
-        >
-            <span v-if="showValue && clamped > 0" class="text-xs font-semibold leading-none text-control-on-accent">{{ clamped }}%</span>
-        </div>
-        <template v-else>
+        />
+        <!-- Over the whole bar, not inside the filled part, which has no room for it until about
+             7% (card 6717). The dark plate makes it readable on both halves. -->
+        <span
+            v-if="mode === 'determinate' && showValue"
+            class="absolute inset-0 m-auto h-4 w-fit rounded bg-gray-950/80 px-1.5 text-xs font-semibold leading-4 text-gray-100"
+        >{{ clamped }}%</span>
+        <template v-if="mode === 'indeterminate'">
             <div class="app-progress-bar-long absolute inset-y-0 bg-control-accent" />
             <div class="app-progress-bar-short absolute inset-y-0 bg-control-accent" />
         </template>

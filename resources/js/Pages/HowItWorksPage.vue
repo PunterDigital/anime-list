@@ -101,7 +101,7 @@ const signals = [
         <section class="space-y-4">
             <h2 class="text-xl font-semibold text-gray-200">How scores and rankings work</h2>
             <p class="leading-relaxed text-gray-400">
-                The score you see on a show is AniList's community average. For our "Top Anime" and "Picked for you" rankings we do not use that raw average directly, because a show scored 95 by twelve people is not really better than a show scored 88 by two hundred thousand.
+                The score you see on a show is AniList's community average. For our "Top Anime" and "Picked for you" rankings we do not use that raw average directly, because a show scored 9.5 by twelve people is not really better than a show scored 8.8 by two hundred thousand.
             </p>
             <p class="leading-relaxed text-gray-400">
                 Instead we use a weighted (Bayesian) score. Each show's average is pulled towards the site-wide mean, and the more people who have rated it, the less it is pulled. Obscure shows with a handful of votes settle near the middle; widely-watched shows keep their true score. This is recalculated twice a day.

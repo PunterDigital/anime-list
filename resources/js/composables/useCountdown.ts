@@ -76,5 +76,15 @@ export function useCountdown() {
         })
     }
 
-    return { now, timeZone, formatCountdown, formatLocalTime, formatLocalDate }
+    /** "Oct 6, 2023", for days that are past (card 6691). */
+    function formatPastDate(iso: string): string {
+        return new Date(iso).toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+            timeZone: timeZone.value,
+        })
+    }
+
+    return { now, timeZone, formatPastDate, formatCountdown, formatLocalTime, formatLocalDate }
 }

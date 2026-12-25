@@ -16,7 +16,7 @@ namespace App\Support;
 class ShareTags
 {
     /** 1200x630, made by scripts/share-picture.mjs. New picture: new name, or services keep the old one. */
-    public const PICTURE = '/share/anitrack-2.jpg';
+    public const PICTURE = '/share/anitrack-3.jpg';
 
     private const TITLE = 'AniTrack';
 

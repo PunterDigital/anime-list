@@ -110,6 +110,7 @@ class E2ESeeder extends Seeder
         }
 
         app(FeatureFlagService::class)->setGlobalStatus('error-pages', 'everyone');
+        app(FeatureFlagService::class)->setGlobalStatus('shiori-404', 'everyone');
 
         // Card 4198: an admin, and a title nsfw.spec.ts marks NSFW.
         User::factory()->admin()->create([

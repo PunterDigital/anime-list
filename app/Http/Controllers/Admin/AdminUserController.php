@@ -100,7 +100,7 @@ class AdminUserController extends Controller
     public function destroy(Request $request, User $user): RedirectResponse
     {
         if ($user->id === $request->user()->id) {
-            return back()->with('message', 'You cannot delete your own account.');
+            return back()->with('status', 'error')->with('message', 'You cannot delete your own account.');
         }
 
         $user->delete();

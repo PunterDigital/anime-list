@@ -4,6 +4,7 @@ import { usePage } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import AnimeCard from '@/Components/AnimeCard.vue'
 import type { AnimeCard as AnimeCardType } from '@/types/anime'
+import AppButton from '@/Components/ui/AppButton.vue'
 
 const props = defineProps<{
     status: number
@@ -73,36 +74,23 @@ function reload() {
             <p class="mt-4 text-gray-400">{{ nextSteps[status] ?? descriptions[status] }}</p>
 
             <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
-                <button
-                    v-if="status === 419"
-                    type="button"
-                    class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-primary-700"
-                    @click="reload"
-                >
-                    Reload the page
-                </button>
-                <button
-                    type="button"
-                    class="rounded-lg border border-gray-700 px-4 py-2 text-sm font-medium text-gray-200 transition hover:border-gray-500"
-                    @click="goBack"
-                >
-                    Go back
-                </button>
-                <Link
+                <AppButton v-if="status === 419" size="small" label="Reload the page" @click="reload" />
+                <AppButton size="small" severity="secondary" outlined label="Go back" @click="goBack" />
+                <AppButton
+                    size="small"
                     :href="route('home')"
-                    :class="status === 419
-                        ? 'rounded-lg border border-gray-700 px-4 py-2 text-sm font-medium text-gray-200 transition hover:border-gray-500'
-                        : 'rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-primary-700'"
-                >
-                    Home
-                </Link>
-                <Link
+                    :severity="status === 419 ? 'secondary' : 'primary'"
+                    :outlined="status === 419"
+                    label="Home"
+                />
+                <AppButton
                     v-if="status === 403 && !signedIn"
+                    size="small"
+                    severity="secondary"
+                    outlined
                     :href="route('login')"
-                    class="rounded-lg border border-gray-700 px-4 py-2 text-sm font-medium text-gray-200 transition hover:border-gray-500"
-                >
-                    Log in
-                </Link>
+                    label="Log in"
+                />
             </div>
 
             <form :action="route('search')" method="get" class="mx-auto mt-8 flex max-w-md gap-2" role="search">
@@ -113,14 +101,9 @@ function reload() {
                     type="search"
                     :value="suggestedSearch ?? ''"
                     placeholder="Search for an anime..."
-                    class="w-full rounded-lg border border-gray-700 bg-gray-900 px-4 py-2.5 text-sm text-gray-200 placeholder-gray-500 outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
+                    class="w-full rounded-lg border border-control-border bg-gray-900 px-4 py-2.5 text-sm text-gray-200 placeholder-gray-400 outline-none transition focus:border-primary-400 focus:ring-1 focus:ring-primary-400"
                 />
-                <button
-                    type="submit"
-                    class="rounded-lg bg-gray-800 px-4 py-2.5 text-sm font-medium text-gray-100 transition hover:bg-gray-700"
-                >
-                    Search
-                </button>
+                <AppButton type="submit" severity="secondary" label="Search" />
             </form>
             <p v-if="suggestedSearch" class="mt-3 text-sm text-gray-500" data-test="suggested-search">
                 Looking for an anime? We filled in "{{ suggestedSearch }}" from the link.

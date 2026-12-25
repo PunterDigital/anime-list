@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import AppButton from '@/Components/ui/AppButton.vue'
 import { useFormErrors } from '@/composables/useFormErrors'
 
 defineOptions({ layout: AppLayout })
@@ -27,17 +28,8 @@ const { throttle } = useFormErrors(form)
         </p>
         <p v-if="throttle" role="alert" class="text-red-400 text-sm">{{ throttle }}</p>
         <div class="flex flex-wrap gap-3">
-            <button
-                type="button"
-                :disabled="form.processing"
-                class="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg transition disabled:opacity-50"
-                @click="form.post(route('account.restore.store'))"
-            >
-                Bring my account back
-            </button>
-            <Link :href="route('home')" class="border border-gray-700 hover:bg-gray-900 text-gray-100 px-4 py-2 rounded-lg transition">
-                Leave it closed
-            </Link>
+            <AppButton :loading="form.processing" @click="form.post(route('account.restore.store'))">Bring my account back</AppButton>
+            <AppButton :href="route('home')" severity="secondary" outlined label="Leave it closed" />
         </div>
     </div>
 </template>

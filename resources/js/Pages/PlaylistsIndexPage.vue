@@ -2,6 +2,7 @@
 import AppLayout from '@/Layouts/AppLayout.vue'
 import type { PlaylistCard } from '@/types'
 import AppButton from '@/Components/ui/AppButton.vue'
+import CoverImage from '@/Components/CoverImage.vue'
 
 defineOptions({ layout: AppLayout })
 
@@ -33,19 +34,13 @@ defineProps<{
                 class="block bg-gray-900 border border-gray-800 rounded-xl p-4 hover:border-gray-700 transition group"
             >
                 <!-- Cover thumbnails -->
-                <div class="flex gap-1 mb-3 h-20 overflow-hidden rounded-lg">
-                    <template v-if="playlist.cover_images.length > 0">
-                        <img
-                            v-for="(src, i) in playlist.cover_images"
-                            :key="i"
-                            :src="src"
-                            :alt="`Cover ${i + 1}`"
-                            class="h-full object-cover flex-1 min-w-0"
-                        />
-                    </template>
-                    <div v-else class="w-full bg-gray-800 flex items-center justify-center text-gray-600 text-sm">
-                        No anime added
+                <div v-if="playlist.cover_images.length > 0" class="mb-3 grid grid-cols-4 gap-1.5">
+                    <div v-for="(src, i) in playlist.cover_images" :key="i" class="aspect-[5/7] overflow-hidden rounded bg-gray-800">
+                        <CoverImage :src="src" alt="" />
                     </div>
+                </div>
+                <div v-else class="mb-3 flex h-20 items-center justify-center rounded-lg bg-gray-800 text-sm text-gray-400">
+                    No anime added
                 </div>
 
                 <h2 class="font-semibold text-gray-100 group-hover:text-primary-400 transition truncate">

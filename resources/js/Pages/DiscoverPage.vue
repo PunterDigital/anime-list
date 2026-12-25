@@ -158,7 +158,7 @@ function airedAgo(iso: string): string {
                     v-for="mood in moods"
                     :key="mood.slug"
                     type="button"
-                    class="relative overflow-hidden rounded-xl border p-4 text-left transition"
+                    class="relative flex items-start overflow-hidden rounded-xl border p-4 text-left transition"
                     :class="[
                         activeMood === mood.slug
                             ? 'border-primary-400 ring-2 ring-primary-400/40'
@@ -211,7 +211,7 @@ function airedAgo(iso: string): string {
                     <div
                         v-for="anime in moodResults"
                         :key="anime.id ?? anime.anilist_id"
-                        class="w-40 shrink-0 sm:w-44"
+                        class="w-[40%] shrink-0 sm:w-44"
                     >
                         <AnimeCard :anime="anime" view-mode="grid" />
                     </div>
@@ -224,9 +224,12 @@ function airedAgo(iso: string): string {
 
         <!-- Trending this week (horizontal scroller with rank) -->
         <section v-if="trending.length">
-            <header class="mb-6 border-b border-gray-800 pb-4">
-                <h2 class="text-2xl font-bold text-gray-100">Trending this week</h2>
-                <p class="mt-1 text-sm text-gray-400">The top 10 right now.</p>
+            <header class="mb-6 flex items-end justify-between gap-4 border-b border-gray-800 pb-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-100">Trending this week</h2>
+                    <p class="mt-1 text-sm text-gray-400">The top 10 right now.</p>
+                </div>
+                <Link :href="route('anime.index', { sort: '-trending' })" class="shrink-0 text-sm text-primary-400 transition hover:text-primary-300" aria-label="See all trending anime">See all</Link>
             </header>
 
             <div class="flex gap-4 overflow-x-auto pb-4">
@@ -234,9 +237,9 @@ function airedAgo(iso: string): string {
                     v-for="(anime, index) in trending"
                     :key="anime.id ?? anime.anilist_id"
                     :href="animeUrl(anime)"
-                    class="group relative w-40 shrink-0 sm:w-44"
+                    class="group relative w-[40%] shrink-0 sm:w-44"
                 >
-                    <div class="relative aspect-[3/4] overflow-hidden rounded-lg bg-gray-800">
+                    <div class="relative aspect-[5/7] overflow-hidden rounded-lg bg-gray-800">
                         <CoverImage
                             v-if="anime.cover_image_large || anime.cover_image_medium"
                             :src="anime.cover_image_large || anime.cover_image_medium"
@@ -263,9 +266,12 @@ function airedAgo(iso: string): string {
 
         <!-- Recently Updated -->
         <section v-if="recentlyUpdated.length">
-            <header class="mb-6 border-b border-gray-800 pb-4">
-                <h2 class="text-2xl font-bold text-gray-100">Recently updated</h2>
-                <p class="mt-1 text-sm text-gray-400">Fresh episodes just dropped.</p>
+            <header class="mb-6 flex items-end justify-between gap-4 border-b border-gray-800 pb-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-100">Recently updated</h2>
+                    <p class="mt-1 text-sm text-gray-400">Fresh episodes just dropped.</p>
+                </div>
+                <Link :href="route('schedule')" class="shrink-0 text-sm text-primary-400 transition hover:text-primary-300" aria-label="See the whole airing schedule">See all</Link>
             </header>
 
             <div class="flex gap-4 overflow-x-auto pb-4">
@@ -273,9 +279,9 @@ function airedAgo(iso: string): string {
                     v-for="item in recentlyUpdated"
                     :key="item.anime.id ?? item.anime.anilist_id"
                     :href="animeUrl(item.anime)"
-                    class="group relative w-40 shrink-0 sm:w-44"
+                    class="group relative w-[40%] shrink-0 sm:w-44"
                 >
-                    <div class="relative aspect-[3/4] overflow-hidden rounded-lg bg-gray-800">
+                    <div class="relative aspect-[5/7] overflow-hidden rounded-lg bg-gray-800">
                         <CoverImage
                             v-if="item.anime.cover_image_large || item.anime.cover_image_medium"
                             :src="item.anime.cover_image_large || item.anime.cover_image_medium"
@@ -283,11 +289,11 @@ function airedAgo(iso: string): string {
                             :color="item.anime.cover_image_color"
                             img-class="transition-transform group-hover:scale-105"
                         />
-                        <div class="absolute left-2 top-2 rounded-md bg-primary-500/90 px-2 py-0.5 text-xs font-semibold text-white shadow">
+                        <div class="absolute left-2 top-2 rounded-md bg-primary-600 px-2 py-0.5 text-xs font-semibold text-white shadow">
                             Ep {{ item.latest_episode }}
                         </div>
                         <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-2">
-                            <div class="text-xs font-medium text-gray-300">{{ airedAgo(item.aired_at) }}</div>
+                            <span class="inline-block rounded bg-gray-950/90 px-1.5 py-0.5 text-xs font-medium text-gray-200">{{ airedAgo(item.aired_at) }}</span>
                         </div>
                     </div>
                     <h3 class="mt-1.5 line-clamp-2 text-sm font-medium text-gray-200 transition group-hover:text-primary-400">
@@ -313,7 +319,7 @@ function airedAgo(iso: string): string {
                 <div
                     v-for="anime in moreLikeIt.similar"
                     :key="anime.id ?? anime.anilist_id"
-                    class="w-40 shrink-0 sm:w-44"
+                    class="w-[40%] shrink-0 sm:w-44"
                 >
                     <AnimeCard :anime="anime" view-mode="grid" />
                 </div>
@@ -332,7 +338,7 @@ function airedAgo(iso: string): string {
                 <div
                     v-for="anime in pickedForYou.items"
                     :key="anime.id ?? anime.anilist_id"
-                    class="w-40 shrink-0 sm:w-44"
+                    class="w-[40%] shrink-0 sm:w-44"
                 >
                     <AnimeCard :anime="anime" view-mode="grid" />
                 </div>
@@ -357,7 +363,7 @@ function airedAgo(iso: string): string {
                 <div
                     v-for="anime in hiddenGems"
                     :key="anime.id ?? anime.anilist_id"
-                    class="w-40 shrink-0 sm:w-44"
+                    class="w-[40%] shrink-0 sm:w-44"
                 >
                     <AnimeCard :anime="anime" view-mode="grid" />
                 </div>

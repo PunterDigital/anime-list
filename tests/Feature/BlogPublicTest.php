@@ -230,4 +230,45 @@ class BlogPublicTest extends TestCase
         $this->assertStringContainsString('A ]]&gt; trap.', $content);
         $this->assertStringNotContainsString('secret-draft', $response->getContent());
     }
+
+    /** Card 6694: a cover in a phone and a desktop size, made on request so earlier uploads have them too. */
+    public function test_a_cover_is_offered_as_webp_in_two_widths(): void
+    {
+        Storage::fake('public');
+        $this->blogOn();
+        $cover = BlogImages::store(UploadedFile::fake()->image('cover.png', 1200, 630));
+        $this->published(['slug' => 'covered', 'cover_image' => $cover['path']]);
+
+        $srcset = "{$cover['url']}.w640.webp 640w, {$cover['url']}.w1200.webp 1200w";
+        $this->get('/blog/covered')->assertInertia(fn (AssertableInertia $page) => $page->where('post.cover.srcset', $srcset));
+
+        // Nothing is made before someone asks.
+        Storage::disk('public')->assertMissing($cover['path'].'.w640.webp');
+        foreach ([640 => 336, 1200 => 630] as $width => $height) {
+            $response = $this->get("{$cover['url']}.w{$width}.webp")->assertOk()->assertHeader('Content-Type', 'image/webp');
+            $this->assertStringContainsString('immutable', (string) $response->headers->get('Cache-Control'));
+            $size = getimagesizefromstring((string) Storage::disk('public')->get("{$cover['path']}.w{$width}.webp"));
+            $this->assertSame([$width, $height, IMAGETYPE_WEBP], [$size[0], $size[1], $size[2]]);
+        }
+        $this->assertCount(3, Storage::disk('public')->allFiles());
+
+        // Only those two widths, and only of an image that's there.
+        $this->get("{$cover['url']}.w641.webp")->assertNotFound();
+        $this->get('/media/blog/2026/11/01jd0000000000000000000000-1200x630.png.w640.webp')->assertNotFound();
+        // A copy isn't a cover.
+        $this->assertFalse(BlogImages::isStoredPath($cover['path'].'.w640.webp'));
+    }
+
+    public function test_a_small_cover_is_never_blown_up_and_a_gif_keeps_its_animation(): void
+    {
+        Storage::fake('public');
+        $small = BlogImages::store(UploadedFile::fake()->image('small.png', 600, 315));
+        $this->assertSame("{$small['url']}.w640.webp 600w", BlogImages::srcsetFor($small['path']));
+        $this->get("{$small['url']}.w640.webp")->assertOk();
+        $this->assertSame(600, getimagesizefromstring((string) Storage::disk('public')->get("{$small['path']}.w640.webp"))[0]);
+
+        $gif = BlogImages::store(UploadedFile::fake()->image('dance.gif', 1200, 630));
+        $this->assertNull(BlogImages::srcsetFor($gif['path']));
+        $this->get("{$gif['url']}.w640.webp")->assertNotFound();
+    }
 }

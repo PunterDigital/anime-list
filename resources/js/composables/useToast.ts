@@ -32,6 +32,8 @@ export interface ToastStore {
 
 const key: InjectionKey<ToastStore> = Symbol('toast')
 
+const MAX_SHOWN = 3
+
 export function createToast() {
     let next = 0
     const timers = new Map<number, ReturnType<typeof setTimeout>>()
@@ -39,10 +41,19 @@ export function createToast() {
     const store: ToastStore = reactive({
         messages: [] as ShownToast[],
         add(message: ToastMessage) {
-            const same = message.key && store.messages.find((m) => m.key === message.key)
-            if (same) store.remove(same.id)
-            const id = ++next
-            store.messages.push({ severity: 'info', ...message, id })
+            // Card 6715: a message that is already there starts its time again instead of
+            // stacking, and the oldest makes room for a fourth.
+            const { severity = 'info', summary, detail } = message
+            const same = store.messages.find((m) => m.severity === severity && m.summary === summary && m.detail === detail)
+            const id = same?.id ?? ++next
+            // Its button does what the newest one would.
+            if (same) Object.assign(same, message)
+            else {
+                const replaced = message.key && store.messages.find((m) => m.key === message.key)
+                if (replaced) store.remove(replaced.id)
+                if (store.messages.length >= MAX_SHOWN) store.remove(store.messages[0]!.id)
+                store.messages.push({ ...message, severity, id })
+            }
             store.hold(id, false)
         },
         hold(id: number, held: boolean) {

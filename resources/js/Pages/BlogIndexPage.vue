@@ -38,6 +38,8 @@ defineProps<{
                         <img
                             v-if="post.cover"
                             :src="post.cover.url"
+                            :srcset="post.cover.srcset ?? undefined"
+                            sizes="(min-width: 640px) 436px, calc(100vw - 2rem)"
                             alt=""
                             :width="post.cover.width ?? undefined"
                             :height="post.cover.height ?? undefined"

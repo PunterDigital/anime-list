@@ -37,10 +37,10 @@ const totalEntries = computed(() => {
     </Head>
     <div class="max-w-4xl mx-auto">
         <!-- Profile Header -->
-        <div class="bg-gray-900 border border-gray-800 rounded-xl p-8 mb-6">
-            <div class="flex items-center gap-6">
+        <div class="bg-gray-900 border border-gray-800 rounded-xl p-5 sm:p-8 mb-6">
+            <div class="flex items-center gap-4 sm:gap-6">
                 <UserAvatar :name="profile.name" :avatar-url="profile.avatar_url" size="lg" />
-                <div>
+                <div class="min-w-0 wrap-break-word">
                     <h1 class="text-2xl font-bold">{{ profile.name }}</h1>
                     <p class="text-gray-400 text-sm mt-1">Member since {{ memberSince }}</p>
                     <p v-if="profile.timezone" class="text-gray-500 text-xs mt-1">{{ profile.timezone }}</p>
@@ -88,7 +88,7 @@ const totalEntries = computed(() => {
                     <div class="text-2xl font-bold text-gray-200">{{ episodes_watched.toLocaleString('en-US') }}</div>
                     <div class="text-xs text-gray-400 mt-1">Episodes Watched</div>
                 </div>
-                <div class="bg-gray-800 rounded-lg p-4 text-center">
+                <div class="col-span-2 bg-gray-800 rounded-lg p-4 text-center sm:col-span-1">
                     <div class="text-2xl font-bold text-gray-200">{{ avg_score?.toFixed(1) ?? '-' }}</div>
                     <div class="text-xs text-gray-400 mt-1">Mean Score</div>
                 </div>

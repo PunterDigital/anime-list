@@ -234,6 +234,9 @@ function handleDocClick(e: MouseEvent) {
 onMounted(() => document.addEventListener('mousedown', handleDocClick))
 onBeforeUnmount(() => document.removeEventListener('mousedown', handleDocClick))
 
+// Without its picture the banner keeps the colour behind it (card 6719).
+const bannerFailed = ref(false)
+
 const coverSrc = computed(() => props.anime.cover_image_large || props.anime.cover_image_medium)
 
 function goBack() {
@@ -287,16 +290,20 @@ function franchiseLabel(entry: SeasonEntry): string {
             <!-- No banner on phones (Shay, card 6428): it's 180 KB on average, so they keep the
                  colour above. Hiding it isn't enough, a browser downloads hidden images too:
                  only the source for wider screens names the file. -->
-            <picture v-if="anime.banner_image" class="absolute inset-0 max-md:hidden">
+            <picture v-if="anime.banner_image && !bannerFailed" class="absolute inset-0 max-md:hidden">
                 <source media="(min-width: 768px)" :srcset="anime.banner_image" />
                 <img
                     :src="EMPTY_IMAGE"
                     :alt="displayTitle(anime)"
                     class="h-full w-full object-cover"
                     data-test="anime-banner"
+                    @error="bannerFailed = true"
                 />
             </picture>
             <div class="absolute inset-0 bg-gradient-to-b from-black/20 via-black/40 to-gray-950" />
+            <!-- Wider than the page's column, the picture would end in the middle of the window: fade its sides. -->
+            <div class="absolute inset-y-0 left-0 hidden w-40 bg-gradient-to-r from-gray-950 to-transparent min-[1281px]:block" data-test="banner-fade" />
+            <div class="absolute inset-y-0 right-0 hidden w-40 bg-gradient-to-l from-gray-950 to-transparent min-[1281px]:block" />
 
             <button
                 type="button"
@@ -419,27 +426,19 @@ function franchiseLabel(entry: SeasonEntry): string {
 
                     <div class="flex-1" />
 
-                    <button
-                        type="button"
-                        class="inline-flex items-center gap-1.5 rounded-lg bg-primary-500 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-primary-600 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                    <AppButton
+                        size="small"
+                        class="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                         :aria-disabled="!canIncrement || undefined"
+                        label="+1 episode"
                         @click="incrementProgress"
-                    >
-                        <svg viewBox="0 0 20 20" fill="currentColor" class="h-3.5 w-3.5">
-                            <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
-                        </svg>
-                        +1 episode
-                    </button>
-                    <button
-                        type="button"
-                        class="inline-flex items-center gap-1.5 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1.5 text-xs text-gray-200 transition hover:bg-gray-700"
-                        @click="openEditModal"
-                    >
+                    />
+                    <AppButton size="small" severity="secondary" @click="openEditModal">
                         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" class="h-3.5 w-3.5">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M14 3l3 3-9 9H5v-3l9-9zM13 4l3 3" />
                         </svg>
                         Edit
-                    </button>
+                    </AppButton>
                 </template>
                 <template v-else-if="isAuthenticated">
                     <div class="text-sm text-gray-400">Not in your list</div>
@@ -448,9 +447,9 @@ function franchiseLabel(entry: SeasonEntry): string {
                 </template>
                 <template v-else>
                     <div class="min-w-0 flex-1 text-sm text-gray-400">
-                        <Link :href="route('register', { redirect: page.url })" class="text-primary-400 transition hover:text-primary-300">Create a free account</Link>
+                        <Link :href="route('register', { redirect: page.url })" class="text-primary-400 underline transition hover:text-primary-300">Create a free account</Link>
                         or
-                        <Link :href="route('login', { redirect: page.url })" class="text-primary-400 transition hover:text-primary-300">Sign in</Link>
+                        <Link :href="route('login', { redirect: page.url })" class="text-primary-400 underline transition hover:text-primary-300">Sign in</Link>
                         to track this anime
                     </div>
                     <!-- The same button as for a member, in the same place (card 6688). -->
@@ -860,7 +859,7 @@ function franchiseLabel(entry: SeasonEntry): string {
                             :href="rel.related_anime?.slug ? route('anime.show', { anime: rel.related_anime.slug }) : '#'"
                             class="group flex items-center gap-3 border-t border-gray-800 py-2.5 first:border-t-0"
                         >
-                            <div class="h-14 w-10 shrink-0 overflow-hidden rounded-md bg-gray-800">
+                            <div class="aspect-[5/7] w-10 shrink-0 overflow-hidden rounded-md bg-gray-800">
                                 <CoverImage
                                     v-if="rel.related_anime?.cover_image_medium"
                                     :src="rel.related_anime.cover_image_medium"
@@ -893,7 +892,7 @@ function franchiseLabel(entry: SeasonEntry): string {
                         :href="rec.slug ? route('anime.show', { anime: rec.slug }) : '#'"
                         class="group"
                     >
-                        <div class="aspect-[3/4] overflow-hidden rounded-lg bg-gray-800 transition group-hover:ring-1 group-hover:ring-gray-600">
+                        <div class="aspect-[5/7] overflow-hidden rounded-lg bg-gray-800 transition group-hover:ring-1 group-hover:ring-gray-600">
                             <CoverImage
                                 v-if="rec.cover_image_large || rec.cover_image_medium"
                                 :src="rec.cover_image_large || rec.cover_image_medium"

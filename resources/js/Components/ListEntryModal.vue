@@ -166,16 +166,16 @@ const displayTitle = computed(() => props.anime.title_english || props.anime.tit
                     Progress
                 </label>
                 <div class="flex items-center gap-2">
-                    <input
+                    <AppInputText
                         :id="`${fieldId}-progress`"
                         v-model.number="progress"
                         type="number"
                         inputmode="numeric"
                         min="0"
                         :max="anime.episodes ?? undefined"
-                        :aria-invalid="!!errors.progress || undefined"
+                        :invalid="!!errors.progress"
                         :aria-describedby="errors.progress ? `${fieldId}-progress-error` : undefined"
-                        class="w-20 rounded border border-gray-700 bg-gray-800 px-2 py-1.5 text-gray-200 text-sm max-sm:min-h-10 aria-invalid:border-red-400"
+                        class="w-24"
                     />
                     <span class="text-gray-500">/ {{ anime.episodes ?? '?' }}</span>
                 </div>

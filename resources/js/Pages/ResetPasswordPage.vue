@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useForm } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import AppButton from '@/Components/ui/AppButton.vue'
 import AppField from '@/Components/ui/AppField.vue'
 import AppInputText from '@/Components/ui/AppInputText.vue'
 import AppPassword from '@/Components/ui/AppPassword.vue'
@@ -67,13 +68,7 @@ function submit() {
                 <Link :href="route('password.request')" class="text-primary-400 hover:text-primary-300 underline">Send a new link</Link>
             </p>
             <p v-if="throttle" role="alert" class="text-red-400 text-sm">{{ throttle }}</p>
-            <button
-                type="submit"
-                :disabled="form.processing"
-                class="w-full bg-primary-600 hover:bg-primary-700 text-white py-2 rounded-lg transition disabled:opacity-50"
-            >
-                Change password
-            </button>
+            <AppButton type="submit" :loading="form.processing" class="w-full" label="Change password" />
         </form>
         <p class="text-gray-400 text-sm mt-6">
             This signs you out on every device and revokes your API tokens. Your passkeys keep working.

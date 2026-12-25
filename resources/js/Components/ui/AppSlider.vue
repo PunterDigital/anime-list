@@ -95,7 +95,7 @@ function onKeydown(event: KeyboardEvent) {
         @pointercancel="onPointerUp"
     >
         <span data-ui="slider-track" class="absolute inset-x-0 top-1/2 -mt-[3px] block h-1.5 rounded-md bg-control-border" />
-        <span data-ui="slider-range" class="absolute left-0 top-1/2 -mt-[3px] block h-1.5 rounded-md bg-control-accent" :style="{ width: `${percent}%` }" />
+        <span data-ui="slider-range" class="absolute left-0 top-1/2 -mt-[3px] block h-1.5 rounded-md bg-control-accent-text" :style="{ width: `${percent}%` }" />
         <span
             v-bind="controlAttrs"
             data-ui="slider-handle"
@@ -106,7 +106,7 @@ function onKeydown(event: KeyboardEvent) {
             :aria-valuenow="model"
             aria-orientation="horizontal"
             :aria-disabled="disabled || undefined"
-            class="group absolute top-1/2 -ml-3 -mt-3 flex size-6 items-center justify-center rounded-full bg-control-track outline-none transition-[background-color,color,border-color,outline-color,box-shadow] duration-200 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-control-accent"
+            class="group absolute top-1/2 -ml-3 -mt-3 flex size-6 items-center justify-center rounded-full bg-control-accent-text outline-none transition-[background-color,color,border-color,outline-color,box-shadow] duration-200 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-control-accent-text"
             :class="dragging ? 'cursor-grabbing' : 'cursor-grab'"
             :style="{ left: `${percent}%` }"
             @keydown="onKeydown"

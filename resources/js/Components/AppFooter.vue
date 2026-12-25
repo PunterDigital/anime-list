@@ -45,7 +45,7 @@ const blogEnabled = useFeature('blog')
                     </ul>
                     <p class="mt-3 text-xs text-gray-600">
                         Anime data provided by
-                        <a href="https://anilist.co" target="_blank" rel="noopener noreferrer" class="text-gray-500 transition hover:text-gray-200">AniList</a>.
+                        <a href="https://anilist.co" target="_blank" rel="noopener noreferrer" class="underline transition hover:text-gray-200">AniList</a>.
                     </p>
                 </div>
 

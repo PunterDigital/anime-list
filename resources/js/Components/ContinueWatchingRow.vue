@@ -44,9 +44,9 @@ function onDeleted() {
 
 <template>
     <ul class="flex gap-4 overflow-x-auto pb-4">
-        <li v-for="entry in shown" :key="entry.id" class="w-40 shrink-0 sm:w-44">
+        <li v-for="entry in shown" :key="entry.id" class="w-[40%] shrink-0 sm:w-44">
             <Link :href="entry.anime?.slug ? route('anime.show', { anime: entry.anime.slug }) : '#'" class="group block">
-                <div class="relative aspect-[3/4] overflow-hidden rounded-lg bg-gray-800">
+                <div class="relative aspect-[5/7] overflow-hidden rounded-lg bg-gray-800">
                     <CoverImage
                         v-if="entry.anime?.cover_image_large || entry.anime?.cover_image_medium"
                         :src="entry.anime.cover_image_large || entry.anime.cover_image_medium"
@@ -66,7 +66,7 @@ function onDeleted() {
                 <span class="font-mono text-xs text-gray-400">{{ entry.progress }} / {{ entry.anime?.episodes ?? '?' }}</span>
                 <button
                     type="button"
-                    class="h-9 min-w-14 rounded-md border border-gray-700 bg-gray-800 px-3 text-sm font-medium text-gray-100 transition hover:border-primary-400 hover:text-primary-400 aria-disabled:cursor-default aria-disabled:text-gray-500 aria-disabled:hover:border-gray-700"
+                    class="h-9 min-w-14 rounded-lg border border-gray-700 bg-gray-800 px-3 text-sm font-medium text-gray-100 transition hover:border-primary-400 hover:text-primary-400 aria-disabled:cursor-default aria-disabled:text-gray-500 aria-disabled:hover:border-gray-700"
                     :aria-label="`One more episode of ${title(entry)}`"
                     :aria-disabled="finished(entry) || undefined"
                     @click="addEpisode(entry, entry.anime?.episodes)"

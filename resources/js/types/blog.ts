@@ -4,6 +4,8 @@ export interface BlogCover {
     url: string
     width: number | null
     height: number | null
+    /** WebP copies for a phone and a desktop; null for a GIF. */
+    srcset: string | null
 }
 
 export interface BlogPostCard {

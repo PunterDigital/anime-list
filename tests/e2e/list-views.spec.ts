@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 // My List and the public list share their tabs, filters and views (cards 6674, 6676, 6711, 6712).
 // Seeded: shelf-e2e's public list, 125 titles; 001-005 are "Watching", the rest "Completed", and
-// each title has one of 18 genres. Nothing here changes an entry, except +1 on list-actions' list.
+// 001-036 have one of 18 genres. Nothing here changes an entry, except +1 on list-actions' list.
 
 function collectErrors(page: Page): string[] {
     const errors: string[] = [];
@@ -133,19 +133,19 @@ test('filters, sort, "Show more" and the place survive Back and a reload', async
     await page.getByRole('combobox', { name: 'Sort' }).selectOption('title');
     await page.getByRole('button', { name: 'Thriller' }).click();
     await page.getByLabel('Search this list').fill('shelf e2e 0');
-    await expect(titles(page)).toHaveText(['018', '036', '054', '072', '090'].map((n) => `Shelf E2E ${n}`));
-    await expect(amount(page)).toHaveText('5 of 125 titles');
+    await expect(titles(page)).toHaveText(['018', '036'].map((n) => `Shelf E2E ${n}`));
+    await expect(amount(page)).toHaveText('2 of 125 titles');
     await expect(amount(page)).toHaveAttribute('role', 'status');
 
     // Pressed at once: the search is saved before the page is left.
-    await page.getByLabel('Search this list').fill('shelf e2e 05');
-    await expect(titles(page)).toHaveText(['Shelf E2E 054']);
+    await page.getByLabel('Search this list').fill('shelf e2e 03');
+    await expect(titles(page)).toHaveText(['Shelf E2E 036']);
     await titles(page).first().click();
-    await expect(page).toHaveURL(/\/anime\/shelf-e2e-054/);
+    await expect(page).toHaveURL(/\/anime\/shelf-e2e-036/);
     await page.goBack();
     const kept = async () => {
-        await expect(titles(page)).toHaveText(['Shelf E2E 054']);
-        await expect(page.getByLabel('Search this list')).toHaveValue('shelf e2e 05');
+        await expect(titles(page)).toHaveText(['Shelf E2E 036']);
+        await expect(page.getByLabel('Search this list')).toHaveValue('shelf e2e 03');
         await expect(page.getByRole('combobox', { name: 'Sort' })).toHaveValue('title');
         await expect(page.getByRole('button', { name: 'Thriller' })).toHaveAttribute('aria-pressed', 'true');
         await expect(page.getByRole('button', { name: /^Completed/ })).toHaveAttribute('aria-pressed', 'true');

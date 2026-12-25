@@ -22,7 +22,7 @@ const clamped = computed(() => Math.min(100, Math.max(0, props.value)))
         aria-valuemin="0"
         aria-valuemax="100"
         :aria-valuenow="mode === 'determinate' ? clamped : undefined"
-        class="relative h-5 overflow-hidden rounded-md bg-control-track"
+        class="relative h-5 overflow-hidden rounded-lg border border-control-border bg-gray-950"
     >
         <div
             v-if="mode === 'determinate'"

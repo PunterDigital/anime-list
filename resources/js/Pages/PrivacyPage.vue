@@ -15,7 +15,7 @@ const canDeleteInSettings = useFeature('account-deletion')
         <link rel="canonical" :href="route('privacy')" />
     </Head>
 
-    <div class="mx-auto max-w-3xl space-y-8 py-4">
+    <div class="mx-auto max-w-3xl space-y-8 py-4 [&_li]:max-w-prose [&_p]:max-w-prose">
         <h1 class="text-3xl font-bold">Privacy Policy</h1>
         <p class="text-sm text-gray-500">Last updated: {{ canDeleteInSettings ? 'December 25, 2026' : 'March 8, 2026' }}</p>
 
@@ -60,9 +60,9 @@ const canDeleteInSettings = useFeature('account-deletion')
             <h2 class="text-xl font-semibold text-gray-200">4. Third-Party Services</h2>
             <p class="text-gray-400 leading-relaxed">AniTrack uses the following third-party services:</p>
             <ul class="list-disc pl-6 space-y-1 text-gray-400">
-                <li><strong class="text-gray-300">AniList:</strong> we retrieve anime information from the <a href="https://anilist.co" target="_blank" rel="noopener noreferrer" class="text-primary-400 hover:text-primary-300">AniList API</a>. Cover images are served directly from AniList's CDN.</li>
-                <li><strong class="text-gray-300">Google Analytics:</strong> we use <a href="https://marketingplatform.google.com/about/analytics/" target="_blank" rel="noopener noreferrer" class="text-primary-400 hover:text-primary-300">Google Analytics 4</a> to collect anonymous usage statistics. This data helps us understand traffic patterns and improve the site. Google may process this data as described in <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" class="text-primary-400 hover:text-primary-300">Google's Privacy Policy</a>.</li>
-                <li><strong class="text-gray-300">Sentry:</strong> we use <a href="https://sentry.io" target="_blank" rel="noopener noreferrer" class="text-primary-400 hover:text-primary-300">Sentry</a> for error tracking and performance monitoring. When an error occurs, Sentry may receive personally identifiable information including your IP address, browser and OS details, the URL you were visiting, and request data. This data is used solely to diagnose and fix bugs. See <a href="https://sentry.io/privacy/" target="_blank" rel="noopener noreferrer" class="text-primary-400 hover:text-primary-300">Sentry's Privacy Policy</a> for details.</li>
+                <li><strong class="text-gray-300">AniList:</strong> we retrieve anime information from the <a href="https://anilist.co" target="_blank" rel="noopener noreferrer" class="text-primary-400 underline hover:text-primary-300">AniList API</a>. Cover images are served directly from AniList's CDN.</li>
+                <li><strong class="text-gray-300">Google Analytics:</strong> we use <a href="https://marketingplatform.google.com/about/analytics/" target="_blank" rel="noopener noreferrer" class="text-primary-400 underline hover:text-primary-300">Google Analytics 4</a> to collect anonymous usage statistics. This data helps us understand traffic patterns and improve the site. Google may process this data as described in <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" class="text-primary-400 underline hover:text-primary-300">Google's Privacy Policy</a>.</li>
+                <li><strong class="text-gray-300">Sentry:</strong> we use <a href="https://sentry.io" target="_blank" rel="noopener noreferrer" class="text-primary-400 underline hover:text-primary-300">Sentry</a> for error tracking and performance monitoring. When an error occurs, Sentry may receive personally identifiable information including your IP address, browser and OS details, the URL you were visiting, and request data. This data is used solely to diagnose and fix bugs. See <a href="https://sentry.io/privacy/" target="_blank" rel="noopener noreferrer" class="text-primary-400 underline hover:text-primary-300">Sentry's Privacy Policy</a> for details.</li>
             </ul>
             <p class="text-gray-400 leading-relaxed">
                 When you visit AniTrack, your browser may make requests to these external services.

@@ -18,7 +18,7 @@ class BlogImageController extends Controller
     {
         $diskPath = BlogImages::DIRECTORY.'/'.$path;
 
-        abort_unless(BlogImages::exists($diskPath), 404);
+        abort_unless(BlogImages::exists($diskPath) || BlogImages::ensureVariant($diskPath), 404);
 
         return Storage::disk(BlogImages::DISK)->response($diskPath, null, [
             'Cache-Control' => 'public, max-age=31536000, immutable',

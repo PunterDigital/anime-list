@@ -294,7 +294,8 @@ class E2ESeeder extends Seeder
         $voice->forceFill(['role_count' => 1])->save();
         CharacterVoiceActor::create([
             'anime_id' => $kumo->id,
-            'character_id' => Character::factory()->create(['image_large' => null, 'image_medium' => null])->id,
+            // A long name, so layout.spec.ts sees it on a narrow phone.
+            'character_id' => Character::factory()->create(['name_full' => 'Bartholomew Featherstonehaugh', 'image_large' => null, 'image_medium' => null])->id,
             'person_id' => $voice->id,
             'language' => 'Japanese',
         ]);
@@ -340,6 +341,12 @@ class E2ESeeder extends Seeder
             'email' => 'offline-e2e@example.com',
             'list_is_public' => true,
         ]);
+
+        // On for everyone on the live site, so the checks that go through every public
+        // page see them too (card 6684).
+        foreach (['company-pages', 'public-api', 'playlists', 'landing-page'] as $flag) {
+            app(FeatureFlagService::class)->setGlobalStatus($flag, 'everyone');
+        }
 
         // Cards 6666, 6667, 6714: a list of its own for list-actions.spec.ts. "First" is the last
         // one by "Recently updated", so a card that moved after +1 would show.
@@ -391,6 +398,19 @@ class E2ESeeder extends Seeder
             'status' => UserAnimeList::STATUS_WATCHING,
         ]);
 
+        // Card 6721: the longest display name people can have, for layout.spec.ts.
+        $long = User::factory()->create([
+            'name' => 'Maximiliana Alexandrina Featherstonehaugh-Cholmondeley-Smythe',
+            'username' => 'long-e2e',
+            'email' => 'long-e2e@example.com',
+            'list_is_public' => true,
+        ]);
+        UserAnimeList::factory()->create([
+            'user_id' => $long->id,
+            'anime_id' => $kumo->id,
+            'status' => UserAnimeList::STATUS_WATCHING,
+        ]);
+
         // Cards 6675 and 6716: a playlist with three anime for playlists.spec.ts and ssr.spec.ts.
         $curator = User::factory()->create([
             'name' => 'Playlist E2E',
@@ -432,12 +452,13 @@ class E2ESeeder extends Seeder
             'status' => UserAnimeList::STATUS_WATCHING,
         ]);
 
-        // Card 6676: the 125 titles of shelf-e2e have more genres than one line fits, seven titles or so each.
+        // Card 6676: shelf-e2e's list has more genres than one line fits, each on two titles: 001-036.
+        // Not on all 125: they are on /top too, whose HTML has a size limit.
         $genres = collect([
             'Action', 'Adventure', 'Comedy', 'Drama', 'Ecchi', 'Fantasy', 'Horror', 'Mahou Shoujo', 'Mecha', 'Music',
             'Mystery', 'Psychological', 'Romance', 'Sci-Fi', 'Slice of Life', 'Sports', 'Supernatural', 'Thriller',
         ])->map(fn (string $name) => Genre::firstOrCreate(['name' => $name])->id);
-        Anime::where('slug', 'like', 'shelf-e2e-%')->orderBy('slug')->get()
+        Anime::where('slug', 'like', 'shelf-e2e-%')->orderBy('slug')->limit(2 * $genres->count())->get()
             ->each(fn (Anime $anime, int $i) => $anime->genres()->attach($genres[$i % $genres->count()]));
     }
 

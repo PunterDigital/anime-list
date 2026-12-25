@@ -80,7 +80,7 @@ watch(status, () => nextTick(() => showChosen(tabRow.value)))
 
         <!-- Phones: search and sort, then the count and the view. Wider: one line. -->
         <div class="flex flex-wrap items-center gap-2">
-            <div class="flex h-10 min-w-0 flex-1 basis-36 items-center gap-2 rounded-lg border border-gray-600 bg-gray-900 px-3 text-gray-400 focus-within:border-primary-400 sm:h-9 sm:max-w-[340px]">
+            <div class="flex h-10 min-w-0 flex-1 basis-36 items-center gap-2 rounded-lg border border-control-border bg-control-field px-3 text-gray-400 focus-within:border-control-accent-text sm:h-9 sm:max-w-[340px]">
                 <svg viewBox="0 0 20 20" fill="currentColor" class="h-3.5 w-3.5 shrink-0" aria-hidden="true">
                     <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd" />
                 </svg>
@@ -96,19 +96,19 @@ watch(status, () => nextTick(() => showChosen(tabRow.value)))
             <select
                 v-model="sort"
                 aria-label="Sort"
-                class="h-10 min-w-0 max-w-[50%] rounded-lg border border-gray-600 bg-gray-900 px-2 py-0 text-base text-gray-300 sm:h-9 sm:text-sm"
+                class="h-10 min-w-0 max-w-[50%] rounded-lg border border-control-border bg-control-field px-2 py-0 text-base text-gray-300 sm:h-9 sm:text-sm"
             >
                 <option v-for="option in LIST_SORTS" :key="option.value" :value="option.value">{{ option.label }}</option>
             </select>
 
             <div class="flex w-full items-center justify-between gap-3 sm:ml-auto sm:w-auto">
                 <p role="status" class="text-sm text-gray-400" data-test="list-amount">{{ amount }}</p>
-                <div class="flex overflow-hidden rounded-lg border border-gray-600 bg-gray-900" role="group" aria-label="View">
+                <div class="flex overflow-hidden rounded-lg border border-control-border bg-control-field" role="group" aria-label="View">
                     <button
                         v-for="v in views"
                         :key="v.mode"
                         type="button"
-                        class="flex h-9 min-w-11 items-center justify-center gap-1.5 border-l border-gray-600 px-2.5 text-sm transition first:border-l-0"
+                        class="flex h-9 min-w-11 items-center justify-center gap-1.5 border-l border-control-border px-2.5 text-sm transition first:border-l-0"
                         :class="viewMode === v.mode ? 'bg-gray-700 text-gray-100' : 'text-gray-400 hover:text-gray-200'"
                         :aria-pressed="viewMode === v.mode"
                         @click="viewMode = v.mode"

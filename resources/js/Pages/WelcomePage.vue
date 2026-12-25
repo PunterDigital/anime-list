@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useAnimeSearch } from '@/composables/useAnimeSearch'
 import CoverImage from '@/Components/CoverImage.vue'
 import type { AnimeCard } from '@/types/anime'
+import AppButton from '@/Components/ui/AppButton.vue'
 
 const props = defineProps<{
     featuredAnime: AnimeCard[]
@@ -127,18 +128,12 @@ const stats = computed(() => [
                         </p>
 
                         <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                            <Link
-                                :href="route('register')"
-                                class="rounded-lg bg-primary-600 px-6 py-3 font-semibold text-white shadow-lg shadow-primary-950/50 transition hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-400"
-                            >
-                                Sign up free
-                            </Link>
-                            <Link
-                                :href="route('login')"
-                                class="rounded-lg border border-gray-700 bg-gray-900/60 px-6 py-3 font-semibold text-gray-200 transition hover:border-gray-600 hover:bg-gray-800"
-                            >
-                                I already have an account
-                            </Link>
+                            <AppButton
+                                :href="route('register')" label="Sign up free"
+                            />
+                            <AppButton
+                                :href="route('login')" severity="secondary" outlined label="I already have an account"
+                            />
                         </div>
 
                         <ul class="mx-auto mt-5 flex max-w-lg flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-gray-400">
@@ -176,7 +171,7 @@ const stats = computed(() => [
                                     v-model="query"
                                     type="search"
                                     placeholder="Search Frieren, Solo Leveling, anything..."
-                                    class="w-full rounded-lg border border-gray-700 bg-gray-900 py-3 pl-10 pr-4 text-sm text-gray-100 placeholder-gray-500 outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
+                                    class="w-full rounded-lg border border-control-border bg-gray-900 py-3 pl-10 pr-4 text-sm text-gray-100 placeholder-gray-400 outline-none transition focus:border-primary-400 focus:ring-1 focus:ring-primary-400"
                                 />
                             </div>
                         </div>
@@ -195,7 +190,7 @@ const stats = computed(() => [
                                     :href="animeUrl(anime)"
                                     class="group block rounded-lg border border-gray-800 bg-gray-950/40 p-2 transition hover:border-primary-500/40 hover:bg-gray-900"
                                 >
-                                    <div class="relative aspect-[3/4] overflow-hidden rounded-md bg-gray-800">
+                                    <div class="relative aspect-[5/7] overflow-hidden rounded-md bg-gray-800">
                                         <CoverImage
                                             :src="anime.cover_image_large ?? anime.cover_image_medium"
                                             :alt="displayTitle(anime)"
@@ -339,12 +334,9 @@ const stats = computed(() => [
                     </h2>
 
                     <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                        <Link
-                            :href="route('register')"
-                            class="rounded-lg bg-primary-600 px-6 py-3 font-semibold text-white shadow-lg shadow-primary-950/50 transition hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-400"
-                        >
-                            Create your account
-                        </Link>
+                        <AppButton
+                            :href="route('register')" label="Create your account"
+                        />
                     </div>
 
                     <p class="mt-4 text-sm text-gray-500">

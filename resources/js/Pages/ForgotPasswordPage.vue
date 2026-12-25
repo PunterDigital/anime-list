@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useForm } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import AppButton from '@/Components/ui/AppButton.vue'
 import AppField from '@/Components/ui/AppField.vue'
 import AppInputText from '@/Components/ui/AppInputText.vue'
 import { useFormErrors } from '@/composables/useFormErrors'
@@ -37,9 +38,9 @@ function submit() {
 
         <p v-if="!mailWorks" class="text-gray-300" data-test="reset-unavailable">
             We can't send email at the moment, so we can't send you a link.
-            <Link :href="route('contact')" class="text-primary-400 hover:text-primary-300">Write to us</Link>
+            <Link :href="route('contact')" class="text-primary-400 underline hover:text-primary-300">Write to us</Link>
             and we'll help you back in. If you have a passkey, you can still use it on the
-            <Link :href="route('login')" class="text-primary-400 hover:text-primary-300">login page</Link>.
+            <Link :href="route('login')" class="text-primary-400 underline hover:text-primary-300">login page</Link>.
         </p>
 
         <div v-else-if="sentTo" role="status" class="space-y-4 text-gray-300">
@@ -59,17 +60,11 @@ function submit() {
                 <AppInputText v-bind="field" v-model="form.email" type="email" autocomplete="email" class="w-full" required autofocus />
             </AppField>
             <p v-if="throttle" role="alert" class="text-red-400 text-sm">{{ throttle }}</p>
-            <button
-                type="submit"
-                :disabled="form.processing"
-                class="w-full bg-primary-600 hover:bg-primary-700 text-white py-2 rounded-lg transition disabled:opacity-50"
-            >
-                Send the link
-            </button>
+            <AppButton type="submit" :loading="form.processing" class="w-full" label="Send the link" />
         </form>
 
         <p class="text-gray-400 text-sm mt-6 text-center">
-            <Link :href="route('login')" class="text-primary-400 hover:text-primary-300">Back to login</Link>
+            <Link :href="route('login')" class="text-primary-400 underline hover:text-primary-300">Back to login</Link>
         </p>
     </div>
 </template>

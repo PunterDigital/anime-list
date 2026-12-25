@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/Layouts/AppLayout.vue'
+import AppButton from '@/Components/ui/AppButton.vue'
 
 defineOptions({ layout: AppLayout })
 
@@ -29,7 +30,7 @@ const pillars = [
         <link rel="canonical" :href="route('about')" />
     </Head>
 
-    <div class="mx-auto max-w-3xl space-y-12 py-4">
+    <div class="mx-auto max-w-3xl space-y-12 py-4 [&_li]:max-w-prose [&_p]:max-w-prose">
         <header class="space-y-4">
             <h1 class="text-3xl font-bold sm:text-4xl">About AniTrack</h1>
             <p class="text-lg leading-relaxed text-gray-300">
@@ -65,9 +66,9 @@ const pillars = [
             <h2 class="text-xl font-semibold text-gray-200">Where the data comes from</h2>
             <p class="leading-relaxed text-gray-400">
                 Anime titles, synopses, cover art, airing dates and community scores are sourced from
-                <a href="https://anilist.co" target="_blank" rel="noopener noreferrer" class="text-primary-400 transition hover:text-primary-300">AniList</a>,
+                <a href="https://anilist.co" target="_blank" rel="noopener noreferrer" class="text-primary-400 underline transition hover:text-primary-300">AniList</a>,
                 and kept in sync on a regular schedule. We write our own synopses for some shows and occasionally tidy up a title. Recommendations are generated from your own list and the AniList community graph.
-                <Link :href="route('how-it-works')" class="text-primary-400 transition hover:text-primary-300">Read how it all works</Link>.
+                <Link :href="route('how-it-works')" class="text-primary-400 underline transition hover:text-primary-300">Read how it all works</Link>.
             </p>
         </section>
 
@@ -76,12 +77,9 @@ const pillars = [
             <p class="leading-relaxed text-gray-400">
                 Found a bug, have a feature idea, or just want to say hi? We read everything.
             </p>
-            <Link
-                :href="route('contact')"
-                class="inline-block rounded-lg bg-primary-600 px-5 py-2 text-sm font-medium text-white transition hover:bg-primary-700"
-            >
-                Contact us
-            </Link>
+            <AppButton
+                :href="route('contact')" label="Contact us"
+            />
         </section>
     </div>
 </template>

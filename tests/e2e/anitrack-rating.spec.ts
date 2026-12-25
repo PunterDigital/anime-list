@@ -23,7 +23,7 @@ test('an anime scored by ten users shows the AniTrack rating next to the score',
     await expect(rating).toContainText('★ 8.4');
     await expect(rating).toContainText('· 10 ratings');
     // It sits right after the existing score in the info grid.
-    await expect(rating.locator('xpath=preceding-sibling::div[1]')).toContainText('Score');
+    await expect(rating.locator('xpath=preceding-sibling::div[1]')).toContainText('AniList score');
     // Only the average and the count: nobody's name or own score.
     await expect(rating).not.toContainText('E2E Rater');
     expect(errors).toEqual([]);

@@ -294,7 +294,7 @@ async function copy(text: string, id: string) {
 }
 
 const methodBadge: Record<Endpoint['method'], string> = {
-    GET: 'bg-emerald-900/50 text-primary-300 border-emerald-700',
+    GET: 'bg-emerald-900/50 text-emerald-300 border-emerald-700',
     POST: 'bg-sky-900/50 text-sky-300 border-sky-700',
     PATCH: 'bg-amber-900/50 text-amber-300 border-amber-700',
     DELETE: 'bg-rose-900/50 text-rose-300 border-rose-700',

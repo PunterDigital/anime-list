@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\DiscoverService;
 use App\Services\FeatureFlagService;
 use App\Support\CardFields;
+use App\Support\ShareTags;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,7 +19,7 @@ class DiscoverController extends Controller
         private readonly FeatureFlagService $featureFlags,
     ) {}
 
-    public function index(): Response
+    public function index(ShareTags $share): Response
     {
         $user = Auth::user();
         $moreLikeIt = $user ? $this->service->moreLikeIt($user) : null;
@@ -46,6 +47,8 @@ class DiscoverController extends Controller
             ] : null,
             'pickedForYou' => $picked ? ['items' => CardFields::only($picked['items'], CardFields::GRID)] + $picked : null,
         ];
+
+        $share->set('AniTrack: discover, track and manage your anime');
 
         return Inertia::render('DiscoverPage', $props);
     }

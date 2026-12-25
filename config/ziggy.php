@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\ZiggyScript;
+
 /*
  * Card 5710: the route list printed by @routes (and given to the SSR server)
  * leaves the admin and Horizon routes out for everyone but admins. See
@@ -11,6 +13,8 @@ return [
     // resources/js/app.ts puts the bundled route() on window, so @routes prints only the list
     // and not a second copy of the function (19 KB before compression, on every page).
     'skip-route-function' => true,
+
+    'output' => ['script' => ZiggyScript::class],
 
     'groups' => [
         'public' => [

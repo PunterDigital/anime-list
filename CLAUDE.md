@@ -465,6 +465,14 @@ as `php <that dir>/composer/composer.phar`.
 - My List under SSR (card 6282): the Share link is `route('profile.list', …)`, never `window.location`,
   and the first status tab comes from `page.url`, so the server and the browser draw the same list.
   `ssr.spec.ts` signs in as `shelf-e2e` and checks `/list` and `/list?status=watching`.
+- My List and the public list (cards 6674, 6676, 6711, 6712) are the same parts: `useListView` (state), `ListToolbar`, `ListEntries` and the
+  three `Library*` views, `readonly` for visitors. The tab, search, genres, sort, view and "Show more" are in the address, spelled exactly as
+  Laravel spells it (`queryString()`): with another order or escaping, Inertia sees a new page on a reload and goes to the top. Only the
+  first visit without `view` reads `localStorage`. The first title has to start in the top half of a 1366x768 screen and the top 60% of a phone.
+  E2E: `list-views.spec.ts` as `shelf-e2e`, whose list has 18 genres.
+- Touch (card 6686): `AppSlider` listens in a 44 px box around its line, and a finger sets the value on release, so scrolling over it changes nothing.
+  Buttons people press often are 40 px high on phones (`h-10 sm:h-8` or `max-sm:min-h-10`), and app.css gives small fields 16 px text there.
+  `touch.spec.ts` runs axe's `target-size` on My List, its dialog and Settings.
 - Stored pages (card 6475): on Dec 22, 2026 a Cloudflare rule made browsers keep every page for a year.
   `ClearStoredPages` (first in the web group) sends `Clear-Site-Data: "cache"` once per browser, marked by
   the plain cookie `pages-cleared`. It stops by itself on 2027-12-23; delete the class after that.

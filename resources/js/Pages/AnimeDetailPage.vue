@@ -13,14 +13,13 @@ import { episodesLabel, statusLabel } from '@/lib/labels'
 import { parseTrailer } from '@/lib/trailer'
 import type { AnimeDetail, RowCard, EpisodeEntry, SeasonEntry, StudioEntry, VoiceActorEntry } from '@/types/anime'
 import type { ListEntryResource, ListStatus, User } from '@/types'
-import { LIST_STATUS_LABELS, LIST_STATUSES } from '@/types'
+import { LIST_STATUS_DOTS, LIST_STATUS_LABELS, LIST_STATUSES } from '@/types'
 import { onViewChange, placeNear } from '@/Components/ui/splitAttrs'
 import { useDisclosure } from '@/composables/useDisclosure'
 import { useCountdown } from '@/composables/useCountdown'
 import { useToast } from '@/composables/useToast'
 import { useListEntries } from '@/composables/useListEntries'
 import { currentEntryFor } from '@/lib/listEntries'
-import { statusDotClass } from '@/composables/useLibraryTheme'
 
 defineOptions({ layout: AppLayout })
 
@@ -377,11 +376,11 @@ function franchiseLabel(entry: SeasonEntry): string {
                         <button
                             ref="statusButton"
                             type="button"
-                            class="inline-flex items-center gap-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1.5 text-xs text-gray-200 transition hover:bg-gray-700"
+                            class="inline-flex items-center gap-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1.5 text-xs text-gray-200 max-sm:min-h-10 transition hover:bg-gray-700"
                             :aria-expanded="statusMenuOpen"
                             @click="statusMenuOpen = !statusMenuOpen"
                         >
-                            <span class="h-1.5 w-1.5 rounded-full" :class="statusDotClass(entry.status)" />
+                            <span class="h-1.5 w-1.5 rounded-full" :class="LIST_STATUS_DOTS[entry.status]" />
                             {{ LIST_STATUS_LABELS[entry.status] }}
                             <svg viewBox="0 0 20 20" fill="currentColor" class="h-3 w-3 text-gray-400">
                                 <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.06l3.71-3.83a.75.75 0 111.08 1.04l-4.25 4.39a.75.75 0 01-1.08 0L5.21 8.27a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
@@ -401,7 +400,7 @@ function franchiseLabel(entry: SeasonEntry): string {
                                 :class="entry.status === s ? 'bg-gray-800' : ''"
                                 @click="changeStatus(s)"
                             >
-                                <span class="h-1.5 w-1.5 rounded-full" :class="statusDotClass(s)" />
+                                <span class="h-1.5 w-1.5 rounded-full" :class="LIST_STATUS_DOTS[s]" />
                                 {{ LIST_STATUS_LABELS[s] }}
                                 <svg
                                     v-if="entry.status === s"

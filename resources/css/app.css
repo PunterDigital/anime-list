@@ -182,6 +182,13 @@ body {
     border-bottom: 0;
 }
 
+/* Card 6686: an iPhone zooms in on a field with text under 16 px. */
+@media (width < 40rem) {
+    :is(input, select, textarea):is(.text-xs, .text-sm) {
+        font-size: 1rem;
+    }
+}
+
 /* Card 6714: every button has the hand cursor and answers a press at once, on phones too. */
 @layer base {
     button:not(:disabled, [aria-disabled='true']),

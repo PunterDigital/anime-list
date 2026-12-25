@@ -39,7 +39,7 @@ class ScheduleSafeForWorkTest extends TestCase
                 AiringSchedule::create([
                     'anime_id' => $anime->id,
                     'anilist_airing_id' => 500_000 + $n++,
-                    'episode' => 3,
+                    'episode' => 3 + $daysAhead,
                     'airs_at' => now()->addDays($daysAhead)->addHour(),
                     'time_until_airing' => 3600,
                 ]);
@@ -80,10 +80,8 @@ class ScheduleSafeForWorkTest extends TestCase
         $titles = [];
         $this->get($url)->assertOk()->assertInertia(function (AssertableInertia $page) use (&$titles) {
             $page->component('SchedulePage');
-            foreach ($page->toArray()['props']['days'] as $items) {
-                foreach ($items as $item) {
-                    $titles[] = $item['anime']['title_romaji'] ?? $item['title_romaji'] ?? null;
-                }
+            foreach ($page->toArray()['props']['slots'] as $slot) {
+                $titles[] = $slot['anime']['title_romaji'];
             }
         });
 

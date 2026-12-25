@@ -297,8 +297,8 @@ function displayScore(): string {
             </picture>
             <div class="absolute inset-0 bg-gradient-to-b from-black/20 via-black/40 to-gray-950" />
             <!-- Wider than the page's column, the picture would end in the middle of the window: fade its sides. -->
-            <div class="absolute inset-y-0 left-0 hidden w-40 bg-gradient-to-r from-gray-950 to-transparent xl:block" data-test="banner-fade" />
-            <div class="absolute inset-y-0 right-0 hidden w-40 bg-gradient-to-l from-gray-950 to-transparent xl:block" />
+            <div class="absolute inset-y-0 left-0 hidden w-40 bg-gradient-to-r from-gray-950 to-transparent min-[1281px]:block" data-test="banner-fade" />
+            <div class="absolute inset-y-0 right-0 hidden w-40 bg-gradient-to-l from-gray-950 to-transparent min-[1281px]:block" />
 
             <button
                 type="button"

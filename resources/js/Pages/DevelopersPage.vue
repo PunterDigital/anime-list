@@ -294,7 +294,7 @@ async function copy(text: string, id: string) {
 }
 
 const methodBadge: Record<Endpoint['method'], string> = {
-    GET: 'bg-emerald-900/50 text-emerald-300 border-emerald-700',
+    GET: 'bg-emerald-900/50 text-primary-300 border-emerald-700',
     POST: 'bg-sky-900/50 text-sky-300 border-sky-700',
     PATCH: 'bg-amber-900/50 text-amber-300 border-amber-700',
     DELETE: 'bg-rose-900/50 text-rose-300 border-rose-700',
@@ -328,12 +328,12 @@ const methodBadge: Record<Endpoint['method'], string> = {
         <!-- Content -->
         <div class="min-w-0 space-y-12 [&_ol]:max-w-prose [&_p]:max-w-prose">
             <header>
-                <p class="text-sm font-medium text-emerald-400">AniTrack API</p>
+                <p class="text-sm font-medium text-gray-400">AniTrack API</p>
                 <h1 class="mt-1 text-3xl font-bold">Developers</h1>
                 <p class="mt-3 max-w-2xl text-gray-400">
                     The AniTrack public API lets third-party integrations read and manage your
                     list on your behalf. All endpoints are versioned and served from
-                    <code class="rounded bg-gray-900 px-1.5 py-0.5 text-emerald-300">{{ apiBaseUrl }}</code>.
+                    <code class="rounded bg-gray-900 px-1.5 py-0.5 text-primary-300">{{ apiBaseUrl }}</code>.
                 </p>
             </header>
 
@@ -360,7 +360,7 @@ const methodBadge: Record<Endpoint['method'], string> = {
                         plain-text token is shown once; copy it immediately.
                     </li>
                     <li>
-                        By calling <code class="rounded bg-gray-900 px-1.5 py-0.5 text-emerald-300">POST /auth/token</code>
+                        By calling <code class="rounded bg-gray-900 px-1.5 py-0.5 text-primary-300">POST /auth/token</code>
                         with a user's email + password — suitable for clients that need a
                         sign-in flow.
                     </li>
@@ -375,7 +375,7 @@ const methodBadge: Record<Endpoint['method'], string> = {
             <section id="making-requests" class="space-y-3 scroll-mt-6">
                 <h2 class="text-xl font-semibold">Making Requests</h2>
                 <p class="text-gray-400 leading-relaxed">
-                    Pass the token on every request in the <code class="rounded bg-gray-900 px-1.5 py-0.5 text-emerald-300">Authorization</code>
+                    Pass the token on every request in the <code class="rounded bg-gray-900 px-1.5 py-0.5 text-primary-300">Authorization</code>
                     header:
                 </p>
                 <CodeBlock label="Request headers" :code="REQUEST_HEADERS" />
@@ -400,8 +400,8 @@ const methodBadge: Record<Endpoint['method'], string> = {
             <section id="errors" class="space-y-3 scroll-mt-6">
                 <h2 class="text-xl font-semibold">Errors</h2>
                 <p class="text-gray-400 leading-relaxed">
-                    Errors are returned as JSON with a <code class="rounded bg-gray-900 px-1.5 py-0.5 text-emerald-300">message</code>
-                    field and, for validation failures, an <code class="rounded bg-gray-900 px-1.5 py-0.5 text-emerald-300">errors</code>
+                    Errors are returned as JSON with a <code class="rounded bg-gray-900 px-1.5 py-0.5 text-primary-300">message</code>
+                    field and, for validation failures, an <code class="rounded bg-gray-900 px-1.5 py-0.5 text-primary-300">errors</code>
                     object keyed by field name.
                 </p>
                 <CodeBlock label="An error answer" :code="ERROR_EXAMPLE" />
@@ -416,7 +416,7 @@ const methodBadge: Record<Endpoint['method'], string> = {
             <section id="versioning" class="space-y-3 scroll-mt-6">
                 <h2 class="text-xl font-semibold">Versioning</h2>
                 <p class="text-gray-400 leading-relaxed">
-                    Endpoints live under <code class="rounded bg-gray-900 px-1.5 py-0.5 text-emerald-300">/api/v1</code>.
+                    Endpoints live under <code class="rounded bg-gray-900 px-1.5 py-0.5 text-primary-300">/api/v1</code>.
                     Breaking changes will ship under a new major version; within <code>v1</code> we
                     will only add fields, never remove or rename them.
                 </p>
@@ -489,7 +489,7 @@ const methodBadge: Record<Endpoint['method'], string> = {
                                 <tbody class="divide-y divide-gray-800">
                                     <tr v-for="p in endpoint.params" :key="p.name">
                                         <td class="py-2 pr-3">
-                                            <code class="font-mono text-emerald-300">{{ p.name }}</code>
+                                            <code class="font-mono text-primary-300">{{ p.name }}</code>
                                             <span v-if="p.required" class="ml-1 text-rose-400">*</span>
                                         </td>
                                         <td class="py-2 pr-3 text-gray-500">{{ p.in }}</td>

@@ -39,7 +39,7 @@ class ScheduleSafeForWorkTest extends TestCase
                 AiringSchedule::create([
                     'anime_id' => $anime->id,
                     'anilist_airing_id' => 500_000 + $n++,
-                    'episode' => 3,
+                    'episode' => 3 + $daysAhead,
                     'airs_at' => now()->addDays($daysAhead)->addHour(),
                     'time_until_airing' => 3600,
                 ]);

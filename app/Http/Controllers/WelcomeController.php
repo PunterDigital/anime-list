@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Resources\AnimeCardResource;
 use App\Models\Anime;
 use App\Services\FeatureFlagService;
+use App\Support\ShareTags;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
@@ -16,7 +17,7 @@ class WelcomeController extends Controller
         private readonly FeatureFlagService $featureFlags,
     ) {}
 
-    public function __invoke(): Response
+    public function __invoke(ShareTags $share): Response
     {
         if (! $this->featureFlags->active('landing-page', Auth::user())) {
             abort(404);
@@ -39,6 +40,8 @@ class WelcomeController extends Controller
             86400,
             fn () => Anime::query()->safeForWork()->visible()->count(),
         );
+
+        $share->set('AniTrack: track every anime you watch');
 
         return Inertia::render('WelcomePage', [
             'featuredAnime' => $featuredAnime,

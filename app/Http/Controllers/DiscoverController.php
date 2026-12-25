@@ -6,6 +6,7 @@ use App\Services\DiscoverService;
 use App\Services\FeatureFlagService;
 use App\Services\UserListService;
 use App\Support\CardFields;
+use App\Support\ShareTags;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,7 +20,7 @@ class DiscoverController extends Controller
         private readonly FeatureFlagService $featureFlags,
     ) {}
 
-    public function index(UserListService $lists): Response
+    public function index(UserListService $lists, ShareTags $share): Response
     {
         $user = Auth::user();
         $moreLikeIt = $user ? $this->service->moreLikeIt($user) : null;
@@ -56,6 +57,8 @@ class DiscoverController extends Controller
         if ($user && $this->featureFlags->active('continue-watching', $user) && ($watching = $lists->continueWatching($user))) {
             $props['continueWatching'] = $watching;
         }
+
+        $share->set('AniTrack: discover, track and manage your anime');
 
         return Inertia::render('DiscoverPage', $props);
     }

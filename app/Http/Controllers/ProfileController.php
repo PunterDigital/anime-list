@@ -6,14 +6,23 @@ use App\Http\Resources\UserProfileResource;
 use App\Models\User;
 use App\Models\UserAnimeList;
 use App\Services\UserListService;
+use App\Support\ShareTags;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class ProfileController extends Controller
 {
-    public function show(Request $request, User $user): Response
+    public function show(Request $request, User $user, ShareTags $share): Response
     {
+        $share->set(
+            title: "{$user->name}'s anime profile",
+            description: $user->bio ?: "Check out {$user->name}'s anime profile on AniTrack.",
+            image: $user->avatar_url,
+            type: 'profile',
+        );
+
         $isOwner = $request->user()?->is($user) ?? false;
 
         // Stats come from the list, so they follow its privacy (card 5529): a
@@ -55,9 +64,12 @@ class ProfileController extends Controller
         ]);
     }
 
-    public function list(Request $request, User $user, UserListService $listService): Response
+    public function list(Request $request, User $user, UserListService $listService, ShareTags $share): Response
     {
         if (! $user->list_is_public) {
+            // The site's own preview: nothing about a list that isn't shared.
+            $share->set('AniTrack', 'Discover, track and manage your anime, all in one place.');
+
             return Inertia::render('PublicListPage', [
                 'profile' => new UserProfileResource($user),
                 'is_public' => false,
@@ -67,6 +79,13 @@ class ProfileController extends Controller
         }
 
         $data = $listService->getPublicListForPage($user, includeNsfw: $request->user() !== null);
+
+        $total = array_sum($data['counts']);
+        $share->set(
+            title: "{$user->name}'s anime list, {$total} ".Str::plural('title', $total),
+            description: "Browse {$user->name}'s anime list on AniTrack.",
+            image: $user->avatar_url,
+        );
 
         return Inertia::render('PublicListPage', [
             'profile' => new UserProfileResource($user),

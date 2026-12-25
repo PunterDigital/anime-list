@@ -21,6 +21,7 @@ use App\Services\DiscoverService;
 use App\Services\FeatureFlagService;
 use App\Support\AnimePageFields;
 use App\Support\CardFields;
+use App\Support\ShareTags;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -131,6 +132,7 @@ class AnimeController extends Controller
         DiscoverService $discover,
         AnimeRatingService $ratings,
         FeatureFlagService $features,
+        ShareTags $share,
     ): Response {
         // Checked before the cache so a page hidden by an admin (for example
         // after a copyright takedown request) goes down at once.
@@ -170,6 +172,13 @@ class AnimeController extends Controller
             $listEntry?->setRelation('anime', $anime);
         }
 
+        $share->set(
+            title: $page['og']['title'],
+            description: $page['og']['description'],
+            image: $anime->banner_image ?: $page['og']['image'],
+            wide: (bool) $anime->banner_image,
+        );
+
         return Inertia::render('AnimeDetailPage', [
             'anime' => $page['anime'],
             'list_entry' => $listEntry ? Arr::except((new ListEntryResource($listEntry))->resolve(), 'anime') : null,
@@ -180,7 +189,8 @@ class AnimeController extends Controller
             'anitrack_rating' => fn () => $features->active('anitrack-rating', $request->user())
                 ? $ratings->forAnime($anime->id)
                 : null,
-            'og' => $page['og'] + [
+            'og' => [
+                'description' => $page['og']['description'],
                 'url' => route('anime.show', $anime),
                 // The content half of isIndexable() is cached; the admin flags
                 // are read from the live row.

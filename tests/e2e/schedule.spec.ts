@@ -127,6 +127,7 @@ test('local dates and weeks survive the change to and from summer time', () => {
     expect(mondayOf('2026-11-01')).toBe('2026-10-26');
     expect(mondayOf('2026-11-02')).toBe('2026-11-02');
     expect(zoneLabel('America/Los_Angeles', Date.parse('2026-07-01T00:00:00Z'))).toBe('Los Angeles (GMT-7)');
+    expect(zoneLabel('Europe/London', Date.parse('2026-12-24T00:00:00Z'))).toBe('London (GMT)');
     expect(zoneLabel('UTC', 0)).toBe('UTC');
     expect(zoneLabel('Etc/GMT+5', 0)).toBe('GMT-5');
 });

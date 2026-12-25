@@ -52,7 +52,7 @@ export function zoneLabel(zone: string, at: number): string {
     if (zone === 'UTC') return 'UTC'
     const offset = new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'shortOffset' })
         .formatToParts(at)
-        .find((part) => part.type === 'timeZoneName')!.value
+        .find((part) => part.type === 'timeZoneName')!.value.replace('+0', '')
     // Etc/GMT+5 means five hours *behind*: only the offset is clear.
     if (zone.startsWith('Etc/') || !zone.includes('/')) return offset
     return `${zone.split('/').pop()!.replace(/_/g, ' ')} (${offset})`

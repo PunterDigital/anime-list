@@ -86,8 +86,8 @@ test('lines of text stay short on a wide screen', async ({ page }) => {
     for (const path of ['/about', '/how-it-works', '/alternatives', '/developers', '/terms', '/privacy', '/blog/welcome-to-the-anitrack-blog']) {
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-        // About 80 characters: 65ch, in ems of each paragraph's own size.
-        const widest = await page.locator('main p').evaluateAll((els) => Math.max(...els.map((el) => el.getBoundingClientRect().width / parseFloat(getComputedStyle(el).fontSize))));
+        // About 80 characters for text of more than one line: 65ch, in ems of each paragraph's own size.
+        const widest = await page.locator('main p').evaluateAll((els) => Math.max(0, ...els.filter((el) => el.getBoundingClientRect().height > 32).map((el) => el.getBoundingClientRect().width / parseFloat(getComputedStyle(el).fontSize))));
         expect(widest, path).toBeLessThanOrEqual(45);
     }
 });

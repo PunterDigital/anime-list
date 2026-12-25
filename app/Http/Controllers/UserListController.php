@@ -55,6 +55,16 @@ class UserListController extends Controller
         return response()->json(null, 204);
     }
 
+    public function restore(Request $request, UserAnimeList $entry): JsonResponse
+    {
+        abort_if($entry->user_id !== $request->user()->id, 403);
+
+        $entry = $this->listService->restore($entry);
+        $entry->load('anime.genres');
+
+        return response()->json(new ListEntryResource($entry));
+    }
+
     public function export(Request $request, MalExportService $exportService): StreamedResponse
     {
         $xml = $exportService->generate($request->user());

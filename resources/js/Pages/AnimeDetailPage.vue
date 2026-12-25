@@ -14,6 +14,7 @@ import { parseTrailer } from '@/lib/trailer'
 import type { AnimeDetail, RowCard, EpisodeEntry, SeasonEntry, StudioEntry, VoiceActorEntry } from '@/types/anime'
 import type { ListEntryResource, ListStatus, User } from '@/types'
 import { LIST_STATUS_LABELS, LIST_STATUSES } from '@/types'
+import { onViewChange, placeNear } from '@/Components/ui/splitAttrs'
 import { useDisclosure } from '@/composables/useDisclosure'
 import { useCountdown } from '@/composables/useCountdown'
 import { useToast } from '@/composables/useToast'
@@ -166,24 +167,18 @@ function setTab(key: TabKey) {
 // Status dropdown + quick actions
 const statusMenuOpen = useDisclosure('statusMenu')
 const statusButton = ref<HTMLElement | null>(null)
-const statusPlace = ref<{ up: boolean, maxHeight: number } | null>(null)
-// The lists' placing code (card 6713) downloads with the first press. Without it the menu opens downwards.
-let placing: typeof import('@/Components/ui/splitAttrs') | null = null
+const statusPlace = ref({ up: false, maxHeight: 0 })
 function placeStatusMenu() {
     // Six rows of 28 px and the frame.
-    const place = statusButton.value && placing?.placeNear(statusButton.value.getBoundingClientRect(), LIST_STATUSES.length * 28 + 10)
-    statusPlace.value = place || { up: false, maxHeight: 300 }
+    if (statusButton.value) statusPlace.value = placeNear(statusButton.value.getBoundingClientRect(), LIST_STATUSES.length * 28 + 10)
 }
-watch(statusMenuOpen, async (open) => {
-    if (open) {
-        placing ??= await import('@/Components/ui/splitAttrs').catch(() => null)
-        placeStatusMenu()
-    }
-    placing?.onViewChange(placeStatusMenu, statusMenuOpen.value)
+watch(statusMenuOpen, (open) => {
+    if (open) placeStatusMenu()
+    onViewChange(placeStatusMenu, open)
 })
-onBeforeUnmount(() => placing?.onViewChange(placeStatusMenu, false))
+onBeforeUnmount(() => onViewChange(placeStatusMenu, false))
 const editModalOpen = ref(false)
-const { addEpisode, setStatus } = useListEntries()
+const { addEpisode, setStatus, offerUndo } = useListEntries(openEditModal)
 const entry = computed(() => currentEntryFor(props.anime.id!, props.list_entry))
 
 function reloadEntry() {
@@ -193,10 +188,10 @@ function reloadEntry() {
 
 const toast = useToast()
 const actionBar = ref<HTMLElement | null>(null)
-let editingNew = false
+let editing: ListEntryResource | null = null
 
 function openEditModal() {
-    editingNew = !entry.value
+    editing = entry.value
     editModalOpen.value = true
 }
 
@@ -210,7 +205,7 @@ async function closeEditModal() {
 function onSaved(saved: ListEntryResource) {
     toast.add({
         severity: 'success',
-        summary: editingNew ? 'Added to List' : 'List Updated',
+        summary: editing ? 'List Updated' : 'Added to List',
         detail: `${displayTitle(props.anime)} — ${LIST_STATUS_LABELS[saved.status]}`,
         life: 3000,
     })
@@ -219,8 +214,8 @@ function onSaved(saved: ListEntryResource) {
 }
 
 function onDeleted() {
-    toast.add({ severity: 'info', summary: 'Removed from List', detail: displayTitle(props.anime), life: 3000 })
-    closeEditModal()
+    editModalOpen.value = false
+    offerUndo(editing!, displayTitle(props.anime))
     reloadEntry()
 }
 
@@ -386,7 +381,7 @@ function franchiseLabel(entry: SeasonEntry): string {
                             </svg>
                         </button>
                         <div
-                            v-if="statusMenuOpen && statusPlace"
+                            v-if="statusMenuOpen"
                             :class="statusPlace.up ? 'bottom-full mb-1' : 'top-full mt-1'"
                             :style="{ maxHeight: `${statusPlace.maxHeight}px` }"
                             class="absolute left-0 z-50 min-w-[170px] overflow-y-auto rounded-lg border border-gray-700 bg-gray-900 p-1 shadow-lg"

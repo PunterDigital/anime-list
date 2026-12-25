@@ -13,6 +13,8 @@ export interface ToastMessage {
     life?: number
     /** A new toast with the same key takes the place of the old one. */
     key?: string
+    /** A button in the toast; pressing it closes the toast. */
+    action?: { label: string, run: () => void }
 }
 
 export interface ShownToast extends Required<Pick<ToastMessage, 'severity'>>, Omit<ToastMessage, 'severity'> {
@@ -23,6 +25,8 @@ export interface ToastStore {
     messages: ShownToast[]
     add(message: ToastMessage): void
     remove(id: number): void
+    /** Keeps a toast open while someone points at it or has the focus in it; `false` starts its time again. */
+    hold(id: number, held: boolean): void
     removeAll(): void
 }
 
@@ -39,8 +43,14 @@ export function createToast() {
             if (same) store.remove(same.id)
             const id = ++next
             store.messages.push({ severity: 'info', ...message, id })
-            if (message.life && typeof window !== 'undefined') {
-                timers.set(id, setTimeout(() => store.remove(id), message.life))
+            store.hold(id, false)
+        },
+        hold(id: number, held: boolean) {
+            clearTimeout(timers.get(id))
+            timers.delete(id)
+            const life = store.messages.find((m) => m.id === id)?.life
+            if (!held && life && typeof window !== 'undefined') {
+                timers.set(id, setTimeout(() => store.remove(id), life))
             }
         },
         remove(id: number) {

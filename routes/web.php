@@ -188,6 +188,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/', [UserListController::class, 'store'])->name('store');
         Route::patch('/{entry}', [UserListController::class, 'update'])->name('update');
         Route::delete('/{entry}', [UserListController::class, 'destroy'])->name('destroy');
+        Route::post('/{entry}/restore', [UserListController::class, 'restore'])->withTrashed()->name('restore');
     });
 
     Route::get('/import', [ImportController::class, 'show'])->name('import');

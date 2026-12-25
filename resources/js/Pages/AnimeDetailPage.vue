@@ -46,7 +46,7 @@ const studioPagesEnabled = useFeature('studio-pages')
 const voiceActorPagesEnabled = useFeature('voice-actor-pages')
 const anitrackRatingEnabled = useFeature('anitrack-rating')
 
-const { formatCountdown, formatLocalDate } = useCountdown()
+const { formatCountdown, formatLocalDate, formatPastDate } = useCountdown()
 
 function displayTitle(anime: AnimeDetail): string {
     return anime.title_english || anime.title_romaji
@@ -67,9 +67,9 @@ function seasonLabel(season: string | null, year: number | null): string {
     return `${season.charAt(0) + season.slice(1).toLowerCase()} ${year}`
 }
 
-function formatDate(dateStr: string | null): string {
-    if (!dateStr) return '?'
-    return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+function episodeDate(episode: EpisodeEntry): string {
+    if (!episode.air_date) return ''
+    return episode.status === 'aired' ? formatPastDate(episode.air_date) : formatLocalDate(episode.air_date)
 }
 
 function relationLabel(type: string): string {
@@ -116,6 +116,15 @@ const hasSeasons = computed(() => props.seasons.length > 1)
 
 const episodesList = computed<EpisodeEntry[]>(() => props.anime.episodes_list ?? [])
 const episodesTabEnabled = useFeature('episodes-tab')
+
+// AniList's episode list has gaps for long shows (card 6691).
+const missingEpisodes = computed(() => {
+    const total = props.anime.episodes_total
+    if (total === null) return null
+    const listed = episodesList.value.filter((ep) => ep.number <= total).length
+    if (listed >= total) return null
+    return `${listed.toLocaleString('en-US')} of ${total.toLocaleString('en-US')} episodes listed`
+})
 
 type EpisodeFilter = 'all' | 'aired' | 'upcoming'
 const episodeFilter = ref<EpisodeFilter>('all')
@@ -568,6 +577,9 @@ function franchiseLabel(entry: SeasonEntry): string {
 
                             <!-- Episodes -->
                             <div v-else-if="currentTab === 'episodes'">
+                                <p v-if="missingEpisodes" class="mb-3 text-sm text-gray-400">
+                                    {{ missingEpisodes }}
+                                </p>
                                 <div class="mb-3 flex flex-wrap items-center gap-1.5">
                                     <button
                                         v-for="f in EPISODE_FILTERS"
@@ -589,17 +601,16 @@ function franchiseLabel(entry: SeasonEntry): string {
                                 </div>
 
                                 <div v-else class="overflow-hidden rounded-xl border border-gray-800 bg-gray-900/50">
-                                    <div class="hidden grid-cols-[3rem_minmax(0,1fr)_10rem_5rem_4rem] gap-3 border-b border-gray-800 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.1em] text-gray-500 md:grid">
+                                    <div class="hidden grid-cols-[3rem_minmax(0,1fr)_10rem_5rem] gap-3 border-b border-gray-800 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.1em] text-gray-500 md:grid">
                                         <div>EP</div>
                                         <div>Title</div>
                                         <div>Air date</div>
                                         <div>Runtime</div>
-                                        <div class="text-right">Score</div>
                                     </div>
                                     <div
                                         v-for="(ep, i) in filteredEpisodes"
                                         :key="ep.number"
-                                        class="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 md:grid-cols-[3rem_minmax(0,1fr)_10rem_5rem_4rem]"
+                                        class="grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-3 px-4 py-3 md:grid-cols-[3rem_minmax(0,1fr)_10rem_5rem]"
                                         :class="i > 0 ? 'border-t border-gray-800' : ''"
                                     >
                                         <div class="font-mono text-xs font-semibold text-primary-400">
@@ -617,14 +628,14 @@ function franchiseLabel(entry: SeasonEntry): string {
                                                     Upcoming
                                                 </span>
                                                 <span
-                                                    v-else-if="ep.status === 'unknown'"
+                                                    v-else-if="ep.status === 'unknown' && anime.status !== 'CANCELLED'"
                                                     class="rounded-full border border-dashed border-gray-700 px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-gray-500"
                                                 >
                                                     TBA
                                                 </span>
                                             </div>
                                             <div class="mt-1 flex items-center gap-2 text-[11px] text-gray-500 md:hidden">
-                                                <span v-if="ep.air_date" class="font-mono">{{ formatLocalDate(ep.air_date) }}</span>
+                                                <span v-if="ep.air_date" class="font-mono">{{ episodeDate(ep) }}</span>
                                                 <span v-if="ep.air_date && ep.status === 'upcoming'" class="font-mono text-primary-400">
                                                     · {{ formatCountdown(ep.air_date) }}
                                                 </span>
@@ -633,7 +644,7 @@ function franchiseLabel(entry: SeasonEntry): string {
                                         </div>
                                         <div class="hidden font-mono text-xs text-gray-400 md:block">
                                             <template v-if="ep.air_date">
-                                                <div>{{ formatLocalDate(ep.air_date) }}</div>
+                                                <div>{{ episodeDate(ep) }}</div>
                                                 <div v-if="ep.status === 'upcoming'" class="text-primary-400">
                                                     {{ formatCountdown(ep.air_date) }}
                                                 </div>
@@ -645,10 +656,6 @@ function franchiseLabel(entry: SeasonEntry): string {
                                         <div class="hidden font-mono text-xs text-gray-400 md:block">
                                             <template v-if="ep.runtime_minutes">{{ ep.runtime_minutes }} min</template>
                                             <span v-else class="text-gray-600">—</span>
-                                        </div>
-                                        <div class="text-right">
-                                            <ScoreBadge v-if="ep.score != null" :score="ep.score / 10" size="sm" />
-                                            <span v-else class="font-mono text-xs text-gray-600">—</span>
                                         </div>
                                     </div>
                                 </div>
@@ -781,12 +788,9 @@ function franchiseLabel(entry: SeasonEntry): string {
                                 <div class="mb-1 font-mono text-[10px] uppercase tracking-[0.1em] text-gray-500">Season</div>
                                 <div class="text-sm font-medium text-gray-100">{{ seasonLabel(anime.season, anime.season_year) }}</div>
                             </div>
-                            <div v-if="anime.aired_from" class="col-span-2">
-                                <div class="mb-1 font-mono text-[10px] uppercase tracking-[0.1em] text-gray-500">Aired</div>
-                                <div class="text-sm font-medium text-gray-100">
-                                    {{ formatDate(anime.aired_from) }}
-                                    <span v-if="anime.aired_to"> – {{ formatDate(anime.aired_to) }}</span>
-                                </div>
+                            <div v-if="anime.aired" class="col-span-2" data-test="aired">
+                                <div class="mb-1 font-mono text-[10px] uppercase tracking-[0.1em] text-gray-500">{{ anime.aired.label }}</div>
+                                <div class="text-sm font-medium text-gray-100">{{ anime.aired.text }}</div>
                             </div>
                             <div v-if="anime.source">
                                 <div class="mb-1 font-mono text-[10px] uppercase tracking-[0.1em] text-gray-500">Source</div>

@@ -37,8 +37,10 @@ export interface AnimeDetail extends Omit<AnimeCard, 'anilist_id' | 'bayesian_sc
     title_native: string | null
     source: string | null
     duration: number | null
-    aired_from: string | null
-    aired_to: string | null
+    /** "Airs" or "Aired", and the date or dates as far as they are known. */
+    aired: { label: string, text: string } | null
+    /** How many episodes there are, or have aired so far; null when nobody knows. */
+    episodes_total: number | null
     synopsis: string | null
     cover_image_large: string | null
     banner_image: string | null
@@ -56,7 +58,6 @@ export interface EpisodeEntry {
     title: string | null
     air_date: string | null
     runtime_minutes: number | null
-    score: number | null
     status: 'aired' | 'upcoming' | 'unknown'
 }
 

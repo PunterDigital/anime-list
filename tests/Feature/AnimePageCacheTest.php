@@ -145,7 +145,7 @@ class AnimePageCacheTest extends TestCase
         $this->assertCount(20, $again['anime']['characters']); // of 25: what the tab shows (card 6406)
         $this->assertCount(180, $again['anime']['episodes_list']);
         $this->assertCount(4, $again['anime']['relations']); // of 10: what the box shows
-        $this->assertSame(['number', 'title', 'air_date', 'runtime_minutes', 'score', 'status'], array_keys($again['anime']['episodes_list'][0]));
+        $this->assertSame(['number', 'title', 'air_date', 'runtime_minutes', 'status'], array_keys($again['anime']['episodes_list'][0]));
         $this->assertSame('Similar Show 1', $again['recommendations'][0]['title_romaji']);
     }
 

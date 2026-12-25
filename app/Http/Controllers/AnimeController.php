@@ -19,6 +19,7 @@ use App\Services\AnimeQueryService;
 use App\Services\AnimeRatingService;
 use App\Services\DiscoverService;
 use App\Services\FeatureFlagService;
+use App\Support\AirDates;
 use App\Support\AnimePageFields;
 use App\Support\CardFields;
 use Illuminate\Http\RedirectResponse;
@@ -225,7 +226,7 @@ class AnimeController extends Controller
         $plain = fn (mixed $resolved): array => json_decode(json_encode($resolved, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
 
         return [
-            'anime' => AnimePageFields::trim($plain((new AnimeResource($anime))->resolve())),
+            'anime' => AnimePageFields::trim($plain((new AnimeResource($anime))->resolve())) + ['aired' => AirDates::describe($anime)],
             'seasons' => $this->getSeasonChain($anime),
             'recommendations' => CardFields::only($plain(AnimeCardResource::collection($discover->similarTo($anime, 8))->resolve()), CardFields::ROW),
             'og' => [

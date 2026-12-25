@@ -35,6 +35,8 @@ class Anime extends Model
         'episode_count_unknown',
         'aired_from',
         'aired_to',
+        'aired_from_precision',
+        'aired_to_precision',
         'synopsis',
         'synopsis_word_count',
         'synopsis_rewritten_at',
@@ -449,7 +451,7 @@ class Anime extends Model
      */
     public static function pageCacheKey(int $id): string
     {
-        return "anime:v6:{$id}";
+        return "anime:v7:{$id}";
     }
 
     public static function normalizeScore(?int $score): ?float

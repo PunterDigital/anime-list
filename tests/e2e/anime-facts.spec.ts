@@ -136,3 +136,32 @@ test('the import bar says its percentage from 0%', async ({ page }) => {
         expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     }
 });
+
+// Card 6691.
+test('dates say only what is known, and aired episodes are not "TBA"', async ({ page }) => {
+    const errors = collectErrors(page);
+    const episode = { title: null, runtime_minutes: 24 };
+    await changeProps(page, PATH, (props) => Object.assign(props.features, { 'episodes-tab': true }) && Object.assign(props.anime, {
+        aired: { label: 'Airs', text: 'July 2027' },
+        status: 'RELEASING',
+        trailer_url: null,
+        episodes: null,
+        episodes_total: 1180,
+        episodes_list: [
+            { ...episode, number: 62, air_date: null, status: 'aired' },
+            { ...episode, number: 1147, air_date: '2025-10-05T12:00:00+00:00', status: 'aired' },
+            { ...episode, number: 1181, air_date: '2026-12-27T12:00:00+00:00', status: 'upcoming' },
+            { ...episode, number: 1182, air_date: null, status: 'unknown' },
+        ],
+    }));
+    await page.goto(PATH);
+    await expect(page.locator('[data-test="aired"]')).toHaveText(/^\s*Airs\s*July 2027\s*$/);
+
+    await page.getByRole('button', { name: 'Episodes', exact: true }).click();
+    await expect(page.getByText('2 of 1,180 episodes listed')).toBeVisible();
+    await expect(page.getByText('Oct 5, 2025').filter({ visible: true })).toBeVisible();
+    await expect(page.getByText('Sun, Dec 27').filter({ visible: true })).toBeVisible();
+    await expect(page.getByText('TBA')).toHaveCount(1);
+    await expect(page.locator('main').getByText('Score', { exact: true })).toHaveCount(0);
+    expect(errors).toEqual([]);
+});

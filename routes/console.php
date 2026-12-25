@@ -74,6 +74,12 @@ Schedule::command('anime:recalculate-bayesian')
         Log::error('Bayesian score recalculation failed');
     });
 
+// Card 6691: titles the normal syncs no longer touch. Once every title has its date precision, it
+// finds nothing to do and can go.
+Schedule::command('anime:fill-date-precision')
+    ->hourlyAt(40)
+    ->withoutOverlapping(55);
+
 // Card 5717: the /people index sorts by this stored count.
 Schedule::command('people:refresh-role-counts')
     ->hourlyAt(25)

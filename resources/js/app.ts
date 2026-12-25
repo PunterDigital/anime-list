@@ -1,6 +1,7 @@
 import { createSSRApp, h, type DefineComponent } from 'vue'
 import { createInertiaApp, Link, Head, router } from '@inertiajs/vue3'
 import { route, ZiggyVue } from 'ziggy-js'
+import AppButton from '@/Components/ui/AppButton.vue'
 import { createToast } from '@/composables/useToast'
 import { loadGoogleTag } from '@/lib/googleTag'
 import { keepStyles } from '@/lib/keepStyles'
@@ -47,6 +48,9 @@ createInertiaApp({
         app.component('Link', Link)
         // eslint-disable-next-line vue/multi-word-component-names, vue/no-reserved-component-names
         app.component('Head', Head)
+        // Every page has it (Sign Up in the header), so it's part of app.js: a file of its own
+        // would be one more request (card 6706). Pages still import it themselves.
+        app.component('AppButton', AppButton)
 
         app.mount(el)
         // "The page can be used" for scripts/measure-3g.mjs (card 6402).

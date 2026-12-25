@@ -36,6 +36,8 @@ class HandleInertiaRequests extends Middleware
                     'avatar_url' => $request->user()->avatar_url,
                     'bio' => $request->user()->bio,
                     'timezone' => $request->user()->timezone,
+                    // Card 6664: UTC because nobody asked, not because they picked it.
+                    'timezone_is_default' => $request->user()->timezone === 'UTC' && $request->user()->timezone_chosen_at === null,
                     'is_admin' => (bool) $request->user()->is_admin,
                     'list_is_public' => (bool) $request->user()->list_is_public,
                     'roles' => $request->user()->roles->pluck('slug')->all(),

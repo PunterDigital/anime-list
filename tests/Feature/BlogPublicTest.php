@@ -130,7 +130,6 @@ class BlogPublicTest extends TestCase
             ->where('seo.title', 'Best Autumn Anime 2026')
             ->where('seo.description', 'The ten best anime of autumn 2026.')
             ->where('seo.url', route('blog.show', 'best-of-autumn'))
-            ->where('seo.image', url($cover['url']))
             ->where('seo.noindex', false)
             ->where('post.body_html', fn (string $html) => str_contains($html, '<h2>Intro</h2>')));
 

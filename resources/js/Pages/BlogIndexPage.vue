@@ -21,13 +21,6 @@ defineProps<{
         <meta name="description" :content="seo.description" />
         <link rel="canonical" :href="seo.url" />
         <link rel="alternate" type="application/rss+xml" title="AniTrack Blog" :href="seo.feed" />
-        <meta property="og:title" :content="`${seo.title} | AniTrack`" />
-        <meta property="og:description" :content="seo.description" />
-        <meta property="og:url" :content="seo.url" />
-        <meta property="og:type" content="website" />
-        <meta name="twitter:card" content="summary" />
-        <meta name="twitter:title" :content="`${seo.title} | AniTrack`" />
-        <meta name="twitter:description" :content="seo.description" />
     </Head>
 
     <div class="mx-auto max-w-4xl space-y-8 py-4">

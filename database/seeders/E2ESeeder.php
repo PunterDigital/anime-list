@@ -370,6 +370,21 @@ class E2ESeeder extends Seeder
             'status' => UserAnimeList::STATUS_WATCHING,
         ]);
 
+        // Cards 6675 and 6716: a playlist with three anime for playlists.spec.ts and ssr.spec.ts.
+        $curator = User::factory()->create([
+            'name' => 'Playlist E2E',
+            'username' => 'playlist-e2e',
+            'email' => 'playlist-e2e@example.com',
+        ]);
+        app(FeatureFlagService::class)->activateForUser('playlists', $curator);
+        $playlist = $curator->playlists()->create(['title' => 'Watch order E2E', 'is_public' => true]);
+        foreach (['first', 'second', 'third'] as $i => $name) {
+            $playlist->items()->create([
+                'anime_id' => Anime::where('slug', "track-e2e-{$name}")->value('id'),
+                'position' => $i + 1,
+            ]);
+        }
+
         // Card 6669: an account with a reset link on its way (forgot-password.spec.ts).
         User::factory()->create([
             'name' => 'Forgetful E2E',

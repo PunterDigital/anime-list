@@ -123,10 +123,12 @@ export function useListView(entries: Ref<ListEntryResource[]>, source: () => unk
     let typing: ReturnType<typeof setTimeout> | undefined
     const path = page.url.split('?')[0]
 
+    const address = () => search.value ? `${path}?${search.value}` : path!
+
     function saveAddress() {
         clearTimeout(typing)
         typing = undefined
-        const url = search.value ? `${path}?${search.value}` : path!
+        const url = address()
         if (url !== page.url) router.replace({ url, preserveState: true, preserveScroll: true })
     }
 
@@ -142,9 +144,15 @@ export function useListView(entries: Ref<ListEntryResource[]>, source: () => unk
         if (!query.has('view')) {
             viewMode.value = VIEW_MODES.find(mode => mode === localStorage.getItem(storageKey)) ?? 'card'
         }
-        // A title pressed right after typing: the address is saved before the page is left.
+        // A title pressed right after typing. router.replace() is too late here: Inertia drops it
+        // for the visit that is starting, so this writes the history entry itself.
         stopListening = router.on('before', () => {
-            if (typing) saveAddress()
+            if (!typing) return
+            clearTimeout(typing)
+            typing = undefined
+            const url = address()
+            const state = window.history.state
+            window.history.replaceState({ ...state, page: { ...state?.page, url } }, '', url)
         })
     })
     onUnmounted(() => {

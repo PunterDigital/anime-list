@@ -46,7 +46,8 @@ test('an outside app gets a token and reads the catalogue', async ({ request, pa
     const read = await get(`/playlists/${playlist.slug}`);
     expect(read.items.map((item: { anime: { slug: string } }) => item.anime.slug)).toEqual(['rated-e2e-show', 'kumo-e2e-show']);
     await send('delete', `/playlists/${playlist.id}`, 204);
-    expect((await get('/playlists')).total).toBe(0);
+    // Other specs make playlists for this account too.
+    expect((await get('/playlists')).data.map((left: { id: number }) => left.id)).not.toContain(playlist.id);
 
     // The docs name the same addresses.
     await page.goto('/developers#seasons-and-charts');

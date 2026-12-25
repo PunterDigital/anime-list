@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { Link } from '@inertiajs/vue3'
 
-// Card 4272: replaces PrimeVue's Button with the props AniTrack used.
+// Card 4272: replaces PrimeVue's Button with the props AniTrack used. With `href` it is a
+// link that looks the same (card 6688).
 const props = withDefaults(defineProps<{
     label?: string
     severity?: 'primary' | 'secondary' | 'danger'
@@ -11,6 +13,7 @@ const props = withDefaults(defineProps<{
     loading?: boolean
     disabled?: boolean
     type?: 'button' | 'submit' | 'reset'
+    href?: string
 }>(), {
     label: undefined,
     severity: 'primary',
@@ -20,23 +23,24 @@ const props = withDefaults(defineProps<{
     loading: false,
     disabled: false,
     type: 'button',
+    href: undefined,
 })
 
 const variants = {
     primary: {
-        solid: 'border-control-accent bg-control-accent text-control-on-accent enabled:hover:border-control-accent-hover enabled:hover:bg-control-accent-hover enabled:active:border-control-accent-active enabled:active:bg-control-accent-active',
-        text: 'border-transparent bg-transparent text-control-accent enabled:hover:bg-control-accent/4 enabled:active:bg-control-accent/16',
-        outlined: 'border-control-accent bg-transparent text-control-accent enabled:hover:bg-control-accent/4 enabled:active:bg-control-accent/16',
+        solid: 'border-control-accent bg-control-accent text-control-on-accent not-disabled:hover:border-control-accent-hover not-disabled:hover:bg-control-accent-hover not-disabled:active:border-control-accent-active not-disabled:active:bg-control-accent-active',
+        text: 'border-transparent bg-transparent text-control-accent not-disabled:hover:bg-control-accent/4 not-disabled:active:bg-control-accent/16',
+        outlined: 'border-control-accent bg-transparent text-control-accent not-disabled:hover:bg-control-accent/4 not-disabled:active:bg-control-accent/16',
     },
     secondary: {
-        solid: 'border-control-secondary bg-control-secondary text-control-secondary-text enabled:hover:border-control-secondary-hover enabled:hover:bg-control-secondary-hover enabled:hover:text-control-secondary-text-hover enabled:active:border-control-secondary-active enabled:active:bg-control-secondary-active',
-        text: 'border-transparent bg-transparent text-control-muted enabled:hover:bg-control-secondary enabled:active:bg-control-secondary-hover',
-        outlined: 'border-control-border bg-transparent text-control-muted enabled:hover:bg-control-secondary enabled:active:bg-control-secondary-hover',
+        solid: 'border-control-secondary bg-control-secondary text-control-secondary-text not-disabled:hover:border-control-secondary-hover not-disabled:hover:bg-control-secondary-hover not-disabled:hover:text-control-secondary-text-hover not-disabled:active:border-control-secondary-active not-disabled:active:bg-control-secondary-active',
+        text: 'border-transparent bg-transparent text-control-muted not-disabled:hover:bg-control-secondary not-disabled:active:bg-control-secondary-hover',
+        outlined: 'border-control-border bg-transparent text-control-muted not-disabled:hover:bg-control-secondary not-disabled:active:bg-control-secondary-hover',
     },
     danger: {
-        solid: 'border-control-danger bg-control-danger text-control-on-accent enabled:hover:opacity-90',
-        text: 'border-transparent bg-transparent text-control-danger enabled:hover:bg-control-danger/4 enabled:active:bg-control-danger/16',
-        outlined: 'border-control-danger-border bg-transparent text-control-danger enabled:hover:bg-control-danger/4 enabled:active:bg-control-danger/16',
+        solid: 'border-control-danger bg-control-danger text-control-on-accent not-disabled:hover:opacity-90',
+        text: 'border-transparent bg-transparent text-control-danger not-disabled:hover:bg-control-danger/4 not-disabled:active:bg-control-danger/16',
+        outlined: 'border-control-danger-border bg-transparent text-control-danger not-disabled:hover:bg-control-danger/4 not-disabled:active:bg-control-danger/16',
     },
 } as const
 
@@ -59,7 +63,11 @@ const classes = computed(() => [
 </script>
 
 <template>
+    <Link v-if="href" :href="href" :class="classes">
+        <span class="font-medium"><slot>{{ label }}</slot></span>
+    </Link>
     <button
+        v-else
         :type="type"
         :class="classes"
         :disabled="disabled && !loading"

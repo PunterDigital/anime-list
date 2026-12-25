@@ -282,6 +282,7 @@ class E2ESeeder extends Seeder
         // a browser in another country would write differently (ssr.spec.ts).
         app(FeatureFlagService::class)->setGlobalStatus('voice-actor-pages', 'everyone');
         app(FeatureFlagService::class)->setGlobalStatus('studio-pages', 'everyone');
+        app(FeatureFlagService::class)->setGlobalStatus('landing-page', 'everyone');
         $voice = Person::factory()->create([
             'name_full' => 'Voice E2E',
             'image_large' => null,
@@ -371,6 +372,21 @@ class E2ESeeder extends Seeder
             'anime_id' => $kumo->id,
             'status' => UserAnimeList::STATUS_WATCHING,
         ]);
+
+        // Cards 6675 and 6716: a playlist with three anime for playlists.spec.ts and ssr.spec.ts.
+        $curator = User::factory()->create([
+            'name' => 'Playlist E2E',
+            'username' => 'playlist-e2e',
+            'email' => 'playlist-e2e@example.com',
+        ]);
+        app(FeatureFlagService::class)->activateForUser('playlists', $curator);
+        $playlist = $curator->playlists()->create(['title' => 'Watch order E2E', 'is_public' => true]);
+        foreach (['first', 'second', 'third'] as $i => $name) {
+            $playlist->items()->create([
+                'anime_id' => Anime::where('slug', "track-e2e-{$name}")->value('id'),
+                'position' => $i + 1,
+            ]);
+        }
 
         // Card 6669: an account with a reset link on its way (forgot-password.spec.ts).
         User::factory()->create([

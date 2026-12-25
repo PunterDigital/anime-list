@@ -37,7 +37,8 @@ class Playlist extends Model
     protected static function booted(): void
     {
         static::saving(function (Playlist $playlist) {
-            if (! $playlist->slug || $playlist->isDirty('title')) {
+            // Only once: a renamed playlist keeps its address, or links already shared break (card 6675).
+            if (! $playlist->slug) {
                 $playlist->slug = static::generateUniqueSlug($playlist);
             }
         });
@@ -50,7 +51,8 @@ class Playlist extends Model
         $slug = $base;
         $counter = 2;
 
-        while (static::where('slug', $slug)->where('id', '!=', $playlist->id ?? 0)->exists()) {
+        // Deleted playlists still hold their slug in the unique index.
+        while (static::withTrashed()->where('slug', $slug)->where('id', '!=', $playlist->id ?? 0)->exists()) {
             $slug = "{$base}-{$counter}";
             $counter++;
         }

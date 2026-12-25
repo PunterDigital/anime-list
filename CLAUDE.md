@@ -322,7 +322,7 @@ as `php <that dir>/composer/composer.phar`.
   A MAL import of up to 200 entries runs in the request only when every title is already in
   the catalogue; otherwise it goes to `ProcessMalImport` like a big one.
 - Anime page cache (card 5709): `AnimeController::show` caches plain arrays under
-  `Anime::pageCacheKey($id)` (`anime:v4:{id}`, 1 h): the resolved `AnimeResource` (JSON round
+  `Anime::pageCacheKey($id)` (`anime:v<n>:{id}`, 1 h; raise n when the cached fields change): the resolved `AnimeResource` (JSON round
   trip, so no nested resource objects keep their models), the season chain, the "similar" cards
   and the OG text. Use `Anime::pageCacheKey()` to forget it, never a literal key. Per view only
   route binding, the viewer's list entry, the rating and one id lookup that drops similar titles
@@ -420,6 +420,13 @@ as `php <that dir>/composer/composer.phar`.
   night two possible Mondays. `users.timezone_chosen_at` is null while nobody picked the zone: a UTC account like that is asked
   once on /schedule (`TimeZoneQuestion.vue`). Never change someone's zone without a yes. Only you see it on your profile.
   E2E: `openSchedule()` in `schedule.spec.ts` fixes the clock and the shows.
+- Air dates (card 6691): `aired_from`/`aired_to` hold the first day of what AniList knows, `*_precision` ('day', 'month', 'year')
+  says how much of it is real. Never print the columns: `App\Support\AirDates::describe()` gives the page "July 2027".
+  `anime:fill-date-precision` (hourly) asks about older rows on the 1st of a month until none are left. Episodes without a date
+  that must have aired are marked by `AnimePageFields`; the public API still says `unknown`.
+- Airings (card 6683): `AiringScheduleStore` is the only way to write `airing_schedules`. AniList gives an airing a new id
+  when it plans an episode again, so the store removes the row with the old one; `(anime_id, episode)` is unique. The hourly
+  sync asks for 14 days, so next week is complete.
 - The public/private switch (card 6662) saves by itself through `useListVisibility()` and `PATCH /settings/list-visibility`,
   on My List and in Settings. "Save Profile" doesn't send it. Show anything that depends on it from `savedPublic`.
 - Changing list entries (cards 6666, 6667, 6714, 6672): pages show `currentEntries(props.entries)` or `currentEntryFor()` from

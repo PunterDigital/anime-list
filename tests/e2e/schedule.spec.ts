@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addDays, localDateIn, mondayOf, zoneLabel } from '../../resources/js/lib/timeZones';
+import { changeProps } from './pageProps';
 
 function collectErrors(page: Page): string[] {
     const errors: string[] = [];
@@ -15,42 +16,31 @@ type Slot = { episode: number; airs_at: string; title?: string; score?: number }
 /** Opens /schedule at a fixed moment with these shows, whatever day the test runs on. */
 async function openSchedule(page: Page, now: string, mondays: [string, string], slots: Slot[], path = '/schedule') {
     await page.clock.install({ time: new Date(now) });
-    await page.route((url) => url.pathname === '/schedule', async (route) => {
-        const response = await route.fetch();
-        const html = (await response.text()).replace(
-            /(<script[^>]*data-page="app"[^>]*>)([\s\S]*?)(<\/script>)/,
-            (_, open: string, json: string, close: string) => {
-                const data = JSON.parse(json);
-                Object.assign(data.props, {
-                    server_now: Date.parse(now),
-                    firstMonday: mondays[0],
-                    lastMonday: mondays[1],
-                    slots: slots.map(({ episode, airs_at, title, score }, id) => ({
-                        id,
-                        episode,
-                        airs_at,
-                        anime: {
-                            id,
-                            slug: 'cowboy-bebop',
-                            title_romaji: title ?? `Show ${episode}`,
-                            title_english: null,
-                            cover_image_medium: null,
-                            average_score: score ?? null,
-                        },
-                    })),
-                });
-                return open + JSON.stringify(data).replace(/</g, '\\u003c') + close;
+    await changeProps(page, '/schedule', (props) => Object.assign(props, {
+        server_now: Date.parse(now),
+        firstMonday: mondays[0],
+        lastMonday: mondays[1],
+        slots: slots.map(({ episode, airs_at, title, score }, id) => ({
+            id,
+            episode,
+            airs_at,
+            anime: {
+                id,
+                slug: 'cowboy-bebop',
+                title_romaji: title ?? `Show ${episode}`,
+                title_english: null,
+                cover_image_medium: null,
+                average_score: score ?? null,
             },
-        );
-        await route.fulfill({ response, body: html });
-    });
+        })),
+    }));
     await page.goto(path);
 }
 
 /** What the page shows: each day with its episodes and times. */
 const shown = (page: Page) => page.locator('[data-day]').evaluateAll((days) => Object.fromEntries(days.map((day) => [
     (day as HTMLElement).dataset.day,
-    [...day.querySelectorAll('a')].map((a) => a.textContent!.match(/EP (\d+) · (\d\d:\d\d [AP]M)/)!.slice(1).join(' ')),
+    [...day.querySelectorAll('a')].map((a) => a.textContent!.match(/EP (\d+).*?(\d\d:\d\d [AP]M)/s)!.slice(1).join(' ')),
 ])));
 
 test('the airing schedule renders this week and next without console errors', async ({ page }) => {
@@ -127,6 +117,7 @@ test('local dates and weeks survive the change to and from summer time', () => {
     expect(mondayOf('2026-11-01')).toBe('2026-10-26');
     expect(mondayOf('2026-11-02')).toBe('2026-11-02');
     expect(zoneLabel('America/Los_Angeles', Date.parse('2026-07-01T00:00:00Z'))).toBe('Los Angeles (GMT-7)');
+    expect(zoneLabel('Europe/London', Date.parse('2026-12-24T00:00:00Z'))).toBe('London (GMT)');
     expect(zoneLabel('UTC', 0)).toBe('UTC');
     expect(zoneLabel('Etc/GMT+5', 0)).toBe('GMT-5');
 });
@@ -189,4 +180,76 @@ test.describe('signing up in India', () => {
         await expect(page.getByRole('combobox', { name: 'Timezone' })).toContainText('Asia/Kolkata');
         expect(errors).toEqual([]);
     });
+});
+
+const WEEK: [string, string] = ['2026-12-21', '2026-12-21'];
+const EVERY_DAY: Slot[] = [21, 22, 23, 24, 25, 26, 27].map((d) => ({ episode: d, airs_at: `2026-12-${d}T12:00:00+00:00` }));
+
+// Card 6683: on a phone, today was about three screens down.
+test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, timezoneId: 'UTC' });
+
+    test('the schedule opens on today, and the other days are a press away', async ({ page }) => {
+        const errors = collectErrors(page);
+        const long = Array.from({ length: 30 }, (_, i) => ({ episode: 100 + i, airs_at: '2026-12-24T13:00:00+00:00' }));
+        await openSchedule(page, '2026-12-24T10:00:00Z', WEEK, [...EVERY_DAY, ...long]);
+
+        const heading = page.getByRole('heading', { level: 2 });
+        const days = page.getByRole('group', { name: 'Day' }).getByRole('button');
+        await expect(days).toHaveCount(7);
+        await expect(heading).toHaveText(/Thu, Dec 24/);
+        await expect(page.getByRole('button', { name: 'Thursday, December 24 (today)' })).toHaveAttribute('aria-pressed', 'true');
+        await expect(heading).toBeInViewport();
+
+        // The buttons stay on screen, right under the header.
+        await page.evaluate(() => window.scrollTo(0, 1200));
+        const monday = page.getByRole('button', { name: 'Monday, December 21' });
+        await expect(monday).toBeInViewport({ ratio: 1 });
+        await monday.click();
+        await expect(heading).toHaveText(/Mon, Dec 21/);
+        await expect(heading).toBeInViewport();
+        await expect(page.getByText('Show 21')).toBeVisible();
+        await expect(page.getByText('Show 24')).toBeHidden();
+        await expect(monday).toHaveAttribute('aria-pressed', 'true');
+        expect(errors).toEqual([]);
+    });
+
+    test('next week opens on its Monday', async ({ page }) => {
+        await openSchedule(page, '2026-12-16T10:00:00Z', WEEK, EVERY_DAY, '/schedule?week=1');
+        await expect(page.getByRole('heading', { level: 2 })).toHaveText(/Mon, Dec 21/);
+    });
+});
+
+// Card 6710: from 1024 px seven columns left a title about 26 px.
+test('titles are readable on tablets and laptops', async ({ page }) => {
+    const title = 'The Exiled Heavy Knight Knows How to Game the System Season 2';
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await openSchedule(page, '2026-12-24T10:00:00Z', WEEK, EVERY_DAY.map((slot) => ({ ...slot, title, score: 8.1 })));
+
+    for (const { width, columns, room } of [{ width: 1024, columns: 4, room: 150 }, { width: 1280, columns: 7, room: 95 }, { width: 1366, columns: 7, room: 95 }]) {
+        await page.setViewportSize({ width, height: 768 });
+        const lefts = await page.locator('[data-day]').evaluateAll((days) => days.map((day) => Math.round(day.getBoundingClientRect().left)));
+        expect(new Set(lefts).size, `columns at ${width} px`).toBe(columns);
+        for (const box of await page.locator('[data-test="schedule-title"]').evaluateAll((titles) => titles.map((el) => ({
+            width: el.clientWidth,
+            isCut: el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth,
+        })))) {
+            expect(box.width, `title width at ${width} px`).toBeGreaterThanOrEqual(room);
+            expect(box.isCut).toBe(false);
+        }
+    }
+});
+
+test('the week you are looking at looks chosen', async ({ page }) => {
+    await page.goto('/schedule');
+    const thisWeek = page.getByRole('button', { name: 'This Week' });
+    const nextWeek = page.getByRole('button', { name: 'Next Week' });
+    await expect(thisWeek).toHaveAttribute('aria-pressed', 'true');
+    await expect(thisWeek).toBeEnabled();
+    await expect(nextWeek).toHaveAttribute('aria-pressed', 'false');
+
+    await nextWeek.click();
+    await expect(page).toHaveURL(/week=1/);
+    await expect(nextWeek).toHaveAttribute('aria-pressed', 'true');
+    await expect(thisWeek).toHaveAttribute('aria-pressed', 'false');
 });

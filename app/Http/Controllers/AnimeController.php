@@ -19,6 +19,7 @@ use App\Services\AnimeQueryService;
 use App\Services\AnimeRatingService;
 use App\Services\DiscoverService;
 use App\Services\FeatureFlagService;
+use App\Support\AirDates;
 use App\Support\AnimePageFields;
 use App\Support\CardFields;
 use App\Support\ShareTags;
@@ -235,7 +236,7 @@ class AnimeController extends Controller
         $plain = fn (mixed $resolved): array => json_decode(json_encode($resolved, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
 
         return [
-            'anime' => AnimePageFields::trim($plain((new AnimeResource($anime))->resolve())),
+            'anime' => AnimePageFields::trim($plain((new AnimeResource($anime))->resolve())) + ['aired' => AirDates::describe($anime)],
             'seasons' => $this->getSeasonChain($anime),
             'recommendations' => CardFields::only($plain(AnimeCardResource::collection($discover->similarTo($anime, 8))->resolve()), CardFields::ROW),
             'og' => [
@@ -315,7 +316,7 @@ class AnimeController extends Controller
         $entries = Anime::select([
             'id', 'slug', 'title_romaji', 'title_english',
             'cover_image_large', 'cover_image_medium',
-            'episodes', 'format', 'average_score',
+            'episodes', 'format', 'average_score', 'season_year', 'aired_from',
         ])->whereIn('id', $ids)->get()->keyBy('id');
 
         $chain = [];
@@ -335,6 +336,8 @@ class AnimeController extends Controller
                 'episodes' => $entry->episodes,
                 'format' => $entry->format,
                 'average_score' => Anime::normalizeScore($entry->average_score),
+                // Films and specials often have no season.
+                'year' => $entry->season_year ?? $entry->aired_from?->year,
                 'is_current' => $entry->id === $anime->id,
             ];
         }

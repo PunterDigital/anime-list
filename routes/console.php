@@ -57,7 +57,8 @@ Schedule::command('anime:refresh-stale')
         Log::error('Scheduled stale anime refresh failed');
     });
 
-Schedule::command('sync:schedule')
+// Two weeks, so "Next week" on /schedule is complete on every day of this one (card 6683).
+Schedule::command('sync:schedule --days=14')
     ->hourly()
     ->withoutOverlapping(55)
     ->onFailure(function () {
@@ -72,6 +73,12 @@ Schedule::command('anime:recalculate-bayesian')
     ->onFailure(function () {
         Log::error('Bayesian score recalculation failed');
     });
+
+// Card 6691: titles the normal syncs no longer touch. Once every title has its date precision, it
+// finds nothing to do and can go.
+Schedule::command('anime:fill-date-precision')
+    ->hourlyAt(40)
+    ->withoutOverlapping(55);
 
 // Card 5717: the /people index sorts by this stored count.
 Schedule::command('people:refresh-role-counts')

@@ -4,6 +4,7 @@ import { router, usePage } from '@inertiajs/vue3'
 import type { User } from '@/types'
 import UserAvatar from '@/Components/UserAvatar.vue'
 import { useFeature } from '@/composables/useFeature'
+import AppButton from '@/Components/ui/AppButton.vue'
 import { signInQuery } from '@/lib/signInQuery'
 
 defineProps<{
@@ -49,7 +50,7 @@ function handleLogout() {
                             @blur="closeDropdown"
                         >
                             <UserAvatar :name="user.name" :avatar-url="user.avatar_url" size="sm" />
-                            <span class="hidden sm:inline">{{ user.name }}</span>
+                            <span class="hidden max-w-32 truncate sm:inline">{{ user.name }}</span>
                         </button>
                         <div
                             v-if="showDropdown"
@@ -88,7 +89,7 @@ function handleLogout() {
                 </template>
                 <template v-else>
                     <Link :href="route('login', comeBack)" class="text-gray-400 hover:text-gray-100 transition">Login</Link>
-                    <Link :href="route('register', comeBack)" class="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg transition text-sm">Sign Up</Link>
+                    <AppButton :href="route('register', comeBack)" size="small" label="Sign Up" />
                 </template>
             </div>
         </div>

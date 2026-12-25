@@ -178,7 +178,7 @@ const recommendations: { title: string; body: string }[] = [
         <link rel="canonical" :href="route('alternatives')" />
     </Head>
 
-    <div class="mx-auto max-w-4xl space-y-10 py-4">
+    <div class="mx-auto max-w-4xl space-y-10 py-4 [&_li]:max-w-prose [&_p]:max-w-prose">
         <header class="space-y-3">
             <h1 class="text-3xl font-bold">MyAnimeList Alternatives</h1>
             <p class="text-gray-400 leading-relaxed">

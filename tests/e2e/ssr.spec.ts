@@ -247,7 +247,7 @@ test('your own public list arrives rendered and hydrates without errors', async 
     ]) {
         const html = appHtml(await (await page.request.get(path)).text());
         expect(html).toContain('Your collection');
-        expect(html).toMatch(/<\/svg>\s*Share\s*<\/button>/);
+        expect(html).toMatch(/<\/svg>\s*Share\s*(<!--\]-->)?\s*<\/span>\s*<\/button>/);
         expect(html).toContain(shown);
         expect(html).not.toContain(hidden);
 

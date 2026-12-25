@@ -32,10 +32,10 @@ const emit = defineEmits<{
                 />
 
                 <!-- gradient scrim -->
-                <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+                <div class="absolute inset-0 bg-gradient-to-t from-gray-950 via-gray-950/50 via-40% to-transparent" />
 
                 <!-- top-left status pill -->
-                <div class="absolute left-2 top-2 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur">
+                <div class="absolute left-2 top-2 inline-flex items-center gap-1.5 rounded-full bg-gray-950/90 px-2 py-0.5 text-[10px] font-medium text-white">
                     <span class="h-1.5 w-1.5 rounded-full" :class="LIST_STATUS_DOTS[e.status]" />
                     {{ LIST_STATUS_LABELS[e.status] }}
                 </div>
@@ -43,7 +43,7 @@ const emit = defineEmits<{
                 <!-- top-right score -->
                 <div
                     v-if="e.display_score"
-                    class="absolute right-2 top-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur"
+                    class="absolute right-2 top-2 rounded-md bg-gray-950/90 px-1.5 py-0.5 text-[11px] font-semibold text-white"
                 >
                     ★ {{ e.display_score }}
                 </div>

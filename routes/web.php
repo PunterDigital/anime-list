@@ -61,7 +61,7 @@ Route::get('/version', VersionController::class)
 // Blog images (card 4480), served from the public disk. Outside the web
 // group like /version: no session, no cookies.
 Route::get('/media/blog/{path}', BlogImageController::class)
-    ->where('path', BlogImages::RELATIVE_PATTERN)
+    ->where('path', BlogImages::ROUTE_PATTERN)
     ->withoutMiddleware('web')
     ->name('blog.image');
 

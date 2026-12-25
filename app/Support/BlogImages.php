@@ -40,6 +40,12 @@ class BlogImages
     /** A stored path relative to {@see self::DIRECTORY}: `2026/11/<ulid>-1600x900.webp`. */
     public const RELATIVE_PATTERN = '\d{4}/\d{2}/[0-9a-z]{26}-(\d{1,5})x(\d{1,5})\.(?:jpg|png|webp|gif)';
 
+    /** The widths a cover is offered in: a phone and a desktop (card 6694). */
+    public const VARIANT_WIDTHS = [640, 1200];
+
+    /** What the image route takes: a stored path, or one of its WebP sizes (`….png.w640.webp`). */
+    public const ROUTE_PATTERN = self::RELATIVE_PATTERN.'(?:\.w(?:640|1200)\.webp)?';
+
     private const EXTENSIONS = [
         IMAGETYPE_JPEG => 'jpg',
         IMAGETYPE_PNG => 'png',
@@ -85,6 +91,80 @@ class BlogImages
             'width' => $width,
             'height' => $height,
         ];
+    }
+
+    /**
+     * The `srcset` for a cover: smaller WebP copies, made the first time someone asks for one, so
+     * covers uploaded earlier have them too. Null for a GIF, which keeps its animation.
+     */
+    public static function srcsetFor(?string $path): ?string
+    {
+        $url = self::urlFor($path);
+        $size = $url !== null ? self::dimensionsFromUrl($url) : null;
+        if ($size === null || str_ends_with((string) $url, '.gif')) {
+            return null;
+        }
+
+        $sources = [];
+        foreach (self::VARIANT_WIDTHS as $width) {
+            $sources[] = "{$url}.w{$width}.webp ".min($width, $size[0]).'w';
+            if ($size[0] <= $width) {
+                break;
+            }
+        }
+
+        return implode(', ', $sources);
+    }
+
+    /**
+     * Make sure the WebP copy at this disk path is there. False when it isn't one of ours, or its
+     * original is gone or can't be read.
+     */
+    public static function ensureVariant(string $path): bool
+    {
+        if (preg_match('#^('.self::DIRECTORY.'/'.self::RELATIVE_PATTERN.')\.w('.implode('|', self::VARIANT_WIDTHS).')\.webp$#', $path, $m) !== 1) {
+            return false;
+        }
+
+        $disk = Storage::disk(self::DISK);
+        if ($disk->exists($path)) {
+            return true;
+        }
+
+        [$original, $width] = [$m[1], (int) $m[4]];
+        if (str_ends_with($original, '.gif') || ! $disk->exists($original)) {
+            return false;
+        }
+
+        self::raiseMemoryLimit();
+        $image = @imagecreatefromstring((string) $disk->get($original));
+        if ($image === false) {
+            return false;
+        }
+        // A palette PNG can't be saved as WebP as it is.
+        imagepalettetotruecolor($image);
+        imagesavealpha($image, true);
+        if (imagesx($image) > $width) {
+            $height = max(1, (int) round(imagesy($image) * $width / imagesx($image)));
+            $resized = imagecreatetruecolor($width, $height);
+            imagealphablending($resized, false);
+            imagesavealpha($resized, true);
+            imagecopyresampled($resized, $image, 0, 0, 0, 0, $width, $height, imagesx($image), imagesy($image));
+            $image = $resized;
+        }
+
+        ob_start();
+        $ok = imagewebp($image, null, 80);
+        $bytes = (string) ob_get_clean();
+        if (! $ok || $bytes === '') {
+            return false;
+        }
+
+        // Written next to it and then renamed: browsers keep what they get for a year, so nobody
+        // may be served half a file.
+        $temporary = $path.'.'.Str::random(8).'.tmp';
+
+        return $disk->put($temporary, $bytes) && $disk->move($temporary, $path);
     }
 
     /** Is this a disk path that {@see self::store()} could have made? */
@@ -143,11 +223,7 @@ class BlogImages
             throw new RuntimeException('Image processing (GD) is not available on this server.');
         }
 
-        // A 30 MP image takes ~120 MB once decoded.
-        $limit = ini_get('memory_limit');
-        if ($limit !== false && $limit !== '-1' && self::bytes($limit) < 512 * 1024 * 1024) {
-            ini_set('memory_limit', '512M');
-        }
+        self::raiseMemoryLimit();
 
         $image = @imagecreatefromstring((string) file_get_contents($source));
         if ($image === false) {
@@ -221,6 +297,15 @@ class BlogImages
         }
 
         return $image;
+    }
+
+    /** A 30 MP image takes ~120 MB once decoded. */
+    private static function raiseMemoryLimit(): void
+    {
+        $limit = ini_get('memory_limit');
+        if ($limit !== false && $limit !== '-1' && self::bytes($limit) < 512 * 1024 * 1024) {
+            ini_set('memory_limit', '512M');
+        }
     }
 
     private static function bytes(string $value): int

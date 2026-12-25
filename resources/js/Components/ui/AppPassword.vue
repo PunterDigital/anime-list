@@ -36,7 +36,7 @@ const { rootClass, rootStyle, controlAttrs } = useSplitAttrs()
         <button
             v-if="toggleMask"
             type="button"
-            class="absolute right-3 top-1/2 -mt-2 flex size-4 cursor-pointer items-center justify-center rounded-sm text-control-muted focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-control-accent"
+            class="absolute right-3 top-1/2 -mt-2 flex size-4 cursor-pointer items-center justify-center rounded-sm text-control-muted focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-control-accent-text"
             :aria-label="visible ? 'Hide password' : 'Show password'"
             :aria-pressed="visible"
             @click="visible = !visible"

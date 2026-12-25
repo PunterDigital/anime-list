@@ -97,7 +97,7 @@ defineExpose({ clear: () => { query.value = '' } })
             v-model="query"
             type="text"
             :placeholder="placeholder"
-            class="w-full rounded border border-gray-700 bg-gray-800 px-2 py-1 text-sm text-gray-300"
+            class="w-full rounded border border-control-border bg-gray-800 px-2 py-1 text-sm text-gray-300"
             @focus="onFocus"
             @blur="onBlur"
             @keydown="onKeyDown"

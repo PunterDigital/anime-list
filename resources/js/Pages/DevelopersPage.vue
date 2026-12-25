@@ -1,10 +1,21 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import AppLayout from '@/Layouts/AppLayout.vue'
-import AppButton from '@/Components/ui/AppButton.vue'
+import CodeBlock from '@/Components/CodeBlock.vue'
 import { LIST_STATUSES } from '@/types'
 
 defineOptions({ layout: AppLayout })
+
+const REQUEST_HEADERS = `Authorization: Bearer YOUR_TOKEN
+Content-Type: application/json
+Accept: application/json`
+
+const ERROR_EXAMPLE = `{
+  "message": "The given data was invalid.",
+  "errors": {
+    "status": ["The status field is required."]
+  }
+}`
 
 const props = defineProps<{
     apiBaseUrl: string
@@ -315,14 +326,14 @@ const methodBadge: Record<Endpoint['method'], string> = {
         </aside>
 
         <!-- Content -->
-        <div class="min-w-0 space-y-12">
+        <div class="min-w-0 space-y-12 [&_ol]:max-w-prose [&_p]:max-w-prose">
             <header>
-                <p class="text-sm font-medium text-emerald-400">AniTrack API</p>
+                <p class="text-sm font-medium text-gray-400">AniTrack API</p>
                 <h1 class="mt-1 text-3xl font-bold">Developers</h1>
                 <p class="mt-3 max-w-2xl text-gray-400">
                     The AniTrack public API lets third-party integrations read and manage your
                     list on your behalf. All endpoints are versioned and served from
-                    <code class="rounded bg-gray-900 px-1.5 py-0.5 text-emerald-300">{{ apiBaseUrl }}</code>.
+                    <code class="rounded bg-gray-900 px-1.5 py-0.5 text-primary-300">{{ apiBaseUrl }}</code>.
                 </p>
             </header>
 
@@ -344,12 +355,12 @@ const methodBadge: Record<Endpoint['method'], string> = {
                 </p>
                 <ol class="ml-6 list-decimal space-y-2 text-gray-400">
                     <li>
-                        From the <Link :href="route('settings')" class="text-emerald-400 hover:underline">Settings page</Link>
+                        From the <Link :href="route('settings')" class="text-primary-400 underline hover:text-primary-300">Settings page</Link>
                         → <strong>API Tokens</strong> — recommended for personal integrations. The
                         plain-text token is shown once; copy it immediately.
                     </li>
                     <li>
-                        By calling <code class="rounded bg-gray-900 px-1.5 py-0.5 text-emerald-300">POST /auth/token</code>
+                        By calling <code class="rounded bg-gray-900 px-1.5 py-0.5 text-primary-300">POST /auth/token</code>
                         with a user's email + password — suitable for clients that need a
                         sign-in flow.
                     </li>
@@ -364,12 +375,10 @@ const methodBadge: Record<Endpoint['method'], string> = {
             <section id="making-requests" class="space-y-3 scroll-mt-6">
                 <h2 class="text-xl font-semibold">Making Requests</h2>
                 <p class="text-gray-400 leading-relaxed">
-                    Pass the token on every request in the <code class="rounded bg-gray-900 px-1.5 py-0.5 text-emerald-300">Authorization</code>
+                    Pass the token on every request in the <code class="rounded bg-gray-900 px-1.5 py-0.5 text-primary-300">Authorization</code>
                     header:
                 </p>
-                <pre class="overflow-x-auto rounded-lg border border-gray-800 bg-gray-950 p-4 text-sm text-gray-300"><code>Authorization: Bearer YOUR_TOKEN
-Content-Type: application/json
-Accept: application/json</code></pre>
+                <CodeBlock label="Request headers" :code="REQUEST_HEADERS" />
                 <p class="text-gray-400 leading-relaxed">
                     All dates are ISO-8601 (UTC). List scores are whole numbers from 0 to
                     10; 0 means no score.
@@ -391,16 +400,11 @@ Accept: application/json</code></pre>
             <section id="errors" class="space-y-3 scroll-mt-6">
                 <h2 class="text-xl font-semibold">Errors</h2>
                 <p class="text-gray-400 leading-relaxed">
-                    Errors are returned as JSON with a <code class="rounded bg-gray-900 px-1.5 py-0.5 text-emerald-300">message</code>
-                    field and, for validation failures, an <code class="rounded bg-gray-900 px-1.5 py-0.5 text-emerald-300">errors</code>
+                    Errors are returned as JSON with a <code class="rounded bg-gray-900 px-1.5 py-0.5 text-primary-300">message</code>
+                    field and, for validation failures, an <code class="rounded bg-gray-900 px-1.5 py-0.5 text-primary-300">errors</code>
                     object keyed by field name.
                 </p>
-                <pre class="overflow-x-auto rounded-lg border border-gray-800 bg-gray-950 p-4 text-sm text-gray-300"><code>{
-  "message": "The given data was invalid.",
-  "errors": {
-    "status": ["The status field is required."]
-  }
-}</code></pre>
+                <CodeBlock label="An error answer" :code="ERROR_EXAMPLE" />
                 <p class="text-sm text-gray-500">
                     Common codes: <code>401</code> missing / invalid token, <code>403</code> feature
                     not enabled for this account, <code>404</code> resource not found, <code>422</code>
@@ -412,7 +416,7 @@ Accept: application/json</code></pre>
             <section id="versioning" class="space-y-3 scroll-mt-6">
                 <h2 class="text-xl font-semibold">Versioning</h2>
                 <p class="text-gray-400 leading-relaxed">
-                    Endpoints live under <code class="rounded bg-gray-900 px-1.5 py-0.5 text-emerald-300">/api/v1</code>.
+                    Endpoints live under <code class="rounded bg-gray-900 px-1.5 py-0.5 text-primary-300">/api/v1</code>.
                     Breaking changes will ship under a new major version; within <code>v1</code> we
                     will only add fields, never remove or rename them.
                 </p>
@@ -443,7 +447,7 @@ Accept: application/json</code></pre>
                             >
                                 {{ endpoint.method }}
                             </span>
-                            <code class="font-mono text-sm text-gray-300">{{ endpoint.path }}</code>
+                            <code class="min-w-0 font-mono text-sm wrap-anywhere text-gray-300">{{ endpoint.path }}</code>
                             <span
                                 v-if="endpoint.auth === 'bearer'"
                                 class="rounded bg-gray-800 px-2 py-0.5 text-xs text-gray-400"
@@ -467,41 +471,43 @@ Accept: application/json</code></pre>
                         <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
                             Parameters
                         </p>
-                        <table class="w-full text-left text-sm">
-                            <thead class="text-xs uppercase text-gray-500">
-                                <tr>
-                                    <th class="pb-2 pr-3 font-medium">Name</th>
-                                    <th class="pb-2 pr-3 font-medium">In</th>
-                                    <th class="pb-2 pr-3 font-medium">Type</th>
-                                    <th class="pb-2 font-medium">Notes</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-800">
-                                <tr v-for="p in endpoint.params" :key="p.name">
-                                    <td class="py-2 pr-3">
-                                        <code class="font-mono text-emerald-300">{{ p.name }}</code>
-                                        <span v-if="p.required" class="ml-1 text-rose-400">*</span>
-                                    </td>
-                                    <td class="py-2 pr-3 text-gray-500">{{ p.in }}</td>
-                                    <td class="py-2 pr-3 text-gray-400">{{ p.type }}</td>
-                                    <td class="py-2 text-gray-500">{{ p.notes ?? '' }}</td>
-                                </tr>
-                            </tbody>
-                        </table>
+                        <div
+                            tabindex="0"
+                            role="region"
+                            :aria-label="`Parameters: ${endpoint.title}`"
+                            class="overflow-x-auto focus-visible:outline focus-visible:outline-control-accent-text"
+                        >
+                            <table class="w-full min-w-md text-left text-sm">
+                                <thead class="text-xs uppercase text-gray-500">
+                                    <tr>
+                                        <th class="pb-2 pr-3 font-medium">Name</th>
+                                        <th class="pb-2 pr-3 font-medium">In</th>
+                                        <th class="pb-2 pr-3 font-medium">Type</th>
+                                        <th class="pb-2 font-medium">Notes</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-800">
+                                    <tr v-for="p in endpoint.params" :key="p.name">
+                                        <td class="py-2 pr-3">
+                                            <code class="font-mono text-primary-300">{{ p.name }}</code>
+                                            <span v-if="p.required" class="ml-1 text-rose-400">*</span>
+                                        </td>
+                                        <td class="py-2 pr-3 text-gray-500">{{ p.in }}</td>
+                                        <td class="py-2 pr-3 text-gray-400">{{ p.type }}</td>
+                                        <td class="py-2 text-gray-500">{{ p.notes ?? '' }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
 
-                    <div class="relative">
-                        <AppButton
-                            type="button"
-                            size="small"
-                            severity="secondary"
-                            text
-                            class="!absolute !right-2 !top-2 !text-xs !leading-4"
-                            :label="copiedId === endpoint.id ? 'Copied' : 'Copy'"
-                            @click="copy(renderExample(endpoint.example), endpoint.id)"
-                        />
-                        <pre class="overflow-x-auto rounded-lg border border-gray-800 bg-gray-950 p-4 pr-16 text-sm text-gray-300"><code>{{ renderExample(endpoint.example) }}</code></pre>
-                    </div>
+                    <CodeBlock
+                        label="Example"
+                        :code="renderExample(endpoint.example)"
+                        copyable
+                        :copied="copiedId === endpoint.id"
+                        @copy="copy(renderExample(endpoint.example), endpoint.id)"
+                    />
                 </article>
             </section>
         </div>

@@ -134,6 +134,7 @@ test('a failed change says so and shows the real value', async ({ page, context 
     await expect(failed).toBeVisible();
     await expect(page.getByText('2 / 12')).toBeVisible();
     await failed.getByRole('button', { name: 'Close' }).click();
+    await expect(failed).toHaveCount(0);
     await page.getByRole('button', { name: 'Watching', exact: true }).click();
     await page.getByRole('button', { name: 'Dropped', exact: true }).click();
     await expect(failed).toBeVisible();

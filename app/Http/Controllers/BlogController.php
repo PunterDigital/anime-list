@@ -122,7 +122,7 @@ class BlogController extends Controller
             'title' => $post->title,
             'slug' => $post->slug,
             'excerpt' => $post->excerpt,
-            'cover' => $cover ? ['url' => $cover, 'width' => $size[0] ?? null, 'height' => $size[1] ?? null] : null,
+            'cover' => $cover ? ['url' => $cover, 'width' => $size[0] ?? null, 'height' => $size[1] ?? null, 'srcset' => BlogImages::srcsetFor($post->cover_image)] : null,
             'published_at' => $post->published_at?->toIso8601String(),
             'published_label' => $post->published_at?->format('F j, Y'),
             'author' => $post->author?->name,

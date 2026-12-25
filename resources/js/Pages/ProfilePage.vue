@@ -34,11 +34,6 @@ const totalEntries = computed(() => {
     <Head :title="profile.name">
         <meta name="description" :content="profile.bio || `${profile.name}'s anime profile on AniTrack.`" />
         <link rel="canonical" :href="route('profile.show', { user: profile.username })" />
-        <meta property="og:title" :content="`${profile.name}'s Profile — AniTrack`" />
-        <meta property="og:description" :content="profile.bio || `Check out ${profile.name}'s anime profile on AniTrack.`" />
-        <meta v-if="profile.avatar_url" property="og:image" :content="profile.avatar_url" />
-        <meta property="og:type" content="profile" />
-        <meta name="twitter:card" content="summary" />
     </Head>
     <div class="max-w-4xl mx-auto">
         <!-- Profile Header -->

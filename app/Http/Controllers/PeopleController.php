@@ -7,6 +7,7 @@ use App\Models\CharacterVoiceActor;
 use App\Models\Person;
 use App\Services\FeatureFlagService;
 use App\Support\LastPage;
+use App\Support\ShareTags;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -71,9 +72,17 @@ class PeopleController extends Controller
         ]);
     }
 
-    public function show(Request $request, Person $person): Response
+    public function show(Request $request, Person $person, ShareTags $share): Response
     {
         $this->ensureFeatureEnabled($request);
+
+        $description = "Browse anime roles voiced by {$person->name_full} on AniTrack.";
+        $share->set(
+            title: $person->name_full,
+            description: $description,
+            image: $person->image_large ?: $person->image_medium,
+            type: 'profile',
+        );
 
         $perPage = 24;
 
@@ -141,9 +150,7 @@ class PeopleController extends Controller
                 ],
             ],
             'og' => [
-                'title' => $person->name_full,
-                'description' => "Browse anime roles voiced by {$person->name_full} on AniTrack.",
-                'image' => $person->image_large ?: $person->image_medium,
+                'description' => $description,
                 'url' => route('people.show', $person),
             ],
         ]);

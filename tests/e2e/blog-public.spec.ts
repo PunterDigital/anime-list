@@ -41,9 +41,11 @@ test('a guest finds the blog in the footer, opens a post and sees its SEO tags',
     const url = `${baseURL}/blog/${POST}`;
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', url);
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'Seasonal picks, guides and news from AniTrack.');
+    // The share tags come with a first load only: that is all other services read (card 6716).
+    await page.reload();
     await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'article');
     await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', url);
-    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary');
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
     await expect(page.locator('link[rel="alternate"][type="application/rss+xml"]')).toHaveAttribute('href', `${baseURL}/blog/feed.xml`);
 
     expect(errors).toEqual([]);

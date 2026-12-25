@@ -436,6 +436,9 @@ as `php <that dir>/composer/composer.phar`.
   that doesn't undo it. E2E: `ready-to-watch.spec.ts`, on the empty list of `offline-e2e`.
 - List scores are whole numbers from 0 to 10, stored, sent and shown the same (card 6634); only AniList's own scores
   on `anime` are 0-100. The extension checks its score field in `chrome-extension/src/lib/score.ts` (`npm test` there).
+- Coming back after signing in (card 6688): login and sign-up links take `signInQuery(page.url, page.component)`
+  (`lib/signInQuery.ts`); the server only accepts paths on this site (`RedirectPath`). `AppButton` with `href` is a link
+  that looks like the button. E2E: `new-people.spec.ts`.
 - Account forms (cards 6687, 6689): `Components/ui/AppField.vue` ties a label, hint and error to one control, and
   `composables/useFormErrors.ts` clears an error when its field is edited and moves to the first one after a failed save.
   A page form's rate limit uses `->response(TooManyTries::response(...))`: it goes back to the form with a `throttle` error

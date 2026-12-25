@@ -1,34 +1,28 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { usePage } from '@inertiajs/vue3'
 import type { ScheduleSlot, ScheduleAnime } from '@/types/schedule'
 import { useCountdown } from '@/composables/useCountdown'
 import CoverImage from '@/Components/CoverImage.vue'
 import ScoreBadge from '@/Components/ScoreBadge.vue'
 
 const props = defineProps<{
-    utcDate: string
+    /** The local day, "YYYY-MM-DD". */
+    date: string
     slots: ScheduleSlot[]
     isToday: boolean
 }>()
 
-const page = usePage<{ auth: { user: import('@/types').User | null } }>()
-const timezone = computed(() => page.props.auth?.user?.timezone)
+const { formatCountdown, formatLocalTime } = useCountdown()
 
-const { formatCountdown, formatLocalTime, formatLocalDate } = useCountdown()
-
-const dayLabel = computed(() => {
-    if (!props.slots.length) {
-        return new Date(props.utcDate + 'T12:00:00Z').toLocaleDateString('en-US', {
-            weekday: 'short',
-            month: 'short',
-            day: 'numeric',
-            // The column's own UTC date, whatever the visitor's time zone.
-            timeZone: 'UTC',
-        })
-    }
-    return formatLocalDate(props.slots[0].airs_at, timezone.value)
-})
+const dayLabel = computed(() =>
+    new Date(props.date + 'T12:00:00Z').toLocaleDateString('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        // `date` is a local day already, so it mustn't be converted again.
+        timeZone: 'UTC',
+    }),
+)
 
 type ValidSlot = ScheduleSlot & { anime: ScheduleAnime }
 const validSlots = computed(() => props.slots.filter((s): s is ValidSlot => s.anime !== null))
@@ -39,7 +33,7 @@ function displayTitle(slot: ValidSlot): string {
 </script>
 
 <template>
-    <div class="flex flex-col gap-2">
+    <div class="flex flex-col gap-2" :data-day="date">
         <div
             class="rounded-lg px-3 py-2 text-center text-sm font-semibold"
             :class="isToday
@@ -69,7 +63,7 @@ function displayTitle(slot: ValidSlot): string {
                         {{ displayTitle(slot) }}
                     </p>
                     <p class="mt-0.5 text-[10px] text-gray-500">
-                        EP {{ slot.episode }} &middot; {{ formatLocalTime(slot.airs_at, timezone) }}
+                        EP {{ slot.episode }} &middot; {{ formatLocalTime(slot.airs_at) }}
                     </p>
                     <p class="text-[10px] font-medium text-primary-400">
                         {{ formatCountdown(slot.airs_at) }}

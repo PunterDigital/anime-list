@@ -15,7 +15,8 @@ class UserProfileResource extends JsonResource
             'username' => $this->username,
             'avatar_url' => $this->avatar_url,
             'bio' => $this->bio,
-            'timezone' => $this->timezone,
+            // Card 6664: set from the browser at sign-up, so it says roughly where someone lives. Only they see it.
+            'timezone' => $request->user()?->is($this->resource) ? $this->timezone : null,
             'list_is_public' => (bool) $this->list_is_public,
             'created_at' => $this->created_at->toISOString(),
         ];

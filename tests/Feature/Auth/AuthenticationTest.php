@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -67,7 +68,112 @@ class AuthenticationTest extends TestCase
                 ->assertStatus(302);
         }
 
-        $this->post('/login', ['email' => 'user6@example.com', 'password' => 'wrong'])
-            ->assertStatus(429);
+        // Card 6687: the form says so, instead of a bare 429 page over it.
+        $response = $this->from('/login?redirect=/anime')
+            ->post('/login', ['email' => 'user6@example.com', 'password' => 'wrong'])
+            ->assertRedirect('/login?redirect=/anime')
+            ->assertSessionHasErrors('throttle');
+        $this->assertMatchesRegularExpression(
+            '/^Too many tries\. Please wait \d+ seconds and try again\.$/',
+            $response->baseResponse->getSession()->get('errors')->first('throttle'),
+        );
+        $this->assertGreaterThan(0, (int) $response->headers->get('Retry-After'));
+    }
+
+    public function test_the_right_password_doesnt_get_past_the_limit(): void
+    {
+        $user = User::factory()->create();
+
+        for ($i = 1; $i <= 5; $i++) {
+            $this->post('/login', ['email' => $user->email, 'password' => 'wrong']);
+        }
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertSessionHasErrors('throttle');
+        $this->assertGuest();
+    }
+
+    public function test_the_sixth_sign_up_in_a_minute_says_so_on_the_form(): void
+    {
+        for ($i = 1; $i <= 5; $i++) {
+            $this->post('/register', ['email' => "user{$i}@example.com"])->assertSessionHasErrors('name');
+        }
+
+        $this->from('/register')->post('/register', ['email' => 'user6@example.com'])
+            ->assertRedirect('/register')
+            ->assertSessionHasErrors('throttle')
+            ->assertSessionDoesntHaveErrors('name');
+    }
+
+    public function test_the_api_keeps_answering_429(): void
+    {
+        for ($i = 1; $i <= 5; $i++) {
+            $this->post('/api/v1/auth/token', ['email' => "user{$i}@example.com", 'password' => 'wrong', 'device_name' => 'x']);
+        }
+
+        $this->postJson('/api/v1/auth/token', ['email' => 'user6@example.com', 'password' => 'wrong', 'device_name' => 'x'])
+            ->assertStatus(429)
+            ->assertHeader('Retry-After');
+    }
+
+    public function test_the_email_can_be_typed_in_any_case(): void
+    {
+        $user = User::factory()->create(['email' => 'Sam.Test@Example.com']);
+        $this->assertSame('sam.test@example.com', $user->fresh()->email);
+
+        $this->post('/login', ['email' => 'SAM.test@example.com', 'password' => 'password'])->assertRedirect(route('home'));
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_a_broken_email_field_is_an_error_and_not_a_crash(): void
+    {
+        $this->post('/login', ['email' => ['x'], 'password' => 'password'])->assertSessionHasErrors('email');
+        $this->post('/register', ['email' => ['x']])->assertSessionHasErrors('email');
+    }
+
+    public function test_keep_me_signed_in_is_only_for_those_who_ask(): void
+    {
+        $user = User::factory()->create();
+        $cookie = Auth::guard('web')->getRecallerName();
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertCookieMissing($cookie);
+        $this->post('/logout');
+        $this->post('/login', ['email' => $user->email, 'password' => 'password', 'remember' => true])->assertCookie($cookie);
+    }
+
+    // Card 6689: "Keep me signed in" must not outlive the password.
+    public function test_a_password_change_ends_keep_me_signed_in_in_other_browsers_only(): void
+    {
+        $user = User::factory()->create();
+        $cookie = Auth::guard('web')->getRecallerName();
+        $login = fn () => $this->post('/login', ['email' => $user->email, 'password' => 'password', 'remember' => true])
+            ->getCookie($cookie)->getValue();
+
+        $other = $login();
+        $this->freshBrowser();
+        $this->withCookie($cookie, $other)->get('/settings')->assertOk();
+
+        $this->freshBrowser();
+        $mine = $login();
+        $changed = $this->withCookie($cookie, $mine)->patch('/settings/password', [
+            'current_password' => 'password',
+            'password' => 'a-new-password',
+            'password_confirmation' => 'a-new-password',
+        ])->assertSessionHasNoErrors()->getCookie($cookie);
+        $this->assertNotNull($changed, 'This browser gets a new cookie.');
+        $this->get('/settings')->assertOk();
+
+        $this->freshBrowser();
+        $this->withCookie($cookie, $changed->getValue())->get('/settings')->assertOk();
+
+        $this->freshBrowser();
+        $this->withCookie($cookie, $other)->get('/settings')->assertRedirect('/login');
+    }
+
+    /** The same visitor's next browser: no session, nobody signed in. */
+    private function freshBrowser(): void
+    {
+        $this->flushSession();
+        $this->app['auth']->forgetGuards();
+        $this->defaultCookies = [];
     }
 }

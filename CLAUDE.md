@@ -455,3 +455,10 @@ as `php <that dir>/composer/composer.phar`.
   the live site), never the Host header. `ResetPasswordPage` gets no Google or ad script: its address holds the link.
   `App\Support\MailDelivery` tells visitors when a live site still has the `log` mailer. E2E: `forgot-password.spec.ts`
   (seeded token) and `account-forms.spec.ts`.
+- Search (card 6680): a miss gets "Did you mean ...?" from `CloseTitleSearch`: the words of all titles, per length, in the
+  cache with their anime ids, compared with `levenshtein`. No extra service and no second read of the table. `search:refresh-words`
+  renews the list daily; without it the first miss collects it (~0.2 s for 20,000 titles). The search's `total` comes from
+  `COUNT(*) OVER ()` in the same query, because a second count took as long as the search. Timed on MySQL 8.4 with 20,625
+  made-up titles: about 45 ms before, 50 ms after, for a search that isn't cached yet.
+- Browse sorts (card 6681): `-aired_from` (Newest) leaves out what hasn't aired, `upcoming` is only that. Paginated public
+  pages call `LastPage::orRedirect()`, so a page past the end goes to the last one. E2E: `search.spec.ts`.

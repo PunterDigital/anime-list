@@ -81,7 +81,7 @@ test('page numbers are links that keep the filters, and Back works', async ({ pa
     expect(await page.evaluate(() => scrollY)).toBe(0);
     await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', /\/anime\?page=2$/);
     await pages.getByRole('link', { name: 'Prev' }).click();
-    await expect(page).toHaveURL(/sort=title_romaji$/);
+    await expect(page).toHaveURL(/\/anime\?sort=title_romaji$/);
     await page.goBack();
     await expect(second).toHaveAttribute('aria-current', 'page');
 

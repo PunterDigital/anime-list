@@ -1,7 +1,12 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { useForm } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import AppButton from '@/Components/ui/AppButton.vue'
+import AppField from '@/Components/ui/AppField.vue'
+import AppInputText from '@/Components/ui/AppInputText.vue'
+import AppPassword from '@/Components/ui/AppPassword.vue'
+import { useFormErrors } from '@/composables/useFormErrors'
 
 defineOptions({ layout: AppLayout })
 
@@ -19,8 +24,11 @@ const form = useForm({
     redirect: props.redirect ?? null,
 })
 
+const formEl = ref<HTMLFormElement | null>(null)
+const { throttle, focusFirstError } = useFormErrors(form)
+
 function submit() {
-    form.post(route('register'))
+    form.post(route('register'), { onError: () => focusFirstError(formEl.value) })
 }
 </script>
 
@@ -28,63 +36,53 @@ function submit() {
     <Head title="Create Account" />
     <div class="max-w-md mx-auto mt-16">
         <h1 class="text-2xl font-bold mb-6">Create Account</h1>
-        <form class="space-y-4" @submit.prevent="submit">
-            <div>
-                <label for="name" class="block text-sm text-gray-400 mb-1">Name</label>
-                <input
-                    id="name"
-                    v-model="form.name"
-                    type="text"
-                    class="w-full bg-gray-900 border border-control-border rounded-lg px-4 py-2 text-gray-100 focus:border-primary-400 focus:outline-none"
-                    required
-                    autofocus
-                />
-                <p v-if="form.errors.name" class="text-red-400 text-sm mt-1">{{ form.errors.name }}</p>
-            </div>
-            <div>
-                <label for="username" class="block text-sm text-gray-400 mb-1">Username</label>
-                <input
-                    id="username"
+        <form ref="formEl" class="space-y-4" @submit.prevent="submit">
+            <AppField id="name" v-slot="{ field }" label="Name" :error="form.errors.name">
+                <AppInputText v-bind="field" v-model="form.name" autocomplete="name" class="w-full" required autofocus />
+            </AppField>
+            <AppField
+                id="username"
+                v-slot="{ field }"
+                label="Username"
+                hint="Letters, numbers, hyphens and underscores."
+                :error="form.errors.username"
+            >
+                <AppInputText
+                    v-bind="field"
                     v-model="form.username"
-                    type="text"
-                    class="w-full bg-gray-900 border border-control-border rounded-lg px-4 py-2 text-gray-100 focus:border-primary-400 focus:outline-none"
-                    required
-                    placeholder="letters, numbers, hyphens, underscores"
-                />
-                <p v-if="form.errors.username" class="text-red-400 text-sm mt-1">{{ form.errors.username }}</p>
-            </div>
-            <div>
-                <label for="email" class="block text-sm text-gray-400 mb-1">Email</label>
-                <input
-                    id="email"
-                    v-model="form.email"
-                    type="email"
-                    class="w-full bg-gray-900 border border-control-border rounded-lg px-4 py-2 text-gray-100 focus:border-primary-400 focus:outline-none"
+                    autocomplete="username"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    class="w-full"
                     required
                 />
-                <p v-if="form.errors.email" class="text-red-400 text-sm mt-1">{{ form.errors.email }}</p>
-            </div>
-            <div>
-                <label for="password" class="block text-sm text-gray-400 mb-1">Password</label>
-                <input
-                    id="password"
+            </AppField>
+            <AppField id="email" v-slot="{ field }" label="Email" :error="form.errors.email">
+                <AppInputText v-bind="field" v-model="form.email" type="email" autocomplete="email" class="w-full" required />
+            </AppField>
+            <AppField id="password" v-slot="{ field }" label="Password" hint="At least 8 characters." :error="form.errors.password">
+                <AppPassword
+                    v-bind="field"
                     v-model="form.password"
-                    type="password"
-                    class="w-full bg-gray-900 border border-control-border rounded-lg px-4 py-2 text-gray-100 focus:border-primary-400 focus:outline-none"
+                    toggle-mask
+                    autocomplete="new-password"
+                    class="w-full"
+                    input-class="w-full"
                     required
                 />
-                <p v-if="form.errors.password" class="text-red-400 text-sm mt-1">{{ form.errors.password }}</p>
-            </div>
-            <div>
-                <label for="password_confirmation" class="block text-sm text-gray-400 mb-1">Confirm Password</label>
-                <input
-                    id="password_confirmation"
+            </AppField>
+            <AppField id="password_confirmation" v-slot="{ field }" label="Confirm Password">
+                <AppPassword
+                    v-bind="field"
                     v-model="form.password_confirmation"
-                    type="password"
-                    class="w-full bg-gray-900 border border-control-border rounded-lg px-4 py-2 text-gray-100 focus:border-primary-400 focus:outline-none"
+                    toggle-mask
+                    autocomplete="new-password"
+                    class="w-full"
+                    input-class="w-full"
                     required
                 />
-            </div>
+            </AppField>
+            <p v-if="throttle" role="alert" class="text-red-400 text-sm">{{ throttle }}</p>
             <AppButton type="submit" :loading="form.processing" class="w-full" label="Sign Up" />
         </form>
         <p class="text-gray-500 text-sm mt-4 text-center">

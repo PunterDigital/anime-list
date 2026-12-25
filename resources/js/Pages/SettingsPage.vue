@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { router, useForm, usePage } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import type { User } from '@/types'
+import AppField from '@/Components/ui/AppField.vue'
 import AppInputText from '@/Components/ui/AppInputText.vue'
 import AppTextarea from '@/Components/ui/AppTextarea.vue'
 import AppSelect from '@/Components/ui/AppSelect.vue'
@@ -12,6 +13,7 @@ import AppToggleSwitch from '@/Components/ui/AppToggleSwitch.vue'
 import { useListVisibility } from '@/composables/useListVisibility'
 import { Passkeys } from '@laravel/passkeys'
 import { http, isHttpError } from '@/lib/http'
+import { useFormErrors } from '@/composables/useFormErrors'
 
 defineOptions({ layout: AppLayout })
 
@@ -74,12 +76,18 @@ const passwordForm = useForm({
     password_confirmation: '',
 })
 
+const profileFormEl = ref<HTMLFormElement | null>(null)
+const passwordFormEl = ref<HTMLFormElement | null>(null)
+const profileErrors = useFormErrors(profileForm)
+const passwordErrors = useFormErrors(passwordForm)
+
 function submitProfile() {
     profileForm.patch(route('settings.profile'), {
         preserveScroll: true,
         onSuccess: () => {
             profileForm.reset('current_password')
         },
+        onError: () => profileErrors.focusFirstError(profileFormEl.value),
     })
 }
 
@@ -89,6 +97,7 @@ function submitPassword() {
         onSuccess: () => {
             passwordForm.reset()
         },
+        onError: () => passwordErrors.focusFirstError(passwordFormEl.value),
     })
 }
 
@@ -239,78 +248,91 @@ function summariseUserAgent(ua: string | null): string {
         <!-- Profile Section -->
         <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
             <h2 class="text-lg font-semibold mb-4">Profile</h2>
-            <form class="space-y-4" @submit.prevent="submitProfile">
-                <div>
-                    <label class="block text-sm text-gray-400 mb-1">Name</label>
+            <form ref="profileFormEl" class="space-y-4" @submit.prevent="submitProfile">
+                <AppField
+                    id="settings-name"
+                    v-slot="{ field }"
+                    label="Name"
+                    :error="profileForm.errors.name"
+                >
                     <AppInputText
+                        v-bind="field"
                         v-model="profileForm.name"
                         class="w-full"
-                        :invalid="!!profileForm.errors.name"
+                        autocomplete="name"
                     />
-                    <p v-if="profileForm.errors.name" class="text-red-400 text-sm mt-1">
-                        {{ profileForm.errors.name }}
-                    </p>
-                </div>
+                </AppField>
 
-                <div>
-                    <label class="block text-sm text-gray-400 mb-1">Username</label>
+                <AppField
+                    id="settings-username"
+                    v-slot="{ field }"
+                    label="Username"
+                    :hint="`Your profile URL: /user/${profileForm.username || '...'}`"
+                    :error="profileForm.errors.username"
+                >
                     <AppInputText
+                        v-bind="field"
                         v-model="profileForm.username"
                         class="w-full"
-                        :invalid="!!profileForm.errors.username"
+                        autocomplete="username"
                     />
-                    <p class="text-gray-500 text-xs mt-1">Your profile URL: /user/{{ profileForm.username || '...' }}</p>
-                    <p v-if="profileForm.errors.username" class="text-red-400 text-sm mt-1">
-                        {{ profileForm.errors.username }}
-                    </p>
-                </div>
+                </AppField>
 
-                <div>
-                    <label class="block text-sm text-gray-400 mb-1">Email</label>
+                <AppField
+                    id="settings-email"
+                    v-slot="{ field }"
+                    label="Email"
+                    :error="profileForm.errors.email"
+                >
                     <AppInputText
+                        v-bind="field"
                         v-model="profileForm.email"
                         type="email"
                         class="w-full"
-                        :invalid="!!profileForm.errors.email"
+                        autocomplete="email"
                     />
-                    <p v-if="profileForm.errors.email" class="text-red-400 text-sm mt-1">
-                        {{ profileForm.errors.email }}
-                    </p>
-                </div>
+                </AppField>
 
-                <div v-if="emailChanged || profileForm.errors.current_password">
-                    <label for="profile-current-password" class="block text-sm text-gray-400 mb-1">Current password</label>
+                <AppField
+                    v-if="emailChanged || profileForm.errors.current_password"
+                    id="profile-current-password"
+                    v-slot="{ field }"
+                    label="Current password"
+                    hint="Needed to change your email address."
+                    :error="profileForm.errors.current_password"
+                >
                     <AppPassword
-                        id="profile-current-password"
+                        v-bind="field"
                         v-model="profileForm.current_password"
                         toggle-mask
                         autocomplete="current-password"
                         class="w-full"
                         input-class="w-full"
-                        :invalid="!!profileForm.errors.current_password"
                     />
-                    <p class="text-gray-500 text-xs mt-1">Needed to change your email address.</p>
-                    <p v-if="profileForm.errors.current_password" class="text-red-400 text-sm mt-1">
-                        {{ profileForm.errors.current_password }}
-                    </p>
-                </div>
+                </AppField>
 
-                <div>
-                    <label class="block text-sm text-gray-400 mb-1">Bio</label>
+                <AppField
+                    id="settings-bio"
+                    v-slot="{ field }"
+                    label="Bio"
+                    :error="profileForm.errors.bio"
+                >
                     <AppTextarea
+                        v-bind="field"
                         v-model="profileForm.bio"
                         rows="3"
                         class="w-full"
-                        :invalid="!!profileForm.errors.bio"
                     />
-                    <p v-if="profileForm.errors.bio" class="text-red-400 text-sm mt-1">
-                        {{ profileForm.errors.bio }}
-                    </p>
-                </div>
+                </AppField>
 
-                <div>
-                    <label class="block text-sm text-gray-400 mb-1">Timezone</label>
+                <AppField
+                    id="settings-timezone"
+                    v-slot="{ field }"
+                    label="Timezone"
+                    :error="profileForm.errors.timezone"
+                >
                     <AppSelect
+                        v-bind="field"
                         v-model="profileForm.timezone"
                         aria-label="Timezone"
                         :options="timezoneOptions"
@@ -318,25 +340,22 @@ function summariseUserAgent(ua: string | null): string {
                         option-value="value"
                         filter
                         class="w-full"
-                        :invalid="!!profileForm.errors.timezone"
                     />
-                    <p v-if="profileForm.errors.timezone" class="text-red-400 text-sm mt-1">
-                        {{ profileForm.errors.timezone }}
-                    </p>
-                </div>
+                </AppField>
 
-                <div>
-                    <label class="block text-sm text-gray-400 mb-1">Avatar URL</label>
+                <AppField
+                    id="settings-avatar-url"
+                    v-slot="{ field }"
+                    label="Avatar URL"
+                    :error="profileForm.errors.avatar_url"
+                >
                     <AppInputText
+                        v-bind="field"
                         v-model="profileForm.avatar_url"
                         class="w-full"
                         placeholder="https://example.com/avatar.jpg"
-                        :invalid="!!profileForm.errors.avatar_url"
                     />
-                    <p v-if="profileForm.errors.avatar_url" class="text-red-400 text-sm mt-1">
-                        {{ profileForm.errors.avatar_url }}
-                    </p>
-                </div>
+                </AppField>
 
                 <div class="flex items-center gap-3">
                     <AppToggleSwitch id="settings-list-is-public" v-model="listIsPublic" @update:model-value="saveVisibility" />
@@ -357,44 +376,54 @@ function summariseUserAgent(ua: string | null): string {
         <!-- Password Section -->
         <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
             <h2 class="text-lg font-semibold mb-4">Change Password</h2>
-            <form class="space-y-4" @submit.prevent="submitPassword">
-                <div>
-                    <label class="block text-sm text-gray-400 mb-1">Current Password</label>
+            <form ref="passwordFormEl" class="space-y-4" @submit.prevent="submitPassword">
+                <AppField
+                    id="settings-current-password"
+                    v-slot="{ field }"
+                    label="Current Password"
+                    :error="passwordForm.errors.current_password"
+                >
                     <AppPassword
+                        v-bind="field"
                         v-model="passwordForm.current_password"
                         toggle-mask
                         class="w-full"
                         input-class="w-full"
-                        :invalid="!!passwordForm.errors.current_password"
+                        autocomplete="current-password"
                     />
-                    <p v-if="passwordForm.errors.current_password" class="text-red-400 text-sm mt-1">
-                        {{ passwordForm.errors.current_password }}
-                    </p>
-                </div>
+                </AppField>
 
-                <div>
-                    <label class="block text-sm text-gray-400 mb-1">New Password</label>
+                <AppField
+                    id="settings-new-password"
+                    v-slot="{ field }"
+                    label="New Password"
+                    hint="At least 8 characters."
+                    :error="passwordForm.errors.password"
+                >
                     <AppPassword
+                        v-bind="field"
                         v-model="passwordForm.password"
                         toggle-mask
                         class="w-full"
                         input-class="w-full"
-                        :invalid="!!passwordForm.errors.password"
+                        autocomplete="new-password"
                     />
-                    <p v-if="passwordForm.errors.password" class="text-red-400 text-sm mt-1">
-                        {{ passwordForm.errors.password }}
-                    </p>
-                </div>
+                </AppField>
 
-                <div>
-                    <label class="block text-sm text-gray-400 mb-1">Confirm New Password</label>
+                <AppField
+                    id="settings-new-password-confirmation"
+                    v-slot="{ field }"
+                    label="Confirm New Password"
+                >
                     <AppPassword
+                        v-bind="field"
                         v-model="passwordForm.password_confirmation"
                         toggle-mask
                         class="w-full"
                         input-class="w-full"
+                        autocomplete="new-password"
                     />
-                </div>
+                </AppField>
 
                 <AppButton
                     type="submit"

@@ -153,7 +153,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [RegisteredUserController::class, 'store'])->middleware('throttle:auth');
 
     Route::get('/passkeys/login/options', [PasskeyController::class, 'loginOptions'])
-        ->middleware('throttle:auth')
+        ->middleware('throttle:passkey-options')
         ->name('passkeys.login.options');
     Route::post('/passkeys/login', [PasskeyController::class, 'login'])
         ->middleware('throttle:auth')

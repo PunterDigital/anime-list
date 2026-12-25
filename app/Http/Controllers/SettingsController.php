@@ -150,6 +150,7 @@ class SettingsController extends Controller
                 'alias' => $passkey->name,
                 'enabled' => true,
                 'created_at' => $passkey->created_at?->toISOString(),
+                'last_used_at' => $passkey->last_used_at?->toISOString(),
             ])
             ->values()
             ->all();

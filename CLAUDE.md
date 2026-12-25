@@ -442,6 +442,9 @@ as `php <that dir>/composer/composer.phar`.
   (JSON and API callers still get the 429). Emails are stored in lowercase by the `User` model. `Password::defaults()` is
   8 characters plus `App\Rules\NotCommonPassword`, a list in the code. "Keep me signed in" is Laravel's remember cookie; a
   password change rotates `remember_token` and gives the current browser a new cookie.
+- Passkeys in the email field (card 6695): `/login` calls `Passkeys.autofill()` as it opens, so the challenge request has its
+  own limit (`throttle:passkey-options`) and doesn't use up sign-in tries. In E2E a virtual authenticator answers that at once
+  and signs in: a spec about the button switches it off (`isConditionalMediationAvailable`, `passkeys.spec.ts`).
 - Forgot password (card 6669): the request only queues `SendPasswordResetLink`, so known and unknown addresses get the same
   answer in the same time; `/reset-password` has one message for every failure. The link is built from `APP_URL` (https on
   the live site), never the Host header. `ResetPasswordPage` gets no Google or ad script: its address holds the link.

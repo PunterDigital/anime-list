@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useForm, usePage } from '@inertiajs/vue3'
-import { Passkeys } from '@laravel/passkeys'
+import { Passkeys, ServerError, type VerifyResponse } from '@laravel/passkeys'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import AppField from '@/Components/ui/AppField.vue'
 import AppInputText from '@/Components/ui/AppInputText.vue'
@@ -35,7 +35,37 @@ const passkeyBusy = ref(false)
 
 onMounted(() => {
     passkeySupported.value = Passkeys.isSupported()
+    void offerPasskeys()
 })
+
+let left = false
+onBeforeUnmount(() => {
+    left = true
+    Passkeys.cancel()
+})
+
+const passkeyOptions = () => ({
+    remember: () => form.remember,
+    routes: {
+        options: route('passkeys.login.options'),
+        submit: route('passkeys.login', redirectQuery),
+    },
+})
+
+function finishPasskey({ redirect }: VerifyResponse) {
+    window.location.href = typeof redirect === 'string' ? redirect : route('home')
+}
+
+// Saved passkeys among the email field's suggestions (card 6695). A browser that can't do
+// that never asks the server, and nothing here is worth a message unless someone picked one.
+async function offerPasskeys() {
+    try {
+        const verified = await Passkeys.autofill(passkeyOptions())
+        if (verified) finishPasskey(verified)
+    } catch (e) {
+        if (!left && e instanceof ServerError && e.status === 422) passkeyError.value = e.message
+    }
+}
 
 function submit() {
     form.post(route('login'), { onError: () => focusFirstError(formEl.value) })
@@ -46,15 +76,7 @@ async function signInWithPasskey() {
     passkeyBusy.value = true
 
     try {
-        const { redirect } = await Passkeys.verify({
-            remember: () => form.remember,
-            routes: {
-                options: route('passkeys.login.options'),
-                submit: route('passkeys.login', redirectQuery),
-            },
-        })
-
-        window.location.href = typeof redirect === 'string' ? redirect : route('home')
+        finishPasskey(await Passkeys.verify(passkeyOptions()))
     } catch (e) {
         passkeyError.value = e instanceof Error ? e.message : "Couldn't sign in with a passkey."
     } finally {
@@ -79,7 +101,7 @@ async function signInWithPasskey() {
                     v-bind="field"
                     v-model="form.email"
                     type="email"
-                    autocomplete="email"
+                    autocomplete="email webauthn"
                     class="w-full"
                     required
                     autofocus

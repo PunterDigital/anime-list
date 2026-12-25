@@ -75,7 +75,8 @@ class AnimeController extends Controller
         foreach ($limits as $key => $max) {
             if (RateLimiter::tooManyAttempts($key, $max)) {
                 return redirect()->route('home')
-                    ->with('flash', ['type' => 'error', 'message' => 'Too many new titles were opened at once. Please try again in a minute.']);
+                    ->with('status', 'error')
+                    ->with('message', 'Too many new titles were opened at once. Please try again in a minute.');
             }
         }
         foreach (array_keys($limits) as $key) {
@@ -94,17 +95,20 @@ class AnimeController extends Controller
             ]);
 
             return redirect()->route('home')
-                ->with('flash', ['type' => 'error', 'message' => 'AniList is temporarily unavailable. Please try again shortly.']);
+                ->with('status', 'error')
+                ->with('message', 'AniList is temporarily unavailable. Please try again shortly.');
         } catch (AniListRateLimitException $e) {
             Log::warning('On-demand fetch rate limited', ['anilist_id' => $anilistId]);
 
             return redirect()->route('home')
-                ->with('flash', ['type' => 'error', 'message' => 'AniList API rate limit reached. Please try again in a moment.']);
+                ->with('status', 'error')
+                ->with('message', 'AniList API rate limit reached. Please try again in a moment.');
         } catch (AniListApiException $e) {
             Log::error('On-demand fetch failed', ['anilist_id' => $anilistId, 'error' => $e->getMessage()]);
 
             return redirect()->route('home')
-                ->with('flash', ['type' => 'error', 'message' => 'Could not fetch anime data from AniList.']);
+                ->with('status', 'error')
+                ->with('message', 'Could not fetch anime data from AniList.');
         }
 
         $mediaData = $data['Media'] ?? null;

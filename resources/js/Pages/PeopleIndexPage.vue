@@ -5,6 +5,7 @@ import AppLayout from '@/Layouts/AppLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import PaginationBar, { numbered, paged } from '@/Components/PaginationBar.vue'
 import type { PersonCard } from '@/types/anime'
+import CoverImage from '@/Components/CoverImage.vue'
 
 defineOptions({ layout: AppLayout })
 
@@ -84,26 +85,25 @@ function personUrl(person: PersonCard): string {
                     v-model="search"
                     type="search"
                     placeholder="Search voice actors..."
-                    class="w-full rounded-lg border border-gray-700 bg-gray-900 px-4 py-3 text-gray-200 placeholder-gray-500 outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
+                    class="w-full rounded-lg border border-control-border bg-gray-900 px-4 py-3 text-gray-200 placeholder-gray-400 outline-none transition focus:border-primary-400 focus:ring-1 focus:ring-primary-400"
                     @input="onSearchInput"
                 />
             </form>
         </div>
 
-        <div v-if="people.data.length" class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+        <div v-if="people.data.length" class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8">
             <Link
                 v-for="person in people.data"
                 :key="person.id"
                 :href="personUrl(person)"
                 class="group block"
             >
-                <div class="aspect-[3/4] overflow-hidden rounded-lg bg-gray-800">
-                    <img
+                <div class="aspect-[5/7] overflow-hidden rounded-lg bg-gray-800">
+                    <CoverImage
                         v-if="person.image_medium"
                         :src="person.image_medium"
                         :alt="person.name_full"
-                        class="h-full w-full object-cover transition-transform group-hover:scale-105"
-                        loading="lazy"
+                        img-class="transition-transform group-hover:scale-105"
                     />
                     <div v-else class="flex h-full items-center justify-center text-gray-600">
                         <span class="text-4xl">?</span>

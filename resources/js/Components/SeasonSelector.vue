@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppButton from '@/Components/ui/AppButton.vue'
 import type { AnimeSeason, AdjacentSeasons } from '@/types/anime'
 
 defineProps<{
@@ -13,23 +14,27 @@ function seasonLabel(season: string): string {
 </script>
 
 <template>
-    <div class="flex items-center gap-4">
-        <Link
+    <div class="flex items-center gap-2 whitespace-nowrap sm:gap-4">
+        <AppButton
+            size="small"
+            severity="secondary"
+            outlined
             :href="route('seasonal', { year: adjacentSeasons.previous.year, season: adjacentSeasons.previous.season.toLowerCase() })"
-            class="rounded-lg border border-gray-700 px-3 py-2 text-sm text-gray-400 transition hover:bg-gray-800 hover:text-gray-200"
         >
-            &larr; {{ seasonLabel(adjacentSeasons.previous.season) }} {{ adjacentSeasons.previous.year }}
-        </Link>
+            &larr; {{ seasonLabel(adjacentSeasons.previous.season) }} <span class="max-sm:sr-only">{{ adjacentSeasons.previous.year }}</span>
+        </AppButton>
 
-        <h2 class="text-xl font-bold text-gray-100">
+        <h2 class="text-lg font-bold sm:text-xl text-gray-100">
             {{ seasonLabel(season) }} {{ year }}
         </h2>
 
-        <Link
+        <AppButton
+            size="small"
+            severity="secondary"
+            outlined
             :href="route('seasonal', { year: adjacentSeasons.next.year, season: adjacentSeasons.next.season.toLowerCase() })"
-            class="rounded-lg border border-gray-700 px-3 py-2 text-sm text-gray-400 transition hover:bg-gray-800 hover:text-gray-200"
         >
-            {{ seasonLabel(adjacentSeasons.next.season) }} {{ adjacentSeasons.next.year }} &rarr;
-        </Link>
+            {{ seasonLabel(adjacentSeasons.next.season) }} <span class="max-sm:sr-only">{{ adjacentSeasons.next.year }}</span> &rarr;
+        </AppButton>
     </div>
 </template>

@@ -3,7 +3,8 @@ import { useToast, type ShownToast, type ToastSeverity } from '@/composables/use
 
 // Card 4272: replaces PrimeVue's <Toast position="top-right">. Each message
 // is role="alert" with aria-live="assertive", as PrimeVue's were, so screen
-// readers read it when it appears.
+// readers read it when it appears. Below the header on wide screens; at the bottom on
+// phones, where the top is the header or a dialog's close button.
 const toast = useToast()
 
 function runAction(message: ShownToast) {
@@ -11,11 +12,20 @@ function runAction(message: ShownToast) {
     message.action?.run()
 }
 
+// Solid, so the text reads over any banner behind it (card 6715).
 const tones: Record<ToastSeverity, string> = {
-    success: 'border-toast-success-border/36 bg-toast-success/16 text-toast-success shadow-[0_4px_8px_0_color-mix(in_srgb,var(--color-toast-success)_4%,transparent)]',
-    info: 'border-toast-info-border/36 bg-toast-info/16 text-toast-info shadow-[0_4px_8px_0_color-mix(in_srgb,var(--color-toast-info)_4%,transparent)]',
-    warn: 'border-toast-warn-border/36 bg-toast-warn/16 text-toast-warn shadow-[0_4px_8px_0_color-mix(in_srgb,var(--color-toast-warn)_4%,transparent)]',
-    error: 'border-toast-error-border/36 bg-toast-error/16 text-toast-error shadow-[0_4px_8px_0_color-mix(in_srgb,var(--color-toast-error)_4%,transparent)]',
+    success: 'border-toast-success/60 text-toast-success',
+    info: 'border-toast-info/60 text-toast-info',
+    warn: 'border-toast-warn/60 text-toast-warn',
+    error: 'border-toast-error/60 text-toast-error',
+}
+
+const circle = 'M7 .7a6.3 6.3 0 100 12.6A6.3 6.3 0 007 .7z'
+const icons: Record<ToastSeverity, string> = {
+    success: 'M1.2 7.4l3.6 3.5 8-8',
+    info: `${circle}M7 6.5v3.6M7 3.9v.1`,
+    warn: 'M7 1.4L.9 12.5h12.2zM7 5.4v3M7 10.4v.1',
+    error: `${circle}M4.8 4.8l4.4 4.4M9.2 4.8L4.8 9.2`,
 }
 
 const rings: Record<ToastSeverity, string> = {
@@ -27,13 +37,12 @@ const rings: Record<ToastSeverity, string> = {
 </script>
 
 <template>
-    <div data-ui="toast" class="pointer-events-none fixed right-5 top-5 z-[1102] w-[25rem] max-w-[calc(100vw-2.5rem)] whitespace-pre-line">
+    <div data-ui="toast" class="pointer-events-none fixed inset-x-4 bottom-4 z-[1102] flex flex-col gap-3 whitespace-pre-line [@media(min-width:640px)_and_(min-height:501px)]:bottom-auto [@media(min-width:640px)_and_(min-height:501px)]:left-auto [@media(min-width:640px)_and_(min-height:501px)]:right-5 [@media(min-width:640px)_and_(min-height:501px)]:top-20 [@media(min-width:640px)_and_(min-height:501px)]:w-[22rem]">
         <TransitionGroup
-            enter-active-class="transition-[opacity,transform] duration-300"
-            leave-active-class="transition-[opacity,transform,max-height,margin] duration-250 ease-in"
-            enter-from-class="-translate-y-1/2 opacity-0"
-            leave-to-class="max-h-0 mb-0 opacity-0"
-            leave-from-class="max-h-[1000px]"
+            enter-active-class="transition-[opacity,translate] duration-200 ease-out"
+            leave-active-class="transition-opacity duration-150 ease-in"
+            enter-from-class="translate-y-2 opacity-0 motion-reduce:translate-y-0"
+            leave-to-class="opacity-0"
         >
             <div
                 v-for="message in toast.messages"
@@ -42,7 +51,7 @@ const rings: Record<ToastSeverity, string> = {
                 role="alert"
                 aria-live="assertive"
                 aria-atomic="true"
-                class="pointer-events-auto mb-4 grid overflow-hidden rounded-md border backdrop-blur-[10px]"
+                class="pointer-events-auto grid overflow-hidden rounded-lg border bg-gray-900 shadow-lg shadow-black/40"
                 :class="tones[message.severity]"
                 @mouseenter="toast.hold(message.id, true)"
                 @mouseleave="toast.hold(message.id, false)"
@@ -50,11 +59,8 @@ const rings: Record<ToastSeverity, string> = {
                 @focusout="toast.hold(message.id, false)"
             >
                 <div data-ui="toast-content" class="flex items-start gap-2 p-3">
-                    <svg data-ui="toast-icon" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="size-[1.125rem] shrink-0">
-                        <path v-if="message.severity === 'success'" d="M1 7.2l3.9 3.9L13 3" />
-                        <path v-else-if="message.severity === 'info'" d="M7 .7a6.3 6.3 0 100 12.6A6.3 6.3 0 007 .7zM7 6.3v3.9M7 3.8v.1" />
-                        <path v-else-if="message.severity === 'warn'" d="M7 1.4L.9 12.6h12.2zM7 5.4v2.8M7 10.4v.1" />
-                        <path v-else d="M7 .7a6.3 6.3 0 100 12.6A6.3 6.3 0 007 .7zM4.8 4.8l4.4 4.4M9.2 4.8L4.8 9.2" />
+                    <svg data-ui="toast-icon" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="mt-0.5 size-[1.125rem] shrink-0">
+                        <path :d="icons[message.severity]" />
                     </svg>
                     <div data-ui="toast-text" class="flex flex-auto flex-col gap-2">
                         <div data-ui="toast-summary" class="text-base font-medium">{{ message.summary }}</div>
@@ -78,8 +84,8 @@ const rings: Record<ToastSeverity, string> = {
                         :class="rings[message.severity]"
                         @click="toast.remove(message.id)"
                     >
-                        <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" class="size-4" aria-hidden="true">
-                            <path d="M2.5 2.5l9 9m0-9l-9 9" />
+                        <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" class="size-4" aria-hidden="true">
+                            <path d="M2 2l10 10M12 2L2 12" />
                         </svg>
                     </button>
                 </div>

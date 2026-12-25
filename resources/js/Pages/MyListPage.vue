@@ -256,12 +256,11 @@ const sortOptions = [
                 <AppToggleSwitch id="list-is-public" v-model="listIsPublic" @update:model-value="saveVisibility" />
                 <label for="list-is-public" class="text-sm text-gray-400">Public</label>
             </div>
-            <button
+            <AppButton
                 v-if="publicUrl"
-                class="flex items-center gap-1.5 rounded-lg border bg-gray-800 px-3 py-1.5 text-sm transition"
-                :class="copied
-                    ? 'border-green-500/50 text-green-400'
-                    : 'border-gray-700 text-gray-300 hover:border-gray-600'"
+                size="small"
+                severity="secondary"
+                :class="copied ? 'text-green-400!' : ''"
                 @click="copyUrl"
             >
                 <svg v-if="!copied" xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
@@ -271,7 +270,7 @@ const sortOptions = [
                     <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
                 </svg>
                 {{ copied ? 'Copied!' : 'Share' }}
-            </button>
+            </AppButton>
             <a v-if="!isEmpty" :href="route('list.export')" class="text-sm text-gray-400 transition hover:text-gray-200">Export XML</a>
             <Link v-if="!isEmpty" :href="route('import')" class="text-sm text-gray-400 transition hover:text-gray-200">Import</Link>
         </div>
@@ -323,7 +322,7 @@ const sortOptions = [
 
         <!-- Toolbar -->
         <div v-if="!isEmpty" class="flex flex-wrap items-center gap-2">
-            <div class="flex min-w-[220px] max-w-[340px] flex-1 items-center gap-2 rounded-lg border border-gray-700 bg-gray-800 px-3 py-1.5 text-gray-400 focus-within:border-gray-600">
+            <div class="flex min-w-[220px] max-w-[340px] flex-1 items-center gap-2 rounded-lg border border-control-border bg-control-field px-3 py-1.5 text-gray-400 focus-within:border-control-accent-text">
                 <svg viewBox="0 0 20 20" fill="currentColor" class="h-3.5 w-3.5">
                     <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd" />
                 </svg>
@@ -337,7 +336,7 @@ const sortOptions = [
 
             <select
                 v-model="sortField"
-                class="rounded-lg border border-gray-700 bg-gray-800 px-3 py-1.5 text-sm text-gray-300"
+                class="rounded-lg border border-control-border bg-gray-800 px-3 py-1.5 text-sm text-gray-300"
             >
                 <option v-for="opt in sortOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>

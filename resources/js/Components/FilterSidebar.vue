@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppButton from '@/Components/ui/AppButton.vue'
 import AppSelect from '@/Components/ui/AppSelect.vue'
 import { computed, onMounted, ref, shallowRef } from 'vue'
 import { formatOptions, seasonOptions, statusOptions } from '@/lib/browseOptions'
@@ -170,13 +171,6 @@ function setOne(name: 'format' | 'status' | 'genre', value: unknown) {
             />
         </div>
 
-        <button
-            v-if="canClear"
-            type="button"
-            class="w-full rounded-lg border border-gray-700 px-4 py-2 text-sm text-gray-400 transition hover:bg-gray-800 hover:text-gray-200"
-            @click="$emit('clear')"
-        >
-            Clear Filters
-        </button>
+        <AppButton v-if="canClear" size="small" severity="secondary" outlined class="w-full" label="Clear Filters" @click="$emit('clear')" />
     </div>
 </template>

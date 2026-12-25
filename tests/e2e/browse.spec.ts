@@ -33,7 +33,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1366, height: 768 
             await mood.click();
             await expect(page.locator('button[aria-pressed=true]')).toHaveCount(1);
 
-            const heading = page.getByRole('heading', { name: /finding matches/ });
+            const heading = page.getByRole('heading', { name: /: searching…$/ });
             await expect(heading).toBeInViewport({ ratio: 1 });
             const next = page.getByRole('heading', { name: 'Trending this week' });
             const loading = await next.evaluate((el) => el.getBoundingClientRect().top + scrollY);

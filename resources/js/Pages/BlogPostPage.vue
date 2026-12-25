@@ -59,6 +59,8 @@ const isAdmin = computed(() => !!page.props.auth?.user?.is_admin)
         <img
             v-if="post.cover"
             :src="post.cover.url"
+            :srcset="post.cover.srcset ?? undefined"
+            sizes="(min-width: 800px) 768px, calc(100vw - 2rem)"
             alt=""
             :width="post.cover.width ?? undefined"
             :height="post.cover.height ?? undefined"

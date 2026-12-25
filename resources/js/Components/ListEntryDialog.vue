@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, watch } from 'vue'
 import { useLazyPart } from '@/lib/lazyPart'
 import type { AnimeCard, ListEntryResource } from '@/types'
+import AppButton from '@/Components/ui/AppButton.vue'
 
 // Card 6405: the list entry dialog's code (dialog, select, slider: ~10 KB) downloads when
 // someone opens it. Render this with v-if; it shows that it's loading straight away.
@@ -50,21 +51,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
                 <p v-if="state === 'loading'" role="status">Loading…</p>
                 <p v-else role="alert" class="text-center">This didn't load. Check your connection.</p>
                 <div class="flex gap-2">
-                    <button
-                        v-if="state === 'failed'"
-                        type="button"
-                        class="rounded-lg bg-primary-500 px-3 py-1.5 font-medium text-white transition hover:bg-primary-600"
-                        @click="load"
-                    >
-                        Try again
-                    </button>
-                    <button
-                        type="button"
-                        class="rounded-lg px-3 py-1.5 text-gray-400 transition hover:text-gray-100"
-                        @click="emit('close')"
-                    >
-                        Cancel
-                    </button>
+                    <AppButton v-if="state === 'failed'" size="small" label="Try again" @click="load" />
+                    <AppButton size="small" severity="secondary" text label="Cancel" @click="emit('close')" />
                 </div>
             </div>
         </div>

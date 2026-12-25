@@ -7,6 +7,7 @@ import AppField from '@/Components/ui/AppField.vue'
 import AppInputText from '@/Components/ui/AppInputText.vue'
 import AppPassword from '@/Components/ui/AppPassword.vue'
 import { useFormErrors } from '@/composables/useFormErrors'
+import AppButton from '@/Components/ui/AppButton.vue'
 
 defineOptions({ layout: AppLayout })
 
@@ -15,6 +16,9 @@ defineOptions({ layout: AppLayout })
 const props = defineProps<{ redirect?: string | null }>()
 
 const redirectQuery = props.redirect ? { redirect: props.redirect } : {}
+
+const page = usePage()
+const flash = () => page.props.flash as { message?: string | null }
 
 const form = useForm({
     email: '',
@@ -27,7 +31,6 @@ const formEl = ref<HTMLFormElement | null>(null)
 const { throttle, focusFirstError } = useFormErrors(form)
 
 // "Your password is changed" after a reset. It stays, where the toast goes away.
-const page = usePage<{ flash: { message?: string | null } }>()
 
 const passkeySupported = ref(false)
 const passkeyError = ref<string | null>(null)
@@ -90,10 +93,11 @@ async function signInWithPasskey() {
     <div class="max-w-md mx-auto mt-16">
         <h1 class="text-2xl font-bold mb-6">Login</h1>
         <p
-            v-if="page.props.flash.message"
+            v-if="flash().message"
+            role="status"
             class="bg-green-900/50 border border-green-700 text-green-300 px-4 py-3 rounded-lg mb-6"
         >
-            {{ page.props.flash.message }}
+            {{ flash().message }}
         </p>
         <form ref="formEl" class="space-y-4" @submit.prevent="submit">
             <AppField id="email" v-slot="{ field }" label="Email" :error="form.errors.email">
@@ -126,13 +130,7 @@ async function signInWithPasskey() {
                 <Link :href="route('password.request')" class="py-1 text-primary-400 hover:text-primary-300">Forgot password?</Link>
             </div>
             <p v-if="throttle" role="alert" class="text-red-400 text-sm">{{ throttle }}</p>
-            <button
-                type="submit"
-                :disabled="form.processing"
-                class="w-full bg-primary-600 hover:bg-primary-700 text-white py-2 rounded-lg transition disabled:opacity-50"
-            >
-                Login
-            </button>
+            <AppButton type="submit" :loading="form.processing" class="w-full" label="Login" />
         </form>
 
         <template v-if="passkeySupported">
@@ -141,10 +139,11 @@ async function signInWithPasskey() {
                 <span class="text-xs text-gray-500 uppercase tracking-wider">or</span>
                 <span class="flex-1 h-px bg-gray-800" />
             </div>
-            <button
-                type="button"
+            <AppButton
+                severity="secondary"
+                outlined
                 :disabled="passkeyBusy"
-                class="w-full flex items-center justify-center gap-2 border border-gray-700 hover:bg-gray-900 text-gray-100 py-2 rounded-lg transition disabled:opacity-50"
+                class="w-full"
                 @click="signInWithPasskey"
             >
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5">
@@ -153,12 +152,12 @@ async function signInWithPasskey() {
                 </svg>
                 <span v-if="passkeyBusy">Waiting for passkey…</span>
                 <span v-else>Sign in with a passkey</span>
-            </button>
+            </AppButton>
             <p v-if="passkeyError" class="text-red-400 text-sm mt-2 text-center">{{ passkeyError }}</p>
         </template>
 
         <p class="text-gray-500 text-sm mt-6 text-center">
-            Don't have an account? <Link :href="route('register', redirectQuery)" class="text-primary-400 hover:text-primary-300">Sign up</Link>
+            Don't have an account? <Link :href="route('register', redirectQuery)" class="text-primary-400 underline hover:text-primary-300">Sign up</Link>
         </p>
     </div>
 </template>

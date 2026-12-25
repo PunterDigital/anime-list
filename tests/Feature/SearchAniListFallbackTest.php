@@ -182,7 +182,7 @@ class SearchAniListFallbackTest extends TestCase
         $started = microtime(true);
         $this->get('/anime/al/123456')
             ->assertRedirect(route('home'))
-            ->assertSessionHas('flash.type', 'error');
+            ->assertSessionHas('status', 'error')->assertSessionHas('message');
         $this->assertLessThan(1.0, microtime(true) - $started);
     }
 

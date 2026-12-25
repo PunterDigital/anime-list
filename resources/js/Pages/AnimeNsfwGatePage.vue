@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/Layouts/AppLayout.vue'
+import AppButton from '@/Components/ui/AppButton.vue'
 
 defineOptions({ layout: AppLayout })
 
@@ -22,18 +23,12 @@ defineProps<{
             This title is marked NSFW. Sign in to view it.
         </p>
         <div class="mt-8 flex justify-center gap-3">
-            <Link
-                :href="route('login', { redirect: route('anime.show', slug, false) })"
-                class="rounded-lg bg-primary-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-primary-500"
-            >
-                Sign in
-            </Link>
-            <Link
-                :href="route('home')"
-                class="rounded-lg border border-gray-700 px-5 py-2.5 text-sm font-medium text-gray-300 transition hover:border-gray-500 hover:text-white"
-            >
-                Go to the home page
-            </Link>
+            <AppButton
+                :href="route('login', { redirect: route('anime.show', slug, false) })" label="Sign in"
+            />
+            <AppButton
+                :href="route('home')" severity="secondary" outlined label="Go to the home page"
+            />
         </div>
     </div>
 </template>

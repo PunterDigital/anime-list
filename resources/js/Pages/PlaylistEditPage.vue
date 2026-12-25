@@ -394,7 +394,7 @@ async function deletePlaylist() {
                                         type="checkbox"
                                         :checked="item.is_optional"
                                         :aria-label="`${displayTitle(item.anime)} is optional`"
-                                        class="rounded border-gray-600"
+                                        class="rounded border-control-border"
                                         @change="changeOptional(item, $event.target as HTMLInputElement)"
                                     />
                                     Optional
@@ -438,7 +438,7 @@ async function deletePlaylist() {
                                 type="text"
                                 maxlength="500"
                                 :aria-label="`Note for ${displayTitle(item.anime)}`"
-                                class="w-full bg-transparent border-0 border-b border-gray-800 text-base sm:text-sm text-gray-300 placeholder-gray-500 focus:border-primary-500 focus:ring-0 px-0 py-1"
+                                class="w-full bg-transparent border-0 border-b border-gray-800 text-base sm:text-sm text-gray-300 placeholder-gray-400 focus:border-primary-400 focus:ring-0 px-0 py-1"
                                 placeholder="Add a note (e.g. 'Watch after Season 1 episode 12')..."
                                 @blur="($event.target as HTMLInputElement).value !== (item.note ?? '') && updateItem(item, { note: ($event.target as HTMLInputElement).value || null })"
                             />

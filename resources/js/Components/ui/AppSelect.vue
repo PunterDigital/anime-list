@@ -251,9 +251,9 @@ onBeforeUnmount(() => hide(false))
     <div
         ref="root"
         data-ui="select"
-        class="relative inline-flex cursor-pointer select-none rounded-md border bg-control-field shadow-[0_1px_2px_0_rgba(18,18,23,0.05)] transition-[background-color,color,border-color,outline-color,box-shadow] duration-200"
+        class="relative inline-flex cursor-pointer select-none rounded-lg border bg-control-field shadow-[0_1px_2px_0_rgba(18,18,23,0.05)] transition-[background-color,color,border-color,outline-color,box-shadow] duration-200"
         :class="[
-            invalid ? 'border-control-invalid' : open ? 'border-control-accent' : 'border-control-border focus-within:border-control-accent hover:border-control-border-hover',
+            invalid ? 'border-control-invalid' : open ? 'border-control-accent-text' : 'border-control-border focus-within:border-control-accent-text hover:border-control-border-hover',
             disabled ? 'cursor-default bg-control-track opacity-100' : '',
             rootClass,
         ]"
@@ -290,7 +290,7 @@ onBeforeUnmount(() => hide(false))
                 <path d="M2.5 2.5l9 9m0-9l-9 9" />
             </svg>
         </button>
-        <span data-ui="select-dropdown" aria-hidden="true" class="flex w-10 shrink-0 items-center justify-center rounded-r-md text-control-muted">
+        <span data-ui="select-dropdown" aria-hidden="true" class="flex w-10 shrink-0 items-center justify-center rounded-r-lg text-control-muted">
             <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" class="size-4">
                 <path d="M1.8 4.5L7 9.7l5.2-5.2" />
             </svg>
@@ -301,7 +301,7 @@ onBeforeUnmount(() => hide(false))
                 v-if="open"
                 ref="overlay"
                 data-ui="select-overlay"
-                class="absolute z-[1103] flex w-max max-w-[calc(100vw-1rem)] cursor-default flex-col rounded-md border border-control-track bg-control-overlay text-base leading-normal text-white shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1),0_2px_4px_-2px_rgba(0,0,0,0.1)]"
+                class="absolute z-[1103] flex w-max max-w-[calc(100vw-1rem)] cursor-default flex-col rounded-lg border border-control-track bg-control-overlay text-base leading-normal text-white shadow-[0_4px_6px_-1px_rgba(0,0,0,0.1),0_2px_4px_-2px_rgba(0,0,0,0.1)]"
                 :style="{ top: `${position.top}px`, left: `${position.left}px`, minWidth: `${position.minWidth}px`, maxHeight: `${position.maxHeight}px` }"
                 @click.stop
             >
@@ -317,7 +317,7 @@ onBeforeUnmount(() => hide(false))
                             aria-label="Filter options"
                             :aria-controls="listId"
                             :aria-activedescendant="focusedIndex >= 0 ? optionId(focusedIndex) : undefined"
-                            class="w-full appearance-none rounded-md border border-control-border bg-control-field py-2 pl-3 pr-10 text-base leading-normal text-white shadow-[0_1px_2px_0_rgba(18,18,23,0.05)] outline-none transition-[border-color] duration-200 placeholder:text-control-muted hover:border-control-border-hover focus:border-control-accent"
+                            class="w-full appearance-none rounded-lg border border-control-border bg-control-field py-2 pl-3 pr-10 text-base leading-normal text-white shadow-[0_1px_2px_0_rgba(18,18,23,0.05)] outline-none transition-[border-color] duration-200 placeholder:text-control-muted hover:border-control-border-hover focus:border-control-accent-text"
                             @keydown="onKeydown"
                         />
                         <svg data-ui="select-filter-icon" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="pointer-events-none absolute right-3 top-1/2 -mt-2 size-4 text-control-muted">
@@ -337,8 +337,8 @@ onBeforeUnmount(() => hide(false))
                             :data-focused="index === focusedIndex || undefined"
                             class="relative flex cursor-pointer items-center rounded-sm [overflow-wrap:anywhere] px-3 py-2 transition-colors duration-200"
                             :class="valueOf(option) === model
-                                ? (index === focusedIndex ? 'bg-control-accent/24 text-white/87' : 'bg-control-accent/16 text-white/87')
-                                : (index === focusedIndex ? 'bg-control-secondary text-white' : 'text-white hover:bg-control-secondary')"
+                                ? (index === focusedIndex ? 'bg-control-accent text-white' : 'bg-control-accent/60 text-white')
+                                : (index === focusedIndex ? 'bg-control-secondary-hover text-white' : 'text-white hover:bg-control-secondary-hover')"
                             @mousemove="focusedIndex = index"
                             @click="choose(option)"
                         >

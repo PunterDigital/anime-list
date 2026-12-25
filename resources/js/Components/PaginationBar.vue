@@ -45,7 +45,7 @@ const link = `${item} text-gray-400 hover:bg-gray-800`
         <Link v-if="currentPage > 1" :href="href(currentPage - 1)" preserve-state rel="prev" :class="link">Prev</Link>
         <span v-else aria-disabled="true" :class="item" class="text-gray-400 opacity-30">Prev</span>
         <template v-for="(number, index) in numbers" :key="number ?? `gap-${index}`">
-            <span v-if="number === null" class="px-1 text-gray-600">&hellip;</span>
+            <span v-if="number === null" class="px-1 text-gray-400">&hellip;</span>
             <Link
                 v-else
                 :href="href(number)"

@@ -27,7 +27,7 @@ final class CardFields
     /** /top and /top/popular. */
     public const RANKED = [
         'id', 'slug', 'title_romaji', 'title_english', 'format', 'episodes', 'status',
-        'cover_image_medium', 'cover_image_color', 'average_score', 'bayesian_score', 'popularity',
+        'cover_image_medium', 'cover_image_color', 'bayesian_score', 'popularity',
     ];
 
     /** A cover with its title: home's rows, "You might also enjoy". */
@@ -60,12 +60,15 @@ final class CardFields
     {
         $kept = array_intersect_key($card, array_flip($fields));
 
-        // What the pages fall back to: the other cover size, and the AniList link of a title
-        // without a slug.
+        // What the pages fall back to: the other cover size, the AniList link of a title without
+        // a slug, and the plain score of one without a weighted score.
         foreach (['cover_image_large' => 'cover_image_medium', 'cover_image_medium' => 'cover_image_large'] as $size => $other) {
             if (in_array($size, $fields, true) && empty($card[$size])) {
                 $kept[$other] = $card[$other] ?? null;
             }
+        }
+        if (in_array('bayesian_score', $fields, true) && ($card['bayesian_score'] ?? null) === null) {
+            $kept['average_score'] = $card['average_score'] ?? null;
         }
         if (empty($card['slug'])) {
             $kept['anilist_id'] = $card['anilist_id'] ?? null;

@@ -70,7 +70,7 @@ onMounted(() => { if (props.autofocus) input.value?.focus() })
                 :aria-controls="list ? id : undefined"
                 :aria-activedescendant="list ? activeId : undefined"
                 :placeholder="placeholder"
-                class="w-full rounded-lg border border-gray-700 bg-gray-900 px-4 py-2.5 text-sm text-gray-200 placeholder-gray-500 outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
+                class="w-full rounded-lg border border-control-border bg-gray-900 px-4 py-2.5 text-sm text-gray-200 placeholder-gray-400 outline-none transition focus:border-primary-400 focus:ring-1 focus:ring-primary-400"
                 @focus="onFocus"
                 @input="open = true"
                 @keydown="onKeydown"

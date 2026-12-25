@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import AnimeCard from '@/Components/AnimeCard.vue'
+import AppButton from '@/Components/ui/AppButton.vue'
 import FilterSidebar from '@/Components/FilterSidebar.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import SortBar from '@/Components/SortBar.vue'
@@ -80,7 +81,7 @@ const showMobileFilters = ref(false)
                     v-model="filters.search"
                     type="search"
                     placeholder="Search by title..."
-                    class="w-full rounded-lg border border-gray-700 bg-gray-900 px-4 py-3 text-gray-200 placeholder-gray-500 outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
+                    class="w-full rounded-lg border border-control-border bg-gray-900 px-4 py-3 text-gray-200 placeholder-gray-400 outline-none transition focus:border-primary-400 focus:ring-1 focus:ring-primary-400"
                     @input="onSearchInput"
                 />
             </div>
@@ -107,14 +108,14 @@ const showMobileFilters = ref(false)
         <div class="min-w-0 flex-1">
             <!-- Mobile filter toggle -->
             <div class="mb-4 flex flex-wrap items-center gap-2 lg:hidden">
-                <button
-                    type="button"
-                    class="rounded-lg border border-gray-700 px-4 py-2 text-sm text-gray-300"
+                <AppButton
+                    size="small"
+                    severity="secondary"
+                    outlined
                     :aria-expanded="showMobileFilters"
+                    :label="`Filters${chips.length ? ` (${chips.length})` : ''}`"
                     @click="showMobileFilters = !showMobileFilters"
-                >
-                    Filters{{ chips.length ? ` (${chips.length})` : '' }}
-                </button>
+                />
                 <button
                     v-for="chip in chips"
                     :key="chip.label"
@@ -151,7 +152,7 @@ const showMobileFilters = ref(false)
                 <div
                     v-if="anime.data.length"
                     :class="viewMode === 'grid'
-                        ? 'grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'
+                        ? 'grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7'
                         : 'space-y-3'"
                 >
                     <AnimeCard

@@ -85,7 +85,7 @@ function animeUrl(anime: AnimeCard): string {
         class="absolute left-0 right-0 top-full z-50 mt-1 max-h-96 overflow-y-auto rounded-lg border border-gray-700 bg-gray-900 text-left shadow-xl"
         @mousedown.prevent
     >
-        <div v-if="isLoading" role="status" class="p-4 text-center text-sm text-gray-500">
+        <div v-if="isLoading" role="status" class="p-4 text-center text-sm text-gray-400">
             Searching...
         </div>
         <EmptyState v-else-if="isError" failed @action="retry" />
@@ -117,7 +117,7 @@ function animeUrl(anime: AnimeCard): string {
                         <div v-else class="h-12 w-8 rounded bg-gray-800" />
                         <div class="min-w-0 flex-1">
                             <p class="truncate">{{ option.name }}</p>
-                            <p class="text-xs text-gray-500">
+                            <p class="text-xs text-gray-400">
                                 <span v-if="option.anime.format">{{ option.anime.format.replace(/_/g, ' ') }}</span>
                                 <span v-if="option.anime.season_year"> &middot; {{ option.anime.season_year }}</span>
                             </p>

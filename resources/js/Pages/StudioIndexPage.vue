@@ -107,7 +107,7 @@ function studioUrl(studio: StudioCard): string {
                     v-model="search"
                     type="search"
                     :placeholder="labels.searchPlaceholder"
-                    class="w-full rounded-lg border border-gray-700 bg-gray-900 px-4 py-3 text-gray-200 placeholder-gray-500 outline-none transition focus:border-primary-500 focus:ring-1 focus:ring-primary-500"
+                    class="w-full rounded-lg border border-control-border bg-gray-900 px-4 py-3 text-gray-200 placeholder-gray-400 outline-none transition focus:border-primary-400 focus:ring-1 focus:ring-primary-400"
                     @input="onSearchInput"
                 />
             </form>

@@ -116,7 +116,8 @@ const panel = 'absolute inset-x-0 top-full border-b border-gray-800 bg-gray-950 
                 </template>
                 <template v-else>
                     <Link :href="route('login', comeBack)" class="max-[22rem]:hidden" :class="link">Login</Link>
-                    <Link :href="route('register', comeBack)" class="whitespace-nowrap bg-primary-600 hover:bg-primary-700 text-white px-3 sm:px-4 py-2 rounded-lg transition text-sm">Sign Up</Link>
+                    <!-- The look of a small AppButton, whose list of classes is a quarter KB in every page's HTML. -->
+                    <Link :href="route('register', comeBack)" class="whitespace-nowrap rounded-lg bg-control-accent px-3 py-2 text-sm font-medium text-control-on-accent transition hover:bg-control-accent-hover">Sign Up</Link>
                 </template>
             </div>
         </div>

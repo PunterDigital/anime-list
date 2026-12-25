@@ -52,7 +52,7 @@ const peoplePages = useFeature('voice-actor-pages')
                     </ul>
                     <p class="mt-3 text-xs text-gray-600">
                         Anime data provided by
-                        <a href="https://anilist.co" target="_blank" rel="noopener noreferrer">AniList</a>.
+                        <a href="https://anilist.co" target="_blank" rel="noopener noreferrer" class="underline transition hover:text-gray-200">AniList</a>.
                     </p>
                 </div>
 

@@ -267,6 +267,12 @@ as `php <that dir>/composer/composer.phar`.
   meta tags, JSON-LD).
 - PrimeVue is gone (card 4272): PrimeVue 5 became a commercial PrimeUI package that needs a
   licence key, so AniTrack moved to its own components. Don't add it back.
+- One style (cards 6706 and 6684): the accent is indigo, green only means completed, public or saved. `control-accent`
+  (#4f46e5) is a fill under white text; text, thin lines and focus rings use `control-accent-text` (#818cf8), because the
+  fill is too dark as a line on a card. Buttons are `AppButton` (42 px, `size="small"` 36 px; with `href` it's a link that
+  looks the same), corners 8 px, field outlines `border-control-border` (3:1). `text-gray-500` and `text-gray-600` give
+  gray-400 through `--text-color-*` in `app.css`: write `text-gray-400` in new code. Links inside a sentence are
+  underlined. Text on a cover needs a dark plate (`bg-gray-950/90`). `contrast.spec.ts` runs axe on every public page.
 - Form controls (card 4272): `resources/js/Components/ui` has `AppButton` (label,
   severity primary/secondary/danger, text, outlined, size small, loading), `AppInputText`,
   `AppTextarea`, `AppToggleSwitch` (checkbox with `role="switch"`), `AppPassword` (toggle-mask
@@ -276,8 +282,8 @@ as `php <that dir>/composer/composer.phar`.
   focus trap, scroll lock, focus back to the opener), `AppSlider` (role="slider" handle) and
   `AppToast` (in AppLayout) with `useToast().add({ severity, summary, detail, life })` from
   `composables/useToast.ts` (`createToast()` is installed in `app.ts` and `ssr.ts`, one store
-  per app). They look like PrimeVue's Aura dark theme through the `--color-control-*` and
-  `--color-toast-*` tokens in `resources/css/app.css` (Aura's Tailwind 3 hex palette).
+  per app). Their look is in the `--color-control-*` and
+  `--color-toast-*` tokens in `resources/css/app.css`.
   `.dark { color-scheme: dark }` there replaces what Aura set, so native controls (date picker
   icons, spinners, scrollbars) stay dark. The Select list and the Dialog are teleported to
   `<body>` only after mount, so SSR output and hydration agree. `data-ui="…"` attributes name

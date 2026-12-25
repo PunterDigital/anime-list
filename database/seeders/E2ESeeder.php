@@ -452,12 +452,13 @@ class E2ESeeder extends Seeder
             'status' => UserAnimeList::STATUS_WATCHING,
         ]);
 
-        // Card 6676: the 125 titles of shelf-e2e have more genres than one line fits, seven titles or so each.
+        // Card 6676: shelf-e2e's list has more genres than one line fits, each on two titles: 001-036.
+        // Not on all 125: they are on /top too, whose HTML has a size limit.
         $genres = collect([
             'Action', 'Adventure', 'Comedy', 'Drama', 'Ecchi', 'Fantasy', 'Horror', 'Mahou Shoujo', 'Mecha', 'Music',
             'Mystery', 'Psychological', 'Romance', 'Sci-Fi', 'Slice of Life', 'Sports', 'Supernatural', 'Thriller',
         ])->map(fn (string $name) => Genre::firstOrCreate(['name' => $name])->id);
-        Anime::where('slug', 'like', 'shelf-e2e-%')->orderBy('slug')->get()
+        Anime::where('slug', 'like', 'shelf-e2e-%')->orderBy('slug')->limit(2 * $genres->count())->get()
             ->each(fn (Anime $anime, int $i) => $anime->genres()->attach($genres[$i % $genres->count()]));
     }
 

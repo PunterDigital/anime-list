@@ -469,7 +469,7 @@ as `php <that dir>/composer/composer.phar`.
   three `Library*` views, `readonly` for visitors. The tab, search, genres, sort, view and "Show more" are in the address, spelled exactly as
   Laravel spells it (`queryString()`): with another order or escaping, Inertia sees a new page on a reload and goes to the top. Only the
   first visit without `view` reads `localStorage`. The first title has to start in the top half of a 1366x768 screen and the top 60% of a phone.
-  E2E: `list-views.spec.ts` as `shelf-e2e`, whose titles have 18 genres.
+  E2E: `list-views.spec.ts` as `shelf-e2e`, whose list has 18 genres.
 - Stored pages (card 6475): on Dec 22, 2026 a Cloudflare rule made browsers keep every page for a year.
   `ClearStoredPages` (first in the web group) sends `Clear-Site-Data: "cache"` once per browser, marked by
   the plain cookie `pages-cleared`. It stops by itself on 2027-12-23; delete the class after that.

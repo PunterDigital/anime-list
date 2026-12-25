@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Support\ClosedAccountSession;
 use App\Support\RedirectPath;
 use App\Support\ZiggyGroup;
 use Illuminate\Http\RedirectResponse;
@@ -24,7 +25,13 @@ class AuthenticatedSessionController extends Controller
 
     public function store(LoginRequest $request): RedirectResponse|HttpResponse
     {
-        $request->authenticate();
+        $closed = $request->authenticate();
+
+        if ($closed !== null) {
+            ClosedAccountSession::put($request, $closed, $request->boolean('remember'));
+
+            return redirect()->route('account.restore');
+        }
 
         $request->session()->regenerate();
 

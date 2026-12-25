@@ -454,6 +454,11 @@ as `php <that dir>/composer/composer.phar`.
   the same as `UserAnimeList::STATUSES`; the extension's menu is by hand in `ListEntryCard.vue`. "Ready to Watch" (card
   6603) is something downloaded but not started. MAL has no such status: it's exported as "Plan to Watch", and importing
   that doesn't undo it. E2E: `ready-to-watch.spec.ts`, on the empty list of `offline-e2e`.
+- MAL import (card 6678): `MalImportService::importEntries()` does the work for a small import (in the request) and for
+  `ProcessMalImport` (queued: over 200 titles, or one we don't have yet). Titles on the list are skipped unless "Overwrite"
+  is ticked; then an empty score, date or note in the file keeps ours. `App\Support\RunningImport` holds a queued import's
+  state per user, so `/import` finds it again. E2E: `import.spec.ts` (the queue runs at once there, so a long import's
+  answers come from the spec).
 - List scores are whole numbers from 0 to 10, stored, sent and shown the same (card 6634); only AniList's own scores
   on `anime` are 0-100. The extension checks its score field in `chrome-extension/src/lib/score.ts` (`npm test` there).
 - Coming back after signing in (card 6688): login and sign-up links take `signInQuery(page.url, page.component)`
@@ -465,6 +470,14 @@ as `php <that dir>/composer/composer.phar`.
   (JSON and API callers still get the 429). Emails are stored in lowercase by the `User` model. `Password::defaults()` is
   8 characters plus `App\Rules\NotCommonPassword`, a list in the code. "Keep me signed in" is Laravel's remember cookie; a
   password change rotates `remember_token` and gives the current browser a new cookie.
+- Passkeys in the email field (card 6695): `/login` calls `Passkeys.autofill()` as it opens, so the challenge request has its
+  own limit (`throttle:passkey-options`) and doesn't use up sign-in tries. In E2E a virtual authenticator answers that at once
+  and signs in: a spec about the button switches it off (`isConditionalMediationAvailable`, `passkeys.spec.ts`).
+- Deleting your own account (card 6697, flag `account-deletion`): `AccountDeletionService`. Closing soft-deletes the user
+  and sets `users.closed_at`; signing in within 14 days leads to `/restore-account`; `accounts:erase-closed` (daily) erases
+  it after that. An account an admin deleted has no `closed_at`, and nothing restores or erases it. A new table with user
+  data needs a cascading foreign key, or a line in `erase()`: `AccountDeletionTest` finds every `user_id` column by itself, but
+  not other links (`features.scope`, tokens, reset tokens). Admins can't close their own account.
 - Forgot password (card 6669): the request only queues `SendPasswordResetLink`, so known and unknown addresses get the same
   answer in the same time; `/reset-password` has one message for every failure. The link is built from `APP_URL` (https on
   the live site), never the Host header. `ResetPasswordPage` gets no Google or ad script: its address holds the link.

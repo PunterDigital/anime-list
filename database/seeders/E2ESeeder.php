@@ -71,6 +71,8 @@ class E2ESeeder extends Seeder
             Anime::factory()->finished()->create([
                 'title_english' => $english,
                 'title_romaji' => $romaji,
+                // Their real numbers on MyAnimeList, for import.spec.ts (card 6678).
+                'mal_id' => [52991, 1, 32182][$i],
                 'format' => 'TV',
                 'episodes' => 12,
                 // The CSP only allows AniList image hosts, so no placeholder URLs.
@@ -394,6 +396,20 @@ class E2ESeeder extends Seeder
             'email' => 'forgetful-e2e@example.com',
             'token' => Hash::make(self::RESET_TOKEN),
             'created_at' => now(),
+        ]);
+
+        // Card 6697: closes its account and brings it back (delete-account.spec.ts).
+        app(FeatureFlagService::class)->setGlobalStatus('account-deletion', 'everyone');
+        $leaver = User::factory()->create([
+            'name' => 'Leaver E2E',
+            'username' => 'leaver-e2e',
+            'email' => 'leaver-e2e@example.com',
+            'list_is_public' => true,
+        ]);
+        UserAnimeList::factory()->create([
+            'user_id' => $leaver->id,
+            'anime_id' => $kumo->id,
+            'status' => UserAnimeList::STATUS_WATCHING,
         ]);
     }
 

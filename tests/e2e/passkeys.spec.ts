@@ -34,6 +34,11 @@ async function virtualAuthenticator(page: Page) {
 
 test('add a passkey, sign in with it, then remove it', async ({ page }) => {
     const errors = collectErrors(page);
+    // This is about the button. With suggestions in the email field (card 6695), the virtual
+    // authenticator signs in before it can be pressed: see passkey-names.spec.ts.
+    await page.addInitScript(() => {
+        PublicKeyCredential.isConditionalMediationAvailable = async () => false;
+    });
     const { cdp, authenticatorId } = await virtualAuthenticator(page);
 
     await page.goto('/login');
@@ -43,7 +48,7 @@ test('add a passkey, sign in with it, then remove it', async ({ page }) => {
     await expect(page).not.toHaveURL(/\/login/);
 
     await page.goto('/settings');
-    await page.getByPlaceholder('e.g. YubiKey 5C, MacBook Touch ID').fill('E2E key');
+    await page.getByPlaceholder('Name (optional), e.g. YubiKey 5C').fill('E2E key');
 
     // Adding a passkey needs the current password (card 5529): a wrong one adds nothing.
     const passkeyPassword = page.getByLabel('Current password for the new passkey');

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import AnimeCard from '@/Components/AnimeCard.vue'
 import CoverImage from '@/Components/CoverImage.vue'
@@ -7,6 +7,8 @@ import ScoreBadge from '@/Components/ScoreBadge.vue'
 import SearchBar from '@/Components/SearchBar.vue'
 import { useCountdown } from '@/composables/useCountdown'
 import { useDiscoverMood, type DiscoverLength } from '@/composables/useDiscoverMood'
+import { useLazyPart } from '@/lib/lazyPart'
+import type { ListEntryResource } from '@/types'
 import type { GridCard, RowCard } from '@/types/anime'
 
 defineOptions({ layout: AppLayout })
@@ -32,6 +34,7 @@ interface MoreLikeIt {
 interface PickedForYou {
     source: 'precomputed' | 'live'
     items: GridCard[]
+    tuned: boolean
 }
 
 interface RecentlyUpdatedItem {
@@ -40,7 +43,8 @@ interface RecentlyUpdatedItem {
     aired_at: string
 }
 
-defineProps<{
+const props = defineProps<{
+    continueWatching?: ListEntryResource[]
     moods: Mood[]
     trending: RowCard[]
     recentlyUpdated: RecentlyUpdatedItem[]
@@ -49,6 +53,11 @@ defineProps<{
     moreLikeIt: MoreLikeIt | null
     pickedForYou: PickedForYou | null
 }>()
+
+// Card 6679: only for people with something to continue, so guests don't download its code.
+const { component: ContinueWatching, state: continueState, load: loadContinue } =
+    useLazyPart(() => import('@/Components/ContinueWatchingRow.vue'))
+onMounted(() => { if (props.continueWatching) loadContinue() })
 
 const selectedMood = ref<string | null>(null)
 const selectedLength = ref<DiscoverLength | null>(null)
@@ -113,6 +122,27 @@ function airedAgo(iso: string): string {
             </p>
             <div class="mx-auto mt-8 max-w-xl">
                 <SearchBar />
+            </div>
+        </section>
+
+        <!-- Continue watching: the box has the row's height, so nothing moves when it arrives. -->
+        <section v-if="continueWatching" data-test="continue-watching">
+            <header class="mb-6 flex items-end justify-between gap-4 border-b border-gray-800 pb-4">
+                <h2 class="text-2xl font-bold text-gray-100">Continue watching</h2>
+                <Link :href="route('list', { status: 'watching' })" class="shrink-0 text-sm text-primary-400 transition hover:text-primary-300">
+                    My List &rarr;
+                </Link>
+            </header>
+            <div class="min-h-[18.6rem] sm:min-h-[19.95rem]">
+                <component :is="ContinueWatching" v-if="ContinueWatching" :entries="continueWatching" />
+                <button
+                    v-else-if="continueState === 'failed'"
+                    type="button"
+                    class="text-sm text-gray-400 underline underline-offset-4"
+                    @click="loadContinue"
+                >
+                    This didn't load. Try again
+                </button>
             </div>
         </section>
 
@@ -293,8 +323,10 @@ function airedAgo(iso: string): string {
         <!-- Picked For You -->
         <section v-if="pickedForYou && pickedForYou.items.length">
             <header class="mb-6 border-b border-gray-800 pb-4">
-                <h2 class="text-2xl font-bold text-gray-100">Picked for you</h2>
-                <p class="mt-1 text-sm text-gray-400">Tuned to the titles you've rated.</p>
+                <h2 class="text-2xl font-bold text-gray-100">{{ pickedForYou.tuned ? 'Picked for you' : 'Popular picks' }}</h2>
+                <p class="mt-1 text-sm text-gray-400">
+                    {{ pickedForYou.tuned ? "Tuned to the titles you've rated." : 'Rate a few titles on your list and this row becomes your own.' }}
+                </p>
             </header>
             <div class="flex gap-4 overflow-x-auto pb-4">
                 <div

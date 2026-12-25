@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import type { ListEntryResource } from '@/types'
-import { LIST_STATUS_LABELS } from '@/types'
+import { LIST_STATUS_DOTS, LIST_STATUS_LABELS } from '@/types'
 import CoverImage from '@/Components/CoverImage.vue'
 import { useCountdown } from '@/composables/useCountdown'
-import { statusDotClass } from '@/composables/useLibraryTheme'
 import { entryHref, entryTitle, progressPercent } from '@/lib/listEntryText'
 
 defineProps<{
@@ -63,7 +62,7 @@ const cell = 'border-b border-gray-800 px-1.5 py-0.5 sm:px-2 group-last/row:bord
                     </td>
                     <td :class="cell" class="hidden text-xs text-gray-300 md:table-cell">
                         <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
-                            <span class="h-1.5 w-1.5 rounded-full" :class="statusDotClass(e.status)" />
+                            <span class="h-1.5 w-1.5 rounded-full" :class="LIST_STATUS_DOTS[e.status]" />
                             {{ LIST_STATUS_LABELS[e.status] }}
                         </span>
                     </td>

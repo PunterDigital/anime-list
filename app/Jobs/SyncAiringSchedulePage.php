@@ -3,9 +3,9 @@
 namespace App\Jobs;
 
 use App\Exceptions\AniListServiceUnavailableException;
-use App\Models\AiringSchedule;
 use App\Models\Anime;
 use App\Models\SyncRun;
+use App\Services\AiringScheduleStore;
 use App\Services\AniListClient;
 use App\Services\AniListPageDepth;
 use App\Services\AniListQueryBuilder;
@@ -66,7 +66,7 @@ class SyncAiringSchedulePage implements ShouldQueue
         return now()->addHours(4);
     }
 
-    public function handle(AniListClient $client, SyncRunTracker $tracker): void
+    public function handle(AniListClient $client, SyncRunTracker $tracker, AiringScheduleStore $store): void
     {
         $run = $tracker->find($this->syncRunId)
             ?? $tracker->start(SyncRun::MODE_SCHEDULE);
@@ -103,7 +103,6 @@ class SyncAiringSchedulePage implements ShouldQueue
         $anilistIds = collect($schedules)->pluck('media.id')->filter()->unique()->values();
         $animeMap = Anime::whereIn('anilist_id', $anilistIds)->pluck('id', 'anilist_id')->all();
 
-        // Build rows for batch upsert
         $rows = [];
         foreach ($schedules as $node) {
             $animeAnilistId = $node['media']['id'] ?? null;
@@ -135,18 +134,10 @@ class SyncAiringSchedulePage implements ShouldQueue
                 'episode' => $node['episode'],
                 'airs_at' => Carbon::createFromTimestamp($node['airingAt']),
                 'time_until_airing' => $node['timeUntilAiring'] ?? null,
-                'created_at' => now(),
-                'updated_at' => now(),
             ];
         }
 
-        if (! empty($rows)) {
-            AiringSchedule::upsert(
-                $rows,
-                ['anilist_airing_id'],
-                ['anime_id', 'episode', 'airs_at', 'time_until_airing', 'updated_at'],
-            );
-        }
+        $store->store($rows);
 
         $tracker->advance(
             run: $run,

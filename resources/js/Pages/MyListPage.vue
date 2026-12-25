@@ -21,7 +21,7 @@ const props = defineProps<{
     entries: ListEntryResource[]
 }>()
 
-const { addEpisode } = useListEntries()
+const { addEpisode, offerUndo } = useListEntries(openEdit)
 const entries = computed(() => currentEntries(props.entries))
 
 const page = usePage<{ auth: { user: import('@/types').User } }>()
@@ -43,7 +43,7 @@ const stats = computed(() => {
         { label: 'Watching', value: counts.value.watching ?? 0 },
         { label: 'Completed', value: counts.value.completed ?? 0 },
         { label: 'Avg score', value: scored.length ? average.toFixed(1) : '—' },
-        { label: 'Time spent', value: `${Math.round((episodes * 24) / 60 / 24 * 10) / 10}d`, title: `${episodes.toLocaleString('en-US')} episodes` },
+        { label: 'Time', value: `${Math.round((episodes * 24) / 60 / 24 * 10) / 10}d`, title: `${episodes.toLocaleString('en-US')} episodes` },
     ]
 })
 
@@ -84,6 +84,12 @@ function onSaved(entry: ListEntryResource) {
         life: 3000,
     })
 }
+
+function onDeleted() {
+    showEditModal.value = false
+    const entry = editingEntry.value!
+    offerUndo(entry, entry.anime?.title_english || entry.anime?.title_romaji || '')
+}
 </script>
 
 <template>
@@ -116,7 +122,7 @@ function onSaved(entry: ListEntryResource) {
                 <a v-if="!isEmpty" :href="route('list.export')" class="text-sm text-gray-400 transition hover:text-gray-200">Export XML</a>
                 <Link v-if="!isEmpty" :href="route('import')" class="text-sm text-gray-400 transition hover:text-gray-200">Import</Link>
             </div>
-            <dl v-if="!isEmpty" class="flex w-full flex-wrap gap-x-3 gap-y-0.5 text-sm text-gray-400 sm:gap-x-5" data-test="list-stats">
+            <dl v-if="!isEmpty" class="flex w-full flex-wrap gap-x-2.5 gap-y-0.5 text-sm text-gray-400 sm:gap-x-5" data-test="list-stats">
                 <div v-for="stat in stats" :key="stat.label" class="flex gap-1 max-sm:text-xs" :title="stat.title">
                     <dt>{{ stat.label }}</dt>
                     <dd class="font-semibold text-gray-100">{{ stat.value }}</dd>
@@ -164,7 +170,7 @@ function onSaved(entry: ListEntryResource) {
             :entry="editingEntry"
             @close="showEditModal = false"
             @saved="onSaved"
-            @deleted="showEditModal = false"
+            @deleted="onDeleted"
         />
     </div>
 </template>

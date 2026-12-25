@@ -322,7 +322,7 @@ as `php <that dir>/composer/composer.phar`.
   A MAL import of up to 200 entries runs in the request only when every title is already in
   the catalogue; otherwise it goes to `ProcessMalImport` like a big one.
 - Anime page cache (card 5709): `AnimeController::show` caches plain arrays under
-  `Anime::pageCacheKey($id)` (`anime:v4:{id}`, 1 h): the resolved `AnimeResource` (JSON round
+  `Anime::pageCacheKey($id)` (`anime:v<n>:{id}`, 1 h; raise n when the cached fields change): the resolved `AnimeResource` (JSON round
   trip, so no nested resource objects keep their models), the season chain, the "similar" cards
   and the OG text. Use `Anime::pageCacheKey()` to forget it, never a literal key. Per view only
   route binding, the viewer's list entry, the rating and one id lookup that drops similar titles
@@ -401,6 +401,8 @@ as `php <that dir>/composer/composer.phar`.
   extra weight is worth it, run `npm run build && UPDATE_SIZE_LIMITS=1 npx playwright test --project=ssr size-limits`
   and commit the JSON, so the raise shows in the PR (say why there). JS sizes match the live site within 2%; the HTML
   is smaller than live, because the E2E data has few titles. Google's script waiting for the page is `google-tag.spec.ts`.
+- Too many JS files on a page: helpers of a few hundred bytes that several pages share go into one `shared` file
+  (`SMALL_SHARED` in `vite.config.ts`). Add a new one there before raising `jsFiles` (card 6679).
 - Smaller HTML (card 6406): the route list is printed once, by `@routes`. `ziggy.skip-route-function` keeps Ziggy's
   19 KB `route()` out of it (`app.ts` puts the bundled one on `window`), `ssr.ts` takes the `ziggy` prop out before
   the page data is written, and `app.blade.php` does the same when SSR doesn't answer. A route name our JS uses but
@@ -414,6 +416,19 @@ as `php <that dir>/composer/composer.phar`.
   the shared `server_now` prop and UTC, and switches to the visitor's clock and zone after mount. Numbers need
   `toLocaleString('en-US')`, date-only values `timeZone: 'UTC'` (ESLint refuses a bare `toLocaleString()` in templates, admin pages excepted). `ssr.spec.ts` loads the public pages as a German
   visitor in Honolulu with a wrong clock and fails on "Hydration completed but contains mismatches".
+- Time zones (cards 6663, 6664): `useCountdown()` gives the viewer's `timeZone` (the account's, else the browser's; UTC in
+  the server HTML for guests) and formats in it. `/schedule` sends `slots` and the page puts them under local days with
+  `lib/timeZones.ts`; a guest's zone is unknown to PHP, so they get every hour that is in the week anywhere, and around Sunday
+  night two possible Mondays. `users.timezone_chosen_at` is null while nobody picked the zone: a UTC account like that is asked
+  once on /schedule (`TimeZoneQuestion.vue`). Never change someone's zone without a yes. Only you see it on your profile.
+  E2E: `openSchedule()` in `schedule.spec.ts` fixes the clock and the shows.
+- Air dates (card 6691): `aired_from`/`aired_to` hold the first day of what AniList knows, `*_precision` ('day', 'month', 'year')
+  says how much of it is real. Never print the columns: `App\Support\AirDates::describe()` gives the page "July 2027".
+  `anime:fill-date-precision` (hourly) asks about older rows on the 1st of a month until none are left. Episodes without a date
+  that must have aired are marked by `AnimePageFields`; the public API still says `unknown`.
+- Airings (card 6683): `AiringScheduleStore` is the only way to write `airing_schedules`. AniList gives an airing a new id
+  when it plans an episode again, so the store removes the row with the old one; `(anime_id, episode)` is unique. The hourly
+  sync asks for 14 days, so next week is complete.
 - The public/private switch (card 6662) saves by itself through `useListVisibility()` and `PATCH /settings/list-visibility`,
   on My List and in Settings. "Save Profile" doesn't send it. Show anything that depends on it from `savedPublic`.
 - Changing list entries (cards 6666, 6667, 6714, 6672): pages show `currentEntries(props.entries)` or `currentEntryFor()` from
@@ -424,6 +439,16 @@ as `php <that dir>/composer/composer.phar`.
   `AppButton :loading` keeps its width and focus and swallows presses. The pressed look of all buttons is one rule in
   `app.css`. A failed Inertia request shows one toast (`networkError` in `app.ts`). E2E: `list-actions.spec.ts`; use its
   `trackSaves()`, since `networkidle` doesn't wait after the first load.
+- List rules (cards 6668, 6677, 6673): `UserListService` completes an entry only when that save raised the progress to the
+  total and nobody picked another status in it; a save with only a higher progress moves a planned or ready title to Watching
+  (`useListEntries.addEpisode` shows the same before the answer: keep the two alike). Add and edit share `ChecksListEntry`
+  (episode limit, date order, messages); the dialog shows a 422's messages at the field. Show and add up episodes with
+  `watchedEpisodes()` / `sumWatchedEpisodes()`: some old rows are over the total. Remove is a soft delete with Undo
+  (`POST /api/list/{entry}/restore`). Toasts take an `action` and stay while they have the pointer or the focus.
+  E2E: `list-rules.spec.ts`.
+- Home's "Continue watching" (card 6679, flag `continue-watching`): `UserListService::continueWatching()`, drawn by
+  `ContinueWatchingRow.vue`, which downloads only when the page got entries. The `continueWatching` prop is left out for guests
+  and empty lists. The order is settled when the row appears. E2E: `continue-watching.spec.ts`.
 - Share previews (card 6716): the root view prints every `og:*` and `twitter:*` tag from `App\Support\ShareTags`; never write
   them in a page's `<Head>`. A page's own title, description and canonical link are picked up from the SSR head. Call `ShareTags::set()` in
   the controller when the page has a picture or a better text, never for something private. The site's picture comes from
@@ -449,6 +474,11 @@ as `php <that dir>/composer/composer.phar`.
   the same as `UserAnimeList::STATUSES`; the extension's menu is by hand in `ListEntryCard.vue`. "Ready to Watch" (card
   6603) is something downloaded but not started. MAL has no such status: it's exported as "Plan to Watch", and importing
   that doesn't undo it. E2E: `ready-to-watch.spec.ts`, on the empty list of `offline-e2e`.
+- MAL import (card 6678): `MalImportService::importEntries()` does the work for a small import (in the request) and for
+  `ProcessMalImport` (queued: over 200 titles, or one we don't have yet). Titles on the list are skipped unless "Overwrite"
+  is ticked; then an empty score, date or note in the file keeps ours. `App\Support\RunningImport` holds a queued import's
+  state per user, so `/import` finds it again. E2E: `import.spec.ts` (the queue runs at once there, so a long import's
+  answers come from the spec).
 - List scores are whole numbers from 0 to 10, stored, sent and shown the same (card 6634); only AniList's own scores
   on `anime` are 0-100. The extension checks its score field in `chrome-extension/src/lib/score.ts` (`npm test` there).
 - Coming back after signing in (card 6688): login and sign-up links take `signInQuery(page.url, page.component)`
@@ -460,6 +490,14 @@ as `php <that dir>/composer/composer.phar`.
   (JSON and API callers still get the 429). Emails are stored in lowercase by the `User` model. `Password::defaults()` is
   8 characters plus `App\Rules\NotCommonPassword`, a list in the code. "Keep me signed in" is Laravel's remember cookie; a
   password change rotates `remember_token` and gives the current browser a new cookie.
+- Passkeys in the email field (card 6695): `/login` calls `Passkeys.autofill()` as it opens, so the challenge request has its
+  own limit (`throttle:passkey-options`) and doesn't use up sign-in tries. In E2E a virtual authenticator answers that at once
+  and signs in: a spec about the button switches it off (`isConditionalMediationAvailable`, `passkeys.spec.ts`).
+- Deleting your own account (card 6697, flag `account-deletion`): `AccountDeletionService`. Closing soft-deletes the user
+  and sets `users.closed_at`; signing in within 14 days leads to `/restore-account`; `accounts:erase-closed` (daily) erases
+  it after that. An account an admin deleted has no `closed_at`, and nothing restores or erases it. A new table with user
+  data needs a cascading foreign key, or a line in `erase()`: `AccountDeletionTest` finds every `user_id` column by itself, but
+  not other links (`features.scope`, tokens, reset tokens). Admins can't close their own account.
 - Forgot password (card 6669): the request only queues `SendPasswordResetLink`, so known and unknown addresses get the same
   answer in the same time; `/reset-password` has one message for every failure. The link is built from `APP_URL` (https on
   the live site), never the Host header. `ResetPasswordPage` gets no Google or ad script: its address holds the link.

@@ -1,0 +1,163 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\User;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use RuntimeException;
+
+/**
+ * People deleting their own account (card 6697): it closes at once, can be brought back for
+ * GRACE_DAYS by signing in, and is then erased by `accounts:erase-closed`.
+ *
+ * A closed account is soft-deleted, so the profile, the list, the rating, sign-in and the API
+ * already treat it as gone, and it has `closed_at`. An account that an admin deleted has no
+ * `closed_at`: nothing here ever restores or erases one.
+ */
+class AccountDeletionService
+{
+    public const GRACE_DAYS = 14;
+
+    /**
+     * @param  string|null  $password  what the owner just typed, when they confirmed with it
+     */
+    public function close(User $user, ?string $password = null): void
+    {
+        DB::transaction(function () use ($user, $password) {
+            $user->forceFill([
+                'closed_at' => now(),
+                ...$this->endOtherSessions($user, $password),
+            ])->save();
+
+            $user->delete();
+        });
+
+        // Its profile and list are in there while the list is public.
+        Cache::forget('sitemap:xml');
+    }
+
+    /** A closed account that its owner can still bring back. */
+    public function findClosed(string $email): ?User
+    {
+        return $this->restorable()->where('email', Str::lower($email))->first();
+    }
+
+    public function findClosedById(int $id): ?User
+    {
+        return $this->restorable()->find($id);
+    }
+
+    public function isRestorable(User $user): bool
+    {
+        return $user->trashed() && $user->closed_at !== null && $user->closed_at->gt($this->cutoff());
+    }
+
+    /**
+     * @return User|null null when it is too late
+     */
+    public function restore(int $id): ?User
+    {
+        // Locked, so the erase job and this can't both have it.
+        $user = DB::transaction(function () use ($id) {
+            $user = $this->restorable()->lockForUpdate()->find($id);
+            $user?->forceFill(['closed_at' => null])->restore();
+
+            return $user;
+        });
+
+        Cache::forget('sitemap:xml');
+
+        return $user;
+    }
+
+    public function erasedOn(User $user): Carbon
+    {
+        return $user->closed_at->copy()->addDays(self::GRACE_DAYS);
+    }
+
+    /**
+     * Ids of the accounts whose time is up.
+     *
+     * @return list<int>
+     */
+    public function due(): array
+    {
+        return User::onlyTrashed()
+            ->whereNotNull('closed_at')
+            ->where('closed_at', '<=', $this->cutoff())
+            ->orderBy('id')
+            ->pluck('id')
+            ->all();
+    }
+
+    /**
+     * Erases one closed account for good. The foreign keys take the list, playlists, votes,
+     * recommendations, roles and passkeys along; the rest has no foreign key and goes here.
+     * Contact messages and blog posts stay, without their link to the account.
+     */
+    public function erase(int $id): bool
+    {
+        return DB::transaction(function () use ($id) {
+            $user = User::onlyTrashed()
+                ->whereNotNull('closed_at')
+                ->where('closed_at', '<=', $this->cutoff())
+                ->lockForUpdate()
+                ->find($id);
+
+            if ($user === null) {
+                return false;
+            }
+
+            $user->tokens()->delete();
+            DB::table('features')->where('scope', User::class.'|'.$user->id)->delete();
+            DB::table(config('auth.passwords.users.table'))->where('email', $user->email)->delete();
+            $this->deleteStoredSessions($user);
+
+            if (! $user->forceDelete()) {
+                throw new RuntimeException("Account {$id} could not be erased.");
+            }
+
+            return true;
+        });
+    }
+
+    /**
+     * Bringing the account back must not sign an old browser in again. The new remember token
+     * ends "Keep me signed in". A session is tied to the password's hash (AuthenticateSession),
+     * so hashing the same password again ends those; after a passkey we don't have the
+     * password, and only the sessions in the database can be ended.
+     *
+     * @return array<string, string>
+     */
+    private function endOtherSessions(User $user, ?string $password): array
+    {
+        $this->deleteStoredSessions($user);
+
+        return [
+            'remember_token' => Str::random(60),
+            ...($password !== null ? ['password' => Hash::make($password)] : []),
+        ];
+    }
+
+    private function deleteStoredSessions(User $user): void
+    {
+        if (Schema::hasTable(config('session.table'))) {
+            DB::table(config('session.table'))->where('user_id', $user->id)->delete();
+        }
+    }
+
+    private function restorable()
+    {
+        return User::onlyTrashed()->whereNotNull('closed_at')->where('closed_at', '>', $this->cutoff());
+    }
+
+    private function cutoff(): Carbon
+    {
+        return now()->subDays(self::GRACE_DAYS);
+    }
+}

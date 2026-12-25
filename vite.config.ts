@@ -4,7 +4,26 @@ import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import { resolve } from 'path'
 
+// Helpers of a few hundred bytes that several pages share. Each used to be a file of its own, and
+// the public pages have a limit on the number of files (tests/e2e/size-limits.json).
+const SMALL_SHARED = /[\\/]resources[\\/]js[\\/](lib[\\/](lazyPart|labels|mutation)|composables[\\/]useDebounce|types[\\/](index|list))\.ts$/
+
 export default defineConfig({
+    environments: {
+        client: {
+            build: {
+                rolldownOptions: {
+                    output: {
+                        codeSplitting: {
+                            // Only the helpers: their imports (Vue) stay in app.js.
+                            includeDependenciesRecursively: false,
+                            groups: [{ name: 'shared', test: SMALL_SHARED }],
+                        },
+                    },
+                },
+            },
+        },
+    },
     plugins: [
         laravel({
             input: 'resources/js/app.ts',

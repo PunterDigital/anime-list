@@ -19,11 +19,13 @@ use App\Services\AnimeQueryService;
 use App\Services\AnimeRatingService;
 use App\Services\DiscoverService;
 use App\Services\FeatureFlagService;
+use App\Support\AirDates;
 use App\Support\AnimePageFields;
 use App\Support\CardFields;
 use App\Support\ShareTags;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
@@ -167,6 +169,8 @@ class AnimeController extends Controller
             $listEntry = UserAnimeList::where('user_id', $request->user()->id)
                 ->where('anime_id', $anime->id)
                 ->first();
+            // For the episode cap; the page already has the anime itself.
+            $listEntry?->setRelation('anime', $anime);
         }
 
         $share->set(
@@ -178,7 +182,7 @@ class AnimeController extends Controller
 
         return Inertia::render('AnimeDetailPage', [
             'anime' => $page['anime'],
-            'list_entry' => $listEntry ? (new ListEntryResource($listEntry))->resolve() : null,
+            'list_entry' => $listEntry ? Arr::except((new ListEntryResource($listEntry))->resolve(), 'anime') : null,
             'seasons' => $page['seasons'],
             'recommendations' => $this->listableCards($page['recommendations']),
             // Card 4476: outside the cached page, so a new score shows at once.
@@ -235,7 +239,7 @@ class AnimeController extends Controller
         $plain = fn (mixed $resolved): array => json_decode(json_encode($resolved, JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
 
         return [
-            'anime' => AnimePageFields::trim($plain((new AnimeResource($anime))->resolve())),
+            'anime' => AnimePageFields::trim($plain((new AnimeResource($anime))->resolve())) + ['aired' => AirDates::describe($anime)],
             'seasons' => $this->getSeasonChain($anime),
             'recommendations' => CardFields::only($plain(AnimeCardResource::collection($discover->similarTo($anime, 8))->resolve()), CardFields::ROW),
             'og' => [
@@ -315,7 +319,7 @@ class AnimeController extends Controller
         $entries = Anime::select([
             'id', 'slug', 'title_romaji', 'title_english',
             'cover_image_large', 'cover_image_medium',
-            'episodes', 'format', 'average_score',
+            'episodes', 'format', 'average_score', 'season_year', 'aired_from',
         ])->whereIn('id', $ids)->get()->keyBy('id');
 
         $chain = [];
@@ -335,6 +339,8 @@ class AnimeController extends Controller
                 'episodes' => $entry->episodes,
                 'format' => $entry->format,
                 'average_score' => Anime::normalizeScore($entry->average_score),
+                // Films and specials often have no season.
+                'year' => $entry->season_year ?? $entry->aired_from?->year,
                 'is_current' => $entry->id === $anime->id,
             ];
         }

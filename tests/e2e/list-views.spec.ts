@@ -201,7 +201,7 @@ test('the first title starts high on the screen, and the chosen tab is in view',
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/list?status=completed');
     expect((await box(entries(page).first())).y).toBeLessThan(844 * 0.6);
-    await expect(page.locator('[data-test="list-stats"]')).toHaveText(/Watching\s*5\s*Completed\s*120\s*Avg score.*Time spent/);
+    await expect(page.locator('[data-test="list-stats"]')).toHaveText(/Watching\s*5\s*Completed\s*120\s*Avg score.*Time/);
     expect((await box(page.locator('[data-test="list-stats"]'))).height).toBeLessThan(30);
     await expect(page.getByRole('button', { name: /^Completed/ })).toBeInViewport({ ratio: 0.95 });
     const genres = await box(page.getByRole('group', { name: 'Genres' }));

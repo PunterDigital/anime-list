@@ -25,7 +25,7 @@ class AuthController extends Controller
      */
     public function issueToken(IssueTokenRequest $request): JsonResponse
     {
-        $user = User::where('email', $request->string('email'))->first();
+        $user = User::where('email', $request->string('email')->lower()->toString())->first();
 
         if (! $user || ! Hash::check($request->string('password'), $user->password)) {
             throw ValidationException::withMessages([

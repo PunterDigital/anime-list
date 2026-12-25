@@ -440,3 +440,14 @@ as `php <that dir>/composer/composer.phar`.
   focus back, and leaving the box or following a link closes it. Don't close on blur with a timer: it threw keyboard users
   out. `SearchBar.vue` is in every page's header, so it holds only the form; the list (`SearchSuggestions.vue`) downloads
   on focus. E2E: `header.spec.ts`.
+- Account forms (cards 6687, 6689): `Components/ui/AppField.vue` ties a label, hint and error to one control, and
+  `composables/useFormErrors.ts` clears an error when its field is edited and moves to the first one after a failed save.
+  A page form's rate limit uses `->response(TooManyTries::response(...))`: it goes back to the form with a `throttle` error
+  (JSON and API callers still get the 429). Emails are stored in lowercase by the `User` model. `Password::defaults()` is
+  8 characters plus `App\Rules\NotCommonPassword`, a list in the code. "Keep me signed in" is Laravel's remember cookie; a
+  password change rotates `remember_token` and gives the current browser a new cookie.
+- Forgot password (card 6669): the request only queues `SendPasswordResetLink`, so known and unknown addresses get the same
+  answer in the same time; `/reset-password` has one message for every failure. The link is built from `APP_URL` (https on
+  the live site), never the Host header. `ResetPasswordPage` gets no Google or ad script: its address holds the link.
+  `App\Support\MailDelivery` tells visitors when a live site still has the `log` mailer. E2E: `forgot-password.spec.ts`
+  (seeded token) and `account-forms.spec.ts`.

@@ -3,11 +3,12 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <link rel="icon" type="image/png" sizes="16x16" href="/favicon/favicon-16.png">
-        <link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32.png">
-        <link rel="icon" type="image/png" sizes="48x48" href="/favicon/favicon-48.png">
-        <link rel="icon" type="image/png" sizes="128x128" href="/favicon/favicon-128.png">
-        <link rel="apple-touch-icon" sizes="128x128" href="/favicon/favicon-128.png">
+        {{-- Shiori, made by scripts/icons.mjs (card 6722). --}}
+        <link rel="icon" sizes="16x16 32x32 48x48" href="/favicon.ico">
+        <link rel="icon" type="image/png" sizes="192x192" href="/icons/shiori-192.png">
+        <link rel="apple-touch-icon" href="/icons/shiori-180.png">
+        <link rel="manifest" href="/manifest.json">
+        <meta name="theme-color" content="#030712">
         {{-- Cover art is hot-linked from AniList's CDN (card 5710): open that
              connection while the HTML and JS load. --}}
         <link rel="preconnect" href="https://s4.anilist.co">

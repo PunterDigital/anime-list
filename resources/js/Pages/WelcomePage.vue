@@ -98,9 +98,9 @@ const stats = computed(() => [
         <!-- Minimal nav -->
         <nav class="sticky top-0 z-50 border-b border-gray-800 bg-gray-950/80 backdrop-blur-sm">
             <div class="container mx-auto flex h-14 items-center justify-between px-4">
-                <Link :href="route('welcome')" class="flex items-center gap-2 text-lg font-bold">
-                    <span class="inline-block h-5 w-5 rounded-md bg-gradient-to-br from-primary-400 to-primary-700" />
-                    <span class="text-primary-400">AniTrack</span>
+                <Link :href="route('home')" class="flex items-center gap-2 text-lg font-bold text-primary-400">
+                    <img src="/icons/shiori-96.webp" alt="" width="32" height="32" class="size-8 rounded-lg" />
+                    AniTrack
                 </Link>
                 <Link :href="route('login')" class="text-sm text-gray-400 transition hover:text-gray-100">Sign in</Link>
             </div>
@@ -277,9 +277,7 @@ const stats = computed(() => [
                                 <svg class="h-5 w-5 flex-shrink-0 text-primary-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                                     <path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd" />
                                 </svg>
-                                <div class="flex h-14 w-14 items-center justify-center rounded-lg bg-gradient-to-br from-primary-500 to-primary-700 text-xs font-bold tracking-wider text-white">
-                                    AT
-                                </div>
+                                <img src="/icons/shiori-96.webp" alt="AniTrack" width="56" height="56" class="size-14 rounded-lg" />
                             </div>
                             <p class="mt-3 text-center text-xs text-gray-500">
                                 <Link :href="route('register')" class="font-semibold text-primary-400 hover:text-primary-300">Sign up</Link>

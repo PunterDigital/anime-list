@@ -40,7 +40,7 @@ async function onLogout() {
 
     <div v-else class="app">
         <header class="header">
-            <div class="brand">AniTrack</div>
+            <div class="brand"><img src="/icons/icon-48.png" alt="" width="24" height="24" />AniTrack</div>
             <div class="header-right">
                 <span class="username">@{{ user.username }}</span>
                 <button class="btn-ghost" title="Sign out" @click="onLogout">Sign out</button>
@@ -85,6 +85,9 @@ async function onLogout() {
     border-bottom: 1px solid var(--border);
 }
 .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     font-weight: 600;
     letter-spacing: 0.02em;
 }

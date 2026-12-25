@@ -269,7 +269,7 @@ class E2ESeeder extends Seeder
         $airing->forceFill([
             'popularity' => 0,
             'aired_from' => '2026-01-01',
-            'cover_image_large' => '/favicon/favicon-128.png?cover',
+            'cover_image_large' => '/icons/shiori-192.png?cover',
         ])->save();
         foreach ([[1, now()->subHours(3)], [2, now()->addMinutes(100)], [3, now()->addDays(3)]] as [$episode, $airsAt]) {
             AiringSchedule::create([

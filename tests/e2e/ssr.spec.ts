@@ -183,7 +183,7 @@ test('shared links have a title, text and picture in the first HTML', async ({ r
     const share = async (path: string) => shareTags(await (await request.get(path)).text());
     const site = {
         'og:site_name': 'AniTrack',
-        'og:image': `${baseURL}/share/anitrack-1.png`,
+        'og:image': `${baseURL}/share/anitrack-2.jpg`,
         'og:image:width': '1200',
         'og:image:height': '630',
         'twitter:card': 'summary_large_image',
@@ -204,9 +204,27 @@ test('shared links have a title, text and picture in the first HTML', async ({ r
     });
     expect((await share('/user/visibility-e2e/list'))['og:title']).toBe("Visibility E2E's anime list, 1 title");
 
-    const picture = await request.get('/share/anitrack-1.png');
-    expect(picture.headers()['content-type']).toBe('image/png');
+    const picture = await request.get('/share/anitrack-2.jpg');
+    expect(picture.headers()['content-type']).toBe('image/jpeg');
     expect((await picture.body()).length).toBeLessThan(300_000);
+});
+
+// Card 6722: one mark everywhere, and no icon file that is empty or missing.
+test('every icon the pages and the manifest name is a real picture', async ({ request }) => {
+    const html = await (await request.get('/welcome')).text();
+    const links = [...html.matchAll(/<link rel="(?:icon|apple-touch-icon)"[^>]*href="([^"]+)"/g)].map((m) => m[1]!);
+    expect(links).toEqual(['/favicon.ico', '/icons/shiori-192.png', '/icons/shiori-180.png']);
+    expect(html).toContain('<meta name="theme-color" content="#030712">');
+    // Both headers and the import picture on /welcome use the same mark.
+    expect(appHtml(html).match(/src="\/icons\/shiori-96\.webp"/g)).toHaveLength(2);
+    expect(appHtml(await (await request.get('/anime')).text())).toContain('src="/icons/shiori-96.webp"');
+
+    const manifest = await (await request.get(html.match(/<link rel="manifest" href="([^"]+)"/)![1]!)).json();
+    for (const path of [...links, '/icons/shiori-96.webp', ...manifest.icons.map((icon: { src: string }) => icon.src)]) {
+        const icon = await request.get(path);
+        expect(icon.status(), path).toBe(200);
+        expect((await icon.body()).length, path).toBeGreaterThan(1000);
+    }
 });
 
 // Card 5704: the trailer facade is in the server HTML (no player iframe), and the
@@ -337,7 +355,7 @@ test('the server HTML has the right countdowns, and the route list once', async 
 
 // Card 6509: on slow 3G the covers in the server HTML held our code back by up to a second.
 test.describe('the cover on the first screen', () => {
-    const COVER = '/favicon/favicon-128.png?cover';
+    const COVER = '/icons/shiori-192.png?cover';
 
     /** When the cover's download started, compared with when the page could be used. */
     async function coverTiming(page: Page) {

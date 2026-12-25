@@ -28,7 +28,7 @@ const saving = ref(false)
 const { storeMutation, updateMutation, destroyMutation, addItemMutation, updateItemMutation, removeItemMutation, reorderMutation } = usePlaylistMutations()
 
 // Search
-const { query: searchQuery, results, isLoading: searching, isError: searchFailed, retry: retrySearch } = useAnimeSearch()
+const { query: searchQuery, results, isLoading: searching, isError: searchFailed, retry: retrySearch, suggestion } = useAnimeSearch()
 const showSearch = computed(() => searchQuery.value.trim().length >= 2)
 const searchResults = computed(() => results.value.filter((anime) => !items.value.some((i) => i.anime.id === anime.id)))
 
@@ -189,6 +189,8 @@ async function deletePlaylist() {
                         v-else-if="!searchResults.length"
                         title="No results found"
                         :text="results.length ? 'Every match is in this playlist already.' : `Nothing matches &quot;${searchQuery}&quot;.`"
+                        :action="suggestion && `Did you mean &quot;${suggestion}&quot;?`"
+                        @action="searchQuery = suggestion ?? ''"
                     />
                     <button
                         v-for="anime in searching ? [] : searchResults"

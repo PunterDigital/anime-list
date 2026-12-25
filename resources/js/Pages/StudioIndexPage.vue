@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
-import PaginationBar from '@/Components/PaginationBar.vue'
+import PaginationBar, { numbered, paged } from '@/Components/PaginationBar.vue'
 import type { StudioCard } from '@/types/anime'
 
 defineOptions({ layout: AppLayout })
@@ -88,9 +88,9 @@ function studioUrl(studio: StudioCard): string {
 </script>
 
 <template>
-    <Head :title="labels.heading">
+    <Head :title="numbered(labels.heading, studios.meta.current_page)">
         <meta name="description" :content="labels.description" />
-        <link rel="canonical" :href="route(labels.indexRoute)" />
+        <link rel="canonical" :href="paged(route(labels.indexRoute), studios.meta.current_page)" />
     </Head>
 
     <div>

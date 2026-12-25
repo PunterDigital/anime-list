@@ -20,13 +20,14 @@ const sortOptions = [
     { id: 'title_romaji', name: 'Title (A-Z)' },
     { id: '-title_romaji', name: 'Title (Z-A)' },
     { id: '-aired_from', name: 'Newest' },
+    { id: 'upcoming', name: 'Upcoming' },
     { id: 'aired_from', name: 'Oldest' },
 ]
 </script>
 
 <template>
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <p class="text-sm text-gray-400">
+        <p role="status" class="text-sm text-gray-400">
             {{ total.toLocaleString('en-US') }} results
         </p>
         <div class="flex items-center gap-3">

@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
-import PaginationBar from '@/Components/PaginationBar.vue'
+import PaginationBar, { numbered, paged } from '@/Components/PaginationBar.vue'
 import type { PersonCard } from '@/types/anime'
 
 defineOptions({ layout: AppLayout })
@@ -65,16 +65,16 @@ function personUrl(person: PersonCard): string {
 </script>
 
 <template>
-    <Head title="Voice Actors">
-        <meta name="description" content="Browse Japanese voice actors and their anime roles on AniTrack." />
-        <link rel="canonical" :href="route('people.index')" />
+    <Head :title="numbered('Voice Actors', people.meta.current_page)">
+        <meta name="description" content="Browse anime voice actors and their anime roles on AniTrack." />
+        <link rel="canonical" :href="paged(route('people.index'), people.meta.current_page)" />
     </Head>
 
     <div>
         <div class="mb-6">
             <h1 class="text-2xl font-bold text-gray-100 md:text-3xl">Voice Actors</h1>
             <p class="mt-1 text-sm text-gray-400">
-                Browse {{ people.meta.total.toLocaleString('en-US') }} Japanese voice actors.
+                Browse {{ people.meta.total.toLocaleString('en-US') }} voice actors.
             </p>
         </div>
 

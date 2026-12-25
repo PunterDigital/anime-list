@@ -6,6 +6,7 @@ use App\Models\Anime;
 use App\Models\CharacterVoiceActor;
 use App\Models\Person;
 use App\Services\FeatureFlagService;
+use App\Support\LastPage;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -37,11 +38,7 @@ class PeopleController extends Controller
             ->where('role_count', '>', 0);
 
         if ($search !== '') {
-            $like = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $search).'%';
-            $query->where(function ($q) use ($like) {
-                $q->where('name_full', 'like', $like)
-                    ->orWhere('name_native', 'like', $like);
-            });
+            $query->searchName($search);
         }
 
         $people = $query
@@ -49,6 +46,7 @@ class PeopleController extends Controller
             ->orderBy('name_full')
             ->paginate(48)
             ->withQueryString();
+        LastPage::orRedirect($people);
 
         return Inertia::render('PeopleIndexPage', [
             'people' => [
@@ -92,6 +90,7 @@ class PeopleController extends Controller
             ->orderByDesc('anime.season_year');
 
         $roles = $rolesQuery->paginate($perPage)->withQueryString();
+        LastPage::orRedirect($roles);
 
         // Role counts (lifetime, restricted to non-adult anime)
         $totalRoles = CharacterVoiceActor::query()

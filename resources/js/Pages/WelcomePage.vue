@@ -9,7 +9,7 @@ const props = defineProps<{
     totalAnime: number
 }>()
 
-const { query, results, isLoading, isError, retry } = useAnimeSearch()
+const { query, results, isLoading, isError, retry, suggestion } = useAnimeSearch()
 
 const displayed = computed<AnimeCard[]>(() => {
     if (query.value.trim().length >= 2) {
@@ -190,7 +190,7 @@ const stats = computed(() => [
                                 Searching...
                             </div>
                             <EmptyState v-else-if="showingSearch && isError" failed @action="retry" />
-                            <EmptyState v-else-if="showingSearch && displayed.length === 0" title="No results found" :text="`Nothing matches &quot;${query}&quot;. Try another title.`" />
+                            <EmptyState v-else-if="showingSearch && displayed.length === 0" title="No results found" :text="`Nothing matches &quot;${query}&quot;. Try another title.`" :action="suggestion && `Did you mean &quot;${suggestion}&quot;?`" @action="query = suggestion ?? ''" />
                             <div v-else class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-6">
                                 <Link
                                     v-for="anime in displayed"

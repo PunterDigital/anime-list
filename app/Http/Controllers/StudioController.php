@@ -6,6 +6,7 @@ use App\Http\Resources\AnimeCardResource;
 use App\Models\Anime;
 use App\Models\Studio;
 use App\Services\FeatureFlagService;
+use App\Support\LastPage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -74,8 +75,7 @@ class StudioController extends Controller
             ->withCount(['anime' => fn ($q) => $q->safeForWork()->visible()]);
 
         if ($search !== '') {
-            $like = '%'.str_replace(['%', '_'], ['\\%', '\\_'], $search).'%';
-            $query->where('name', 'like', $like);
+            $query->searchName($search);
         }
 
         $studios = $query
@@ -83,6 +83,7 @@ class StudioController extends Controller
             ->orderBy('name')
             ->paginate(48)
             ->withQueryString();
+        LastPage::orRedirect($studios);
 
         return Inertia::render('StudioIndexPage', [
             'kind' => $kind,
@@ -126,6 +127,7 @@ class StudioController extends Controller
             ->with(['genres', 'nextAiringEpisode'])
             ->paginate(24)
             ->withQueryString();
+        LastPage::orRedirect($paginator);
 
         $routeName = $kind === 'studio' ? 'studios.show' : 'producers.show';
         $label = $kind === 'studio' ? 'Studio' : 'Producer';

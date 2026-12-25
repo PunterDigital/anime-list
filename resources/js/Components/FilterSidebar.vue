@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import AppSelect from '@/Components/ui/AppSelect.vue'
 import { computed, ref } from 'vue'
+import { formatOptions, seasonOptions, statusOptions } from '@/lib/browseOptions'
 import { useFilterOptions } from '@/composables/useFilterOptions'
 import type { BrowseFilters, FilterOption } from '@/types/anime'
 
 const props = defineProps<{
     filters: BrowseFilters
     canClear: boolean
+    /** The studio that is on: its name is known before the whole list is here. */
+    studio: FilterOption | null
 }>()
 
 const root = ref<HTMLElement | null>(null)
@@ -17,7 +20,7 @@ const listStatus = computed(() => (failed.value ? "This didn't load. Close and o
 const genreOptions = computed<FilterOption[]>(() => genres.value
     ?? (props.filters.genre ? [{ id: props.filters.genre, name: props.filters.genre }] : []))
 const studioOptions = computed<FilterOption[]>(() => studios.value
-    ?? (props.filters.studio ? [{ id: props.filters.studio, name: 'Loading…' }] : []))
+    ?? (props.studio ? [props.studio] : []))
 
 function retryIfFailed() {
     if (failed.value) retry()
@@ -28,31 +31,6 @@ const emit = defineEmits<{
     apply: []
     clear: []
 }>()
-
-const formatOptions = [
-    { id: 'TV', name: 'TV' },
-    { id: 'TV_SHORT', name: 'TV Short' },
-    { id: 'MOVIE', name: 'Movie' },
-    { id: 'OVA', name: 'OVA' },
-    { id: 'ONA', name: 'ONA' },
-    { id: 'SPECIAL', name: 'Special' },
-    { id: 'MUSIC', name: 'Music' },
-]
-
-const statusOptions = [
-    { id: 'RELEASING', name: 'Airing' },
-    { id: 'FINISHED', name: 'Finished' },
-    { id: 'NOT_YET_RELEASED', name: 'Not Yet Aired' },
-    { id: 'CANCELLED', name: 'Cancelled' },
-    { id: 'HIATUS', name: 'Hiatus' },
-]
-
-const seasonOptions = [
-    { id: 'WINTER', name: 'Winter' },
-    { id: 'SPRING', name: 'Spring' },
-    { id: 'SUMMER', name: 'Summer' },
-    { id: 'FALL', name: 'Fall' },
-]
 
 const currentYear = new Date().getFullYear()
 const yearOptions = Array.from({ length: currentYear - 1939 }, (_, i) => ({

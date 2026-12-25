@@ -7,6 +7,9 @@ use App\Models\Anime;
 use App\Models\Genre;
 use App\Models\Studio;
 use App\Support\CardFields;
+use App\Support\LastPage;
+use Illuminate\Contracts\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\AllowedSort;
@@ -14,9 +17,13 @@ use Spatie\QueryBuilder\QueryBuilder;
 
 class AnimeQueryService
 {
+    public function __construct(private readonly CloseTitleSearch $closeTitles) {}
+
     public function browse(int $perPage = 24): array
     {
         $perPage = min(max($perPage, 1), 100);
+        // The first moment that hasn't come yet: aired_from is a day, without a time.
+        $tomorrow = now()->addDay()->toDateString();
 
         $paginator = QueryBuilder::for(
             Anime::query()->safeForWork()->visible()
@@ -51,14 +58,33 @@ class AnimeQueryService
                 AllowedSort::field('favourites'),
                 AllowedSort::field('title_romaji'),
                 AllowedSort::field('season_year'),
-                AllowedSort::field('aired_from'),
+                // Card 6681: Newest is about what can be watched. Someone who asked for titles
+                // that aren't out yet still gets them.
+                AllowedSort::callback('aired_from', function (Builder $query, bool $descending) use ($tomorrow) {
+                    if ($descending && ! in_array('NOT_YET_RELEASED', Arr::wrap(request()->input('filter.status')), true)) {
+                        $query->where('aired_from', '<', $tomorrow);
+                    }
+                    $query->orderBy('aired_from', $descending ? 'desc' : 'asc')->orderByDesc('popularity');
+                }),
+                AllowedSort::callback('upcoming', fn (Builder $query) => $query
+                    ->where('aired_from', '>=', $tomorrow)->orderBy('aired_from')->orderByDesc('popularity')),
             )
             ->defaultSort('-popularity')
             ->with(['genres', 'nextAiringEpisode'])
             ->paginate($perPage)
             ->withQueryString();
+        LastPage::orRedirect($paginator);
+
+        $search = request()->input('filter.search');
+        $studio = request()->input('filter.studio');
 
         return [
+            // Card 6680: only when the search itself is why nothing was found.
+            'suggestion' => is_string($search) && $paginator->isEmpty() && ! Anime::query()->safeForWork()->visible()->searchTitle($search)->exists()
+                ? $this->closeTitles->find($search, 1)['query'] ?? null
+                : null,
+            // The name for the filter's chip (card 6681); the full list is a download of its own.
+            'studio' => is_numeric($studio) ? Studio::query()->find((int) $studio, ['id', 'name']) : null,
             // The filter options come from FilterOptionsController (card 6406).
             'anime' => [
                 'data' => CardFields::only(AnimeCardResource::collection($paginator->getCollection())->resolve(), CardFields::BROWSE),

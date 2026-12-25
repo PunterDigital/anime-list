@@ -30,6 +30,8 @@ export function useAnimeSearch(query: Ref<string> = ref('')) {
         debouncedQuery,
         results,
         total,
+        answer: data,
+        suggestion: computed(() => data.value?.suggestion ?? undefined),
         // "Searching..." from the first letter until the first answer for these words; a refetch keeps it.
         isLoading: computed(() => query.value !== debouncedQuery.value || (isFetching.value && !data.value)),
         isError,

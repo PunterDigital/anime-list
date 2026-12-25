@@ -11,6 +11,9 @@ const publicApiEnabled = useFeature('public-api')
 const companyPagesEnabled = useFeature('company-pages')
 // Card 4481: the public blog.
 const blogEnabled = useFeature('blog')
+// Card 6680: these three pages had no link anywhere.
+const studioPages = useFeature('studio-pages')
+const peoplePages = useFeature('voice-actor-pages')
 </script>
 
 <template>
@@ -26,6 +29,9 @@ const blogEnabled = useFeature('blog')
                         <li><Link :href="route('seasonal')" class="text-gray-500 transition hover:text-gray-200">Seasonal</Link></li>
                         <li><Link :href="route('schedule')" class="text-gray-500 transition hover:text-gray-200">Schedule</Link></li>
                         <li><Link :href="route('top.rated')" class="text-gray-500 transition hover:text-gray-200">Top Anime</Link></li>
+                        <li v-if="studioPages"><Link :href="route('studios.index')" class="text-gray-500 transition hover:text-gray-200">Studios</Link></li>
+                        <li v-if="studioPages"><Link :href="route('producers.index')" class="text-gray-500 transition hover:text-gray-200">Producers</Link></li>
+                        <li v-if="peoplePages"><Link :href="route('people.index')" class="text-gray-500 transition hover:text-gray-200">Voice Actors</Link></li>
                         <li><Link :href="route('alternatives')" class="text-gray-500 transition hover:text-gray-200">MAL Alternatives</Link></li>
                         <li v-if="blogEnabled"><Link :href="route('blog.index')" class="text-gray-500 transition hover:text-gray-200">Blog</Link></li>
                         <li v-if="publicApiEnabled"><Link :href="route('developers')" class="text-gray-500 transition hover:text-gray-200">Developers</Link></li>

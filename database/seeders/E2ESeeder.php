@@ -323,6 +323,11 @@ class E2ESeeder extends Seeder
             'last_used_at' => '2026-01-03 04:30:00',
         ])->save();
 
+        // Card 6664: still on UTC without having picked it (schedule.spec.ts).
+        foreach (['zone-yes-e2e', 'zone-no-e2e'] as $username) {
+            User::factory()->create(['name' => 'Zone E2E', 'username' => $username, 'email' => "{$username}@example.com", 'timezone' => 'UTC']);
+        }
+
         // Card 6603: an empty list for ready-to-watch.spec.ts.
         User::factory()->create([
             'name' => 'Offline E2E',
@@ -363,6 +368,21 @@ class E2ESeeder extends Seeder
             'anime_id' => $kumo->id,
             'status' => UserAnimeList::STATUS_WATCHING,
         ]);
+
+        // Cards 6675 and 6716: a playlist with three anime for playlists.spec.ts and ssr.spec.ts.
+        $curator = User::factory()->create([
+            'name' => 'Playlist E2E',
+            'username' => 'playlist-e2e',
+            'email' => 'playlist-e2e@example.com',
+        ]);
+        app(FeatureFlagService::class)->activateForUser('playlists', $curator);
+        $playlist = $curator->playlists()->create(['title' => 'Watch order E2E', 'is_public' => true]);
+        foreach (['first', 'second', 'third'] as $i => $name) {
+            $playlist->items()->create([
+                'anime_id' => Anime::where('slug', "track-e2e-{$name}")->value('id'),
+                'position' => $i + 1,
+            ]);
+        }
 
         // Card 6669: an account with a reset link on its way (forgot-password.spec.ts).
         User::factory()->create([

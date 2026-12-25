@@ -414,6 +414,15 @@ as `php <that dir>/composer/composer.phar`.
   the shared `server_now` prop and UTC, and switches to the visitor's clock and zone after mount. Numbers need
   `toLocaleString('en-US')`, date-only values `timeZone: 'UTC'` (ESLint refuses a bare `toLocaleString()` in templates, admin pages excepted). `ssr.spec.ts` loads the public pages as a German
   visitor in Honolulu with a wrong clock and fails on "Hydration completed but contains mismatches".
+- Time zones (cards 6663, 6664): `useCountdown()` gives the viewer's `timeZone` (the account's, else the browser's; UTC in
+  the server HTML for guests) and formats in it. `/schedule` sends `slots` and the page puts them under local days with
+  `lib/timeZones.ts`; a guest's zone is unknown to PHP, so they get every hour that is in the week anywhere, and around Sunday
+  night two possible Mondays. `users.timezone_chosen_at` is null while nobody picked the zone: a UTC account like that is asked
+  once on /schedule (`TimeZoneQuestion.vue`). Never change someone's zone without a yes. Only you see it on your profile.
+  E2E: `openSchedule()` in `schedule.spec.ts` fixes the clock and the shows.
+- Airings (card 6683): `AiringScheduleStore` is the only way to write `airing_schedules`. AniList gives an airing a new id
+  when it plans an episode again, so the store removes the row with the old one; `(anime_id, episode)` is unique. The hourly
+  sync asks for 14 days, so next week is complete.
 - The public/private switch (card 6662) saves by itself through `useListVisibility()` and `PATCH /settings/list-visibility`,
   on My List and in Settings. "Save Profile" doesn't send it. Show anything that depends on it from `savedPublic`.
 - Changing list entries (cards 6666, 6667, 6714, 6672): pages show `currentEntries(props.entries)` or `currentEntryFor()` from
@@ -424,6 +433,13 @@ as `php <that dir>/composer/composer.phar`.
   `AppButton :loading` keeps its width and focus and swallows presses. The pressed look of all buttons is one rule in
   `app.css`. A failed Inertia request shows one toast (`networkError` in `app.ts`). E2E: `list-actions.spec.ts`; use its
   `trackSaves()`, since `networkidle` doesn't wait after the first load.
+- Share previews (card 6716): the root view prints every `og:*` and `twitter:*` tag from `App\Support\ShareTags`; never write
+  them in a page's `<Head>`. A page's own title, description and canonical link are picked up from the SSR head. Call `ShareTags::set()` in
+  the controller when the page has a picture or a better text, never for something private. The site's picture comes from
+  `node scripts/share-picture.mjs`; a new one gets a new file name. They only change on a first load, not on Inertia visits.
+- Playlists (card 6675): the slug is made once, so a rename keeps the address. Title, description and Public need Save; the items
+  save by themselves, one request after the other (`saveItems` in `PlaylistEditPage.vue`), since a new order has to match the items.
+  E2E: `playlists.spec.ts` as `playlist-e2e`.
 - My List under SSR (card 6282): the Share link is `route('profile.list', …)`, never `window.location`,
   and the first status tab comes from `page.url`, so the server and the browser draw the same list.
   `ssr.spec.ts` signs in as `shelf-e2e` and checks `/list` and `/list?status=watching`.

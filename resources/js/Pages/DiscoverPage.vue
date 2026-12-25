@@ -7,6 +7,7 @@ import EmptyState from '@/Components/EmptyState.vue'
 import CoverImage from '@/Components/CoverImage.vue'
 import ScoreBadge from '@/Components/ScoreBadge.vue'
 import SearchBar from '@/Components/SearchBar.vue'
+import ShioriBanner from '@/Components/ShioriBanner.vue'
 import { useCountdown } from '@/composables/useCountdown'
 import { useDiscoverMood, type DiscoverLength } from '@/composables/useDiscoverMood'
 import { useLazyPart } from '@/lib/lazyPart'
@@ -46,6 +47,7 @@ interface RecentlyUpdatedItem {
 }
 
 const props = defineProps<{
+    shiori: string
     continueWatching?: ListEntryResource[]
     moods: Mood[]
     trending: RowCard[]
@@ -132,17 +134,17 @@ function airedAgo(iso: string): string {
 
     <div class="space-y-20">
         <!-- Hero / Search -->
-        <section class="pt-6 pb-2 text-center">
+        <ShioriBanner :name="shiori" class="text-center md:min-h-96 md:text-left">
             <h1 class="text-4xl font-bold tracking-tight text-gray-100 sm:text-5xl">
                 AniTrack
             </h1>
-            <p class="mx-auto mt-3 max-w-xl text-base text-gray-400 sm:text-lg">
+            <p class="mt-3 text-base text-gray-300 sm:text-lg">
                 Discover, track and manage your anime.
             </p>
-            <div class="mx-auto mt-8 max-w-xl">
+            <div class="mt-8">
                 <SearchBar />
             </div>
-        </section>
+        </ShioriBanner>
 
         <!-- Continue watching: the box has the row's height, so nothing moves when it arrives. -->
         <section v-if="continueWatching" data-test="continue-watching">

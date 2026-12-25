@@ -183,7 +183,7 @@ test('shared links have a title, text and picture in the first HTML', async ({ r
     const share = async (path: string) => shareTags(await (await request.get(path)).text());
     const site = {
         'og:site_name': 'AniTrack',
-        'og:image': `${baseURL}/share/anitrack-2.jpg`,
+        'og:image': `${baseURL}/share/anitrack-3.jpg`,
         'og:image:width': '1200',
         'og:image:height': '630',
         'twitter:card': 'summary_large_image',
@@ -204,7 +204,7 @@ test('shared links have a title, text and picture in the first HTML', async ({ r
     });
     expect((await share('/user/visibility-e2e/list'))['og:title']).toBe("Visibility E2E's anime list, 1 title");
 
-    const picture = await request.get('/share/anitrack-2.jpg');
+    const picture = await request.get('/share/anitrack-3.jpg');
     expect(picture.headers()['content-type']).toBe('image/jpeg');
     expect((await picture.body()).length).toBeLessThan(300_000);
 });

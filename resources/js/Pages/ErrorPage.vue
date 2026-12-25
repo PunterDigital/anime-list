@@ -69,6 +69,16 @@ function reload() {
 
     <AppLayout v-if="layout">
         <section class="mx-auto max-w-3xl py-10 text-center" data-test="error-page">
+            <img
+                v-if="status === 404"
+                src="/shiori/not-found-896.webp"
+                srcset="/shiori/not-found-480.webp 480w, /shiori/not-found-896.webp 896w"
+                sizes="(min-width: 416px) 384px, calc(100vw - 2rem)"
+                width="896"
+                height="598"
+                alt="Shiori, AniTrack's mascot, lost with a map in her hands"
+                class="mx-auto mb-6 h-auto w-full max-w-sm rounded-lg"
+            />
             <p class="text-sm font-semibold uppercase tracking-wider text-primary-400">Error {{ status }}</p>
             <h1 class="mt-2 text-3xl font-bold text-gray-100 sm:text-4xl">{{ headings[status] ?? titles[status] }}</h1>
             <p class="mt-4 text-gray-400">{{ nextSteps[status] ?? descriptions[status] }}</p>

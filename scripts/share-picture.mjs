@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 
-const out = 'public/share/anitrack-2.jpg'
+const out = 'public/share/anitrack-3.jpg'
 const shiori = readFileSync('resources/brand/shiori-share.jpg').toString('base64')
 
 const html = `<style>

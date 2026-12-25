@@ -3,11 +3,13 @@ import AppLayout from '@/Layouts/AppLayout.vue'
 import PageHeader from '@/Components/PageHeader.vue'
 import AnimeCard from '@/Components/AnimeCard.vue'
 import SeasonSelector from '@/Components/SeasonSelector.vue'
+import ShioriBanner from '@/Components/ShioriBanner.vue'
 import type { SeasonalGroup, AnimeSeason, AdjacentSeasons } from '@/types/anime'
 
 defineOptions({ layout: AppLayout })
 
 defineProps<{
+    shiori: string
     groups: SeasonalGroup[]
     year: number
     season: AnimeSeason
@@ -31,15 +33,17 @@ function formatLabel(format: string): string {
     </Head>
 
     <div class="space-y-8">
-        <PageHeader title="Seasonal Anime">
-            <template #actions>
-                <SeasonSelector
-                    :year="year"
-                    :season="season"
-                    :adjacent-seasons="adjacentSeasons"
-                />
-            </template>
-        </PageHeader>
+        <ShioriBanner :name="shiori">
+            <PageHeader title="Seasonal Anime">
+                <template #actions>
+                    <SeasonSelector
+                        :year="year"
+                        :season="season"
+                        :adjacent-seasons="adjacentSeasons"
+                    />
+                </template>
+            </PageHeader>
+        </ShioriBanner>
 
         <div v-if="groups.length" class="space-y-10">
             <section v-for="(group, groupIndex) in groups" :key="group.format">

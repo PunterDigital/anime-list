@@ -51,6 +51,10 @@ test('a 404 page keeps the site layout and offers a way out', async ({ page }) =
     expect(response?.status()).toBe(404);
 
     await expect(page.getByRole('heading', { level: 1, name: "We couldn't find that page" })).toBeVisible();
+    // Card 7082: Shiori, already in the right size before the picture is there.
+    const shiori = page.getByRole('img', { name: /Shiori/ }).and(page.locator('[src*="not-found"]'));
+    await expect(shiori).toBeVisible();
+    await expect.poll(() => shiori.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
     // The navbar and footer are there.
     await expect(page.getByRole('link', { name: 'Seasonal' }).first()).toBeVisible();
     await expect(page.getByRole('link', { name: 'Privacy Policy' })).toBeVisible();
@@ -85,6 +89,7 @@ test('a hidden anime suggests other anime and never shows its own', async ({ pag
     await expect(alternatives.getByRole('link')).toHaveCount(2);
     await expect(alternatives.getByRole('link').first()).toContainText('Cowboy Bebop');
     await expect(page.getByText('Hidden E2E Show')).toHaveCount(0);
+    await expect(page.locator('img[src*="not-found"]')).toHaveCount(0);
     await expect(page.getByText('Hidden synopsis')).toHaveCount(0);
 
     await alternatives.getByRole('link').first().click();

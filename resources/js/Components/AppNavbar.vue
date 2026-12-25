@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { router } from '@inertiajs/vue3'
+import { computed, ref } from 'vue'
+import { router, usePage } from '@inertiajs/vue3'
 import type { User } from '@/types'
 import UserAvatar from '@/Components/UserAvatar.vue'
 import { useFeature } from '@/composables/useFeature'
+import { signInQuery } from '@/lib/signInQuery'
 
 defineProps<{
     user: User | null
@@ -12,6 +13,9 @@ defineProps<{
 
 const showPlaylists = useFeature('playlists')
 const showDropdown = ref(false)
+
+const page = usePage()
+const comeBack = computed(() => signInQuery(page.url, page.component))
 
 function closeDropdown() {
     setTimeout(() => { showDropdown.value = false }, 150)
@@ -83,8 +87,8 @@ function handleLogout() {
                     </div>
                 </template>
                 <template v-else>
-                    <Link :href="route('login')" class="text-gray-400 hover:text-gray-100 transition">Login</Link>
-                    <Link :href="route('register')" class="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg transition text-sm">Sign Up</Link>
+                    <Link :href="route('login', comeBack)" class="text-gray-400 hover:text-gray-100 transition">Login</Link>
+                    <Link :href="route('register', comeBack)" class="bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-lg transition text-sm">Sign Up</Link>
                 </template>
             </div>
         </div>

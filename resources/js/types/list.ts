@@ -9,6 +9,7 @@ export interface ListEntryResource {
     anime_id: number
     status: ListStatus
     score: number | null
+    /** 1 to 10; 0 and null both mean "no score", so test for truth, not for null (card 6671). */
     display_score: number | null
     progress: number
     rewatch_count: number

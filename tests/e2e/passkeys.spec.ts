@@ -61,9 +61,11 @@ test('add a passkey, sign in with it, then remove it', async ({ page }) => {
 
     // Sign out by dropping the session, then sign back in with the new passkey.
     await page.context().clearCookies();
-    await page.goto('/login');
+    // From the header, it comes back to the page the visitor was on (card 6688).
+    await page.goto('/anime/cowboy-bebop');
+    await page.getByRole('navigation').getByRole('link', { name: 'Login' }).click();
     await page.getByRole('button', { name: 'Sign in with a passkey' }).click();
-    await expect(page).not.toHaveURL(/\/login/);
+    await expect(page).toHaveURL(/\/anime\/cowboy-bebop$/);
 
     await page.goto('/settings');
     await expect(page.locator('input[type="email"]')).toHaveValue('e2e@example.com');

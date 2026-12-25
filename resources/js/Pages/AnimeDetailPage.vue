@@ -23,9 +23,7 @@ import { statusDotClass } from '@/composables/useLibraryTheme'
 defineOptions({ layout: AppLayout })
 
 interface OgMeta {
-    title: string
     description: string
-    image: string | null
     url: string
     noindex: boolean
 }
@@ -275,15 +273,6 @@ function franchiseLabel(entry: SeasonEntry): string {
         <meta name="description" :content="og.description" />
         <meta v-if="og.noindex" name="robots" content="noindex,follow" />
         <link rel="canonical" :href="og.url" />
-        <meta property="og:title" :content="og.title" />
-        <meta property="og:description" :content="og.description" />
-        <meta v-if="og.image" property="og:image" :content="og.image" />
-        <meta property="og:url" :content="og.url" />
-        <meta property="og:type" content="website" />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" :content="og.title" />
-        <meta name="twitter:description" :content="og.description" />
-        <meta v-if="og.image" name="twitter:image" :content="og.image" />
     </Head>
 
     <div class="-mx-4 -mt-6">
@@ -458,10 +447,14 @@ function franchiseLabel(entry: SeasonEntry): string {
                     <AppButton label="Add to List" size="small" @click="openEditModal" />
                 </template>
                 <template v-else>
-                    <div class="text-sm text-gray-400">
+                    <div class="min-w-0 flex-1 text-sm text-gray-400">
+                        <Link :href="route('register', { redirect: page.url })" class="text-primary-400 transition hover:text-primary-300">Create a free account</Link>
+                        or
                         <Link :href="route('login', { redirect: page.url })" class="text-primary-400 transition hover:text-primary-300">Sign in</Link>
                         to track this anime
                     </div>
+                    <!-- The same button as for a member, in the same place (card 6688). -->
+                    <AppButton label="Add to List" size="small" :href="route('register', { redirect: page.url })" />
                 </template>
             </div>
 

@@ -167,6 +167,48 @@ test('a blog post arrives rendered with its meta tags and JSON-LD', async ({ pag
     expect(errors).toEqual([]);
 });
 
+// Card 6716: what Discord, WhatsApp and X show for a shared link. One of each tag, in the
+// first HTML; a page without its own gets the title, text and address from its <Head>.
+function shareTags(html: string): Record<string, string> {
+    const found: Record<string, string> = {};
+    for (const [, name, content] of html.matchAll(/<meta (?:property|name)="((?:og|twitter):[^"]+)" content="([^"]*)">/g)) {
+        expect(found[name!], `${name} is there once`).toBeUndefined();
+        found[name!] = content!.replaceAll('&#039;', "'").replaceAll('&amp;', '&');
+    }
+    expect(html.match(/"(og|twitter):/g)).toHaveLength(Object.keys(found).length);
+    return found;
+}
+
+test('shared links have a title, text and picture in the first HTML', async ({ request, baseURL }) => {
+    const share = async (path: string) => shareTags(await (await request.get(path)).text());
+    const site = {
+        'og:site_name': 'AniTrack',
+        'og:image': `${baseURL}/share/anitrack-1.png`,
+        'og:image:width': '1200',
+        'og:image:height': '630',
+        'twitter:card': 'summary_large_image',
+    };
+
+    expect(await share('/')).toMatchObject({ ...site, 'og:title': 'AniTrack: discover, track and manage your anime' });
+    expect(await share('/anime?page=2')).toMatchObject({
+        ...site,
+        'og:title': 'Browse & Search Anime — AniTrack',
+        'og:description': 'Browse, search and discover anime by title, genre, format, season, and more on AniTrack.',
+        'og:url': `${baseURL}/anime`,
+    });
+    expect(await share('/schedule')).toMatchObject({ ...site, 'og:description': 'See what anime is airing this week on AniTrack.' });
+    expect(await share('/playlist/watch-order-e2e')).toMatchObject({
+        'og:title': 'Watch order E2E',
+        'og:description': 'By playlist-e2e, 3 anime.',
+        'og:url': `${baseURL}/playlist/watch-order-e2e`,
+    });
+    expect((await share('/user/visibility-e2e/list'))['og:title']).toBe("Visibility E2E's anime list, 1 title");
+
+    const picture = await request.get('/share/anitrack-1.png');
+    expect(picture.headers()['content-type']).toBe('image/png');
+    expect((await picture.body()).length).toBeLessThan(300_000);
+});
+
 // Card 5704: the trailer facade is in the server HTML (no player iframe), and the
 // page hydrates onto it without a mismatch.
 test('an anime page with a trailer arrives with the play button, not the player', async ({ page, request }) => {

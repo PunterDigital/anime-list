@@ -18,6 +18,8 @@ type Change = { progress?: number, status?: ListStatus }
 
 interface Queue {
     waiting: Change | null
+    /** Someone chose a status, so the result needs no explaining. */
+    picked: boolean
     done: Promise<void>
 }
 
@@ -84,20 +86,30 @@ export async function entrySettled(id: number): Promise<void> {
 
 /**
  * Shows the change at once and saves it. A failure puts the entry back to what the server
- * last said and calls `onError`.
+ * last said and calls `onError`. `onSaved` gets the result once every waiting change is in.
  */
-export function changeEntry(id: number, change: Change, alsoShow: Change, onError: () => void) {
+export function changeEntry(
+    id: number,
+    change: Change,
+    alsoShow: Change,
+    onError: () => void,
+    onSaved?: (entry: ListEntryResource, picked: boolean) => void,
+) {
     shown.set(id, { ...shown.get(id), ...change, ...alsoShow })
 
     const running = queues.get(id)
     if (running) {
-        running.waiting = { ...running.waiting, ...change }
+        // A status that hasn't been sent yet is moved on by the +1 after it.
+        const moved = running.waiting?.status && alsoShow.status ? { status: alsoShow.status } : {}
+        running.waiting = { ...running.waiting, ...change, ...moved }
+        running.picked ||= change.status !== undefined
         return
     }
 
-    const queue: Queue = { waiting: change, done: Promise.resolve() }
+    const queue: Queue = { waiting: change, picked: change.status !== undefined, done: Promise.resolve() }
     queues.set(id, queue)
     queue.done = (async () => {
+        let result: ListEntryResource | null = null
         try {
             while (queue.waiting) {
                 const patch = queue.waiting
@@ -105,13 +117,16 @@ export function changeEntry(id: number, change: Change, alsoShow: Change, onErro
                 const { data } = await http.patch<ListEntryResource>(`/api/list/${id}`, patch)
                 if (queues.get(id) !== queue) return
                 rememberEntry(data)
+                result = data
             }
         } catch {
+            result = null
             if (queues.get(id) === queue) onError()
         } finally {
             if (queues.get(id) === queue) {
                 queues.delete(id)
                 shown.delete(id)
+                if (result) onSaved?.(result, queue.picked)
             }
         }
     })()

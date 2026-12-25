@@ -1,11 +1,16 @@
 <script setup lang="ts">
-import { useToast, type ToastSeverity } from '@/composables/useToast'
+import { useToast, type ShownToast, type ToastSeverity } from '@/composables/useToast'
 
 // Card 4272: replaces PrimeVue's <Toast position="top-right">. Each message
 // is role="alert" with aria-live="assertive", as PrimeVue's were, so screen
 // readers read it when it appears. Below the header on wide screens; at the bottom on
 // phones, where the top is the header or a dialog's close button.
 const toast = useToast()
+
+function runAction(message: ShownToast) {
+    toast.remove(message.id)
+    message.action?.run()
+}
 
 // Solid, so the text reads over any banner behind it (card 6715).
 const tones: Record<ToastSeverity, string> = {
@@ -40,6 +45,10 @@ const rings: Record<ToastSeverity, string> = {
                 aria-atomic="true"
                 class="pointer-events-auto grid overflow-hidden rounded-lg border bg-gray-900 shadow-lg shadow-black/40"
                 :class="tones[message.severity]"
+                @mouseenter="toast.hold(message.id, true)"
+                @mouseleave="toast.hold(message.id, false)"
+                @focusin="toast.hold(message.id, true)"
+                @focusout="toast.hold(message.id, false)"
             >
                 <div data-ui="toast-content" class="flex items-start gap-2 p-3">
                     <svg data-ui="toast-icon" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true" class="size-[1.125rem] shrink-0">
@@ -52,6 +61,16 @@ const rings: Record<ToastSeverity, string> = {
                         <div data-ui="toast-summary" class="text-base font-medium">{{ message.summary }}</div>
                         <div v-if="message.detail" data-ui="toast-detail" class="text-sm font-medium leading-[21px] text-white">{{ message.detail }}</div>
                     </div>
+                    <button
+                        v-if="message.action"
+                        type="button"
+                        data-ui="toast-action"
+                        class="shrink-0 rounded-md px-2 text-sm font-semibold leading-6 text-white underline underline-offset-4 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2"
+                        :class="rings[message.severity]"
+                        @click="runAction(message)"
+                    >
+                        {{ message.action.label }}
+                    </button>
                     <button
                         type="button"
                         aria-label="Close"

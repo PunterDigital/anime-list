@@ -407,6 +407,8 @@ as `php <that dir>/composer/composer.phar`.
   extra weight is worth it, run `npm run build && UPDATE_SIZE_LIMITS=1 npx playwright test --project=ssr size-limits`
   and commit the JSON, so the raise shows in the PR (say why there). JS sizes match the live site within 2%; the HTML
   is smaller than live, because the E2E data has few titles. Google's script waiting for the page is `google-tag.spec.ts`.
+- Too many JS files on a page: helpers of a few hundred bytes that several pages share go into one `shared` file
+  (`SMALL_SHARED` in `vite.config.ts`). Add a new one there before raising `jsFiles` (card 6679).
 - Smaller HTML (card 6406): the route list is printed once, by `@routes`. `ziggy.skip-route-function` keeps Ziggy's
   19 KB `route()` out of it (`app.ts` puts the bundled one on `window`), `ssr.ts` takes the `ziggy` prop out before
   the page data is written, and `app.blade.php` does the same when SSR doesn't answer. A route name our JS uses but
@@ -443,6 +445,16 @@ as `php <that dir>/composer/composer.phar`.
   `AppButton :loading` keeps its width and focus and swallows presses. The pressed look of all buttons is one rule in
   `app.css`. A failed Inertia request shows one toast (`networkError` in `app.ts`). E2E: `list-actions.spec.ts`; use its
   `trackSaves()`, since `networkidle` doesn't wait after the first load.
+- List rules (cards 6668, 6677, 6673): `UserListService` completes an entry only when that save raised the progress to the
+  total and nobody picked another status in it; a save with only a higher progress moves a planned or ready title to Watching
+  (`useListEntries.addEpisode` shows the same before the answer: keep the two alike). Add and edit share `ChecksListEntry`
+  (episode limit, date order, messages); the dialog shows a 422's messages at the field. Show and add up episodes with
+  `watchedEpisodes()` / `sumWatchedEpisodes()`: some old rows are over the total. Remove is a soft delete with Undo
+  (`POST /api/list/{entry}/restore`). Toasts take an `action` and stay while they have the pointer or the focus.
+  E2E: `list-rules.spec.ts`.
+- Home's "Continue watching" (card 6679, flag `continue-watching`): `UserListService::continueWatching()`, drawn by
+  `ContinueWatchingRow.vue`, which downloads only when the page got entries. The `continueWatching` prop is left out for guests
+  and empty lists. The order is settled when the row appears. E2E: `continue-watching.spec.ts`.
 - Share previews (card 6716): the root view prints every `og:*` and `twitter:*` tag from `App\Support\ShareTags`; never write
   them in a page's `<Head>`. A page's own title, description and canonical link are picked up from the SSR head. Call `ShareTags::set()` in
   the controller when the page has a picture or a better text, never for something private. The site's picture comes from

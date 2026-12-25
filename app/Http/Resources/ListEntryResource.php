@@ -17,7 +17,7 @@ class ListEntryResource extends JsonResource
             'status' => $this->status,
             'score' => $this->score,
             'display_score' => $this->score,
-            'progress' => $this->progress,
+            'progress' => $this->resource->watchedEpisodes(),
             'rewatch_count' => $this->rewatch_count,
             'is_rewatching' => $this->is_rewatching,
             'started_at' => $this->started_at?->toDateString(),

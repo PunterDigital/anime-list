@@ -42,6 +42,7 @@ class AnimePageCacheTest extends TestCase
             $season = Anime::factory()->create([
                 'title_romaji' => "Big Franchise Season {$n}",
                 'synopsis' => $long,
+                'episodes' => 24,
                 'is_adult' => false,
             ]);
             $season->genres()->attach($genres->pluck('id'));

@@ -305,9 +305,12 @@ class E2ESeeder extends Seeder
             'list_is_public' => true,
             'created_at' => '2026-01-02 03:00:00',
         ]);
+        // No total: 1,234 of 12 episodes would count as 12 (card 6677).
+        $endless = $this->ratingTitle('Endless E2E Show', 'endless-e2e-show');
+        $endless->forceFill(['episodes' => null, 'popularity' => 0])->save();
         UserAnimeList::factory()->create([
             'user_id' => $far->id,
-            'anime_id' => $kumo->id,
+            'anime_id' => $endless->id,
             'status' => UserAnimeList::STATUS_WATCHING,
             'progress' => 1234,
         ]);
@@ -362,7 +365,24 @@ class E2ESeeder extends Seeder
             ]);
         }
         $this->ratingTitle('Track E2E New', 'track-e2e-new');
+        $this->ratingTitle('Rules E2E Show', 'rules-e2e-show');
+        User::factory()->create(['name' => 'Rules E2E', 'username' => 'rules-e2e', 'email' => 'rules-e2e@example.com']);
         app(FeatureFlagService::class)->activateForUser('playlists', $tracker);
+
+        // Card 6679: home's "Continue watching" (continue-watching.spec.ts).
+        $watcher = User::factory()->create(['name' => 'Watcher E2E', 'username' => 'watcher-e2e', 'email' => 'watcher-e2e@example.com']);
+        app(FeatureFlagService::class)->activateForUser('continue-watching', $watcher);
+        app(FeatureFlagService::class)->activateForUser('picked-for-you', $watcher);
+        foreach (['Older' => ['watching', 3], 'Newer' => ['watching', 10], 'Planned' => ['plan_to_watch', 0]] as $name => [$status, $progress]) {
+            UserAnimeList::factory()->create([
+                'user_id' => $watcher->id,
+                'anime_id' => $this->ratingTitle("Continue E2E {$name}", 'continue-e2e-'.strtolower($name))->id,
+                'status' => $status,
+                'progress' => $progress,
+                'score' => 0,
+                'updated_at' => now()->subDays($name === 'Older' ? 5 : 2),
+            ]);
+        }
 
         // Card 6662: switches the list between public and private (list-visibility.spec.ts).
         $visibility = User::factory()->create([

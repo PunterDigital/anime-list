@@ -13,6 +13,8 @@ export interface ToastMessage {
     life?: number
     /** A new toast with the same key takes the place of the old one. */
     key?: string
+    /** A button in the toast; pressing it closes the toast. */
+    action?: { label: string, run: () => void }
 }
 
 export interface ShownToast extends Required<Pick<ToastMessage, 'severity'>>, Omit<ToastMessage, 'severity'> {
@@ -23,6 +25,8 @@ export interface ToastStore {
     messages: ShownToast[]
     add(message: ToastMessage): void
     remove(id: number): void
+    /** Keeps a toast open while someone points at it or has the focus in it; `false` starts its time again. */
+    hold(id: number, held: boolean): void
     removeAll(): void
 }
 
@@ -42,15 +46,22 @@ export function createToast() {
             const { severity = 'info', summary, detail } = message
             const same = store.messages.find((m) => m.severity === severity && m.summary === summary && m.detail === detail)
             const id = same?.id ?? ++next
-            if (same) clearTimeout(timers.get(id))
+            // Its button does what the newest one would.
+            if (same) Object.assign(same, message)
             else {
                 const replaced = message.key && store.messages.find((m) => m.key === message.key)
                 if (replaced) store.remove(replaced.id)
                 if (store.messages.length >= MAX_SHOWN) store.remove(store.messages[0]!.id)
                 store.messages.push({ ...message, severity, id })
             }
-            if (message.life && typeof window !== 'undefined') {
-                timers.set(id, setTimeout(() => store.remove(id), message.life))
+            store.hold(id, false)
+        },
+        hold(id: number, held: boolean) {
+            clearTimeout(timers.get(id))
+            timers.delete(id)
+            const life = store.messages.find((m) => m.id === id)?.life
+            if (!held && life && typeof window !== 'undefined') {
+                timers.set(id, setTimeout(() => store.remove(id), life))
             }
         },
         remove(id: number) {

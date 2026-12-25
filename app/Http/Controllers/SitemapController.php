@@ -38,6 +38,10 @@ class SitemapController extends Controller
         $urls[] = $this->url(route('terms'), 'monthly', '0.3');
         $urls[] = $this->url(route('privacy'), 'monthly', '0.3');
 
+        if (app(FeatureFlagService::class)->active('site-stats', null)) {
+            $urls[] = $this->url(route('stats'), 'daily', '0.5');
+        }
+
         // Company pages are only reachable by crawlers once the flag is on
         // for everyone (guests), so list them under the same condition.
         if (app(FeatureFlagService::class)->active('company-pages', null)) {

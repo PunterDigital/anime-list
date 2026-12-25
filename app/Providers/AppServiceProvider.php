@@ -149,5 +149,7 @@ class AppServiceProvider extends ServiceProvider
         Feature::define('blog', fn ($user) => false);
         Feature::define('continue-watching', fn ($user) => false);
         Feature::define('account-deletion', fn ($user) => false);
+        // Card 7037: /stats, totals from everyone's lists.
+        Feature::define('site-stats', fn ($user) => false);
     }
 }

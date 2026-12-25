@@ -18,6 +18,6 @@ export async function hits(page: Page, rules: string[]): Promise<string[]> {
 /** Every public page, each with the flags the seeder switches on. */
 export const PUBLIC_PAGES = [
     '/', '/anime', '/anime/airing-e2e-show', '/seasonal', '/top', '/top/popular', '/schedule', '/people', '/people/voice-e2e', '/studios',
-    '/login', '/register', '/forgot-password', '/welcome', '/contact', '/about', '/how-it-works', '/alternatives', '/developers', '/terms', '/privacy',
+    '/login', '/register', '/forgot-password', '/welcome', '/contact', '/about', '/how-it-works', '/alternatives', '/developers', '/terms', '/privacy', '/stats',
     '/blog', '/blog/welcome-to-the-anitrack-blog', '/user/shelf-e2e', '/user/shelf-e2e/list', '/nope',
 ];

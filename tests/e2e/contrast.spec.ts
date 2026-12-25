@@ -8,7 +8,7 @@ const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.mi
 
 const PAGES = [
     '/', '/anime', '/anime/airing-e2e-show', '/seasonal', '/top', '/top/popular', '/schedule', '/people', '/studios',
-    '/login', '/register', '/welcome', '/contact', '/about', '/how-it-works', '/alternatives', '/developers', '/terms', '/privacy',
+    '/login', '/register', '/forgot-password', '/welcome', '/contact', '/about', '/how-it-works', '/alternatives', '/developers', '/terms', '/privacy',
     '/blog', '/blog/welcome-to-the-anitrack-blog', '/user/shelf-e2e', '/user/shelf-e2e/list', '/nope',
 ];
 

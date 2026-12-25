@@ -15,7 +15,7 @@ export function useFlashToast() {
     function show(flash: unknown) {
         const { message, status } = (flash ?? {}) as { message?: string | null; status?: string | null }
         if (!message) return
-        toast.add({ severity: SEVERITIES[status ?? 'success'] ?? 'info', summary: message, life: 4000 })
+        toast.add({ severity: SEVERITIES[status ?? 'success'] ?? 'info', summary: message, life: 6000 })
     }
 
     // Every visit, not a watcher on the prop: Inertia keeps a prop that arrives with the same

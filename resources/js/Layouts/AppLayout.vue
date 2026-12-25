@@ -20,7 +20,8 @@ useFlashToast()
         <main class="container mx-auto px-4 py-6">
             <slot />
         </main>
-        <AdBanner />
+        <!-- The reset page's address holds a one-time link: no outside script there (card 6669). -->
+        <AdBanner v-if="page.component !== 'ResetPasswordPage'" />
         <AppFooter />
         <AppToast />
     </div>

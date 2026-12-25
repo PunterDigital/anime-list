@@ -3,8 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Resources\ScheduleDayResource;
-use App\Models\AiringSchedule;
-use App\Models\UserAnimeList;
+use App\Services\ScheduleService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
@@ -12,6 +11,8 @@ use Inertia\Response;
 
 class ScheduleController extends Controller
 {
+    public function __construct(private readonly ScheduleService $schedule) {}
+
     public function __invoke(Request $request): Response
     {
         $week = max(0, min(1, (int) $request->query('week', 0)));
@@ -19,28 +20,10 @@ class ScheduleController extends Controller
 
         [$firstMonday, $lastMonday, $from, $until] = $this->window($request, $week);
 
-        $query = AiringSchedule::query()
-            ->with(['anime:id,slug,title_romaji,title_english,cover_image_medium,average_score'])
-            ->where('airs_at', '>=', $from)
-            ->where('airs_at', '<', $until)
-            // Card 5719: the airing sync stores rows for every title in the
-            // catalogue, adult ones included. Leave out adult, admin-NSFW and
-            // hidden titles like the catalogue pages do; on "My list" an NSFW
-            // title the viewer added themselves stays, as on their list.
-            ->whereHas('anime', fn ($q) => $myListOnly
-                ? $q->where('is_adult', false)->visible()
-                : $q->safeForWork()->visible())
-            ->orderBy('airs_at')
-            ->orderBy('id');
-
-        if ($myListOnly) {
-            $listAnimeIds = UserAnimeList::where('user_id', auth()->id())
-                ->pluck('anime_id');
-            $query->whereIn('anime_id', $listAnimeIds);
-        }
+        $slots = $this->schedule->between($from, $until, $myListOnly ? $request->user() : null)->get();
 
         return Inertia::render('SchedulePage', [
-            'slots' => ScheduleDayResource::collection($query->get())->resolve($request),
+            'slots' => ScheduleDayResource::collection($slots)->resolve($request),
             'weekOffset' => $week,
             'firstMonday' => $firstMonday,
             'lastMonday' => $lastMonday,
@@ -67,10 +50,9 @@ class ScheduleController extends Controller
         $zone = $request->user()?->timezone;
 
         if ($zone !== null) {
-            $date = $monday(now()->setTimezone($zone));
-            $start = Carbon::parse($date, $zone);
+            $own = $this->schedule->week($zone, $week);
 
-            return [$date, $date, $start->copy()->utc(), $start->copy()->addWeek()->utc()];
+            return [$own['monday'], $own['monday'], $own['from'], $own['until']];
         }
 
         $first = $monday(now()->subHours(12));

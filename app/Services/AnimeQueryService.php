@@ -19,13 +19,18 @@ class AnimeQueryService
 {
     public function __construct(private readonly CloseTitleSearch $closeTitles) {}
 
-    public function browse(int $perPage = 24): array
+    /**
+     * The listable titles with the filters and sorts of the current request, for
+     * /anime and the public API.
+     *
+     * @return QueryBuilder<Anime>
+     */
+    public function query(): QueryBuilder
     {
-        $perPage = min(max($perPage, 1), 100);
         // The first moment that hasn't come yet: aired_from is a day, without a time.
         $tomorrow = now()->addDay()->toDateString();
 
-        $paginator = QueryBuilder::for(
+        return QueryBuilder::for(
             Anime::query()->safeForWork()->visible()
         )
             ->allowedFilters(
@@ -73,8 +78,13 @@ class AnimeQueryService
                     ->where('aired_from', '>=', $tomorrow)->orderBy('aired_from')->orderByDesc('popularity')),
             )
             ->defaultSort('-popularity')
-            ->with(['genres', 'nextAiringEpisode'])
-            ->paginate($perPage)
+            ->with(['genres', 'nextAiringEpisode']);
+    }
+
+    public function browse(int $perPage = 24): array
+    {
+        $paginator = $this->query()
+            ->paginate(min(max($perPage, 1), 100))
             ->withQueryString();
         LastPage::orRedirect($paginator);
 

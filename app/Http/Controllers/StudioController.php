@@ -71,8 +71,7 @@ class StudioController extends Controller
 
         $query = Studio::query()
             ->where('is_animation_studio', $isAnimationStudio)
-            ->whereHas('anime', fn ($q) => $q->safeForWork()->visible())
-            ->withCount(['anime' => fn ($q) => $q->safeForWork()->visible()]);
+            ->withListableAnime();
 
         if ($search !== '') {
             $query->searchName($search);

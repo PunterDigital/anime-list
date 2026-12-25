@@ -5,14 +5,22 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AnimeResource;
 use App\Models\Anime;
+use App\Services\AnimeRatingService;
+use App\Services\FeatureFlagService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class AnimeController extends Controller
 {
+    public function __construct(
+        private readonly AnimeRatingService $ratings,
+        private readonly FeatureFlagService $flags,
+    ) {}
+
     /**
      * Show an anime by its slug, with its related collections loaded.
      */
-    public function show(Anime $anime): JsonResponse
+    public function show(Request $request, Anime $anime): JsonResponse
     {
         if ($anime->isHidden()) {
             return $this->unavailable();
@@ -20,14 +28,14 @@ class AnimeController extends Controller
 
         $anime->load(['genres', 'studios', 'externalIds', 'nextAiringEpisode']);
 
-        return response()->json(new AnimeResource($anime));
+        return $this->detail($request, $anime);
     }
 
     /**
      * Show an anime by its AniList ID — the primary lookup path used by the
      * Chrome extension when the user is viewing an AniList page.
      */
-    public function showByAnilistId(int $anilistId): JsonResponse
+    public function showByAnilistId(Request $request, int $anilistId): JsonResponse
     {
         $anime = Anime::where('anilist_id', $anilistId)
             ->with(['genres', 'studios', 'externalIds', 'nextAiringEpisode'])
@@ -41,7 +49,18 @@ class AnimeController extends Controller
             return $this->unavailable();
         }
 
-        return response()->json(new AnimeResource($anime));
+        return $this->detail($request, $anime);
+    }
+
+    /** The AniTrack rating is null until enough people have scored the title, as on its page. */
+    private function detail(Request $request, Anime $anime): JsonResponse
+    {
+        return response()->json([
+            ...(new AnimeResource($anime))->resolve($request),
+            'anitrack_rating' => $this->flags->active('anitrack-rating', $request->user())
+                ? $this->ratings->forAnime($anime->id)
+                : null,
+        ]);
     }
 
     /**

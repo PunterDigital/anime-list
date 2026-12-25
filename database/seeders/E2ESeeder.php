@@ -469,6 +469,19 @@ class E2ESeeder extends Seeder
             'status' => UserAnimeList::STATUS_WATCHING,
         ]);
 
+        // Card 6933: an admin deletes this one (delete-account.spec.ts).
+        $removed = User::factory()->create([
+            'name' => 'Removed E2E',
+            'username' => 'removed-e2e',
+            'email' => 'removed-e2e@example.com',
+            'created_at' => now()->subYear(),
+        ]);
+        UserAnimeList::factory()->create([
+            'user_id' => $removed->id,
+            'anime_id' => $kumo->id,
+            'status' => UserAnimeList::STATUS_WATCHING,
+        ]);
+
         // Card 6676: shelf-e2e's list has more genres than one line fits, each on two titles: 001-036.
         // Not on all 125: they are on /top too, whose HTML has a size limit.
         $genres = collect([

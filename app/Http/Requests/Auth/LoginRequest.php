@@ -50,7 +50,7 @@ class LoginRequest extends FormRequest
     /**
      * Attempt to authenticate the request's credentials.
      *
-     * @return User|null an account its owner closed, when these are its credentials (card 6697): nobody is signed in then
+     * @return User|null an account that was closed, when these are its credentials (card 6697): nobody is signed in then
      *
      * @throws ValidationException
      */

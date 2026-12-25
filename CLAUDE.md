@@ -521,7 +521,9 @@ as `php <that dir>/composer/composer.phar`.
   and signs in: a spec about the button switches it off (`isConditionalMediationAvailable`, `passkeys.spec.ts`).
 - Deleting your own account (card 6697, flag `account-deletion`): `AccountDeletionService`. Closing soft-deletes the user
   and sets `users.closed_at`; signing in within 14 days leads to `/restore-account`; `accounts:erase-closed` (daily) erases
-  it after that. An account an admin deleted has no `closed_at`, and nothing restores or erases it. A new table with user
+  it after that. Delete in Admin (card 6933) does the same with `closed_by_admin`: an email goes out, `/restore-account` then only
+  offers a download (`AccountDataExportService`), and nobody can bring it back. Accounts an admin deleted before Dec 25, 2026 have no
+  `closed_at`, and nothing restores or erases them. Links in emails: `App\Support\SiteUrl`. A new table with user
   data needs a cascading foreign key, or a line in `erase()`: `AccountDeletionTest` finds every `user_id` column by itself, but
   not other links (`features.scope`, tokens, reset tokens). Admins can't close their own account.
 - Forgot password (card 6669): the request only queues `SendPasswordResetLink`, so known and unknown addresses get the same

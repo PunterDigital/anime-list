@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 // Card 6697. The leaver-e2e account (one title, public list) closes and comes back. The erasing
 // after 14 days is in Pest (AccountDeletionTest).
@@ -78,6 +79,36 @@ test('an admin is told why not', async ({ page }) => {
     await expect(section.getByRole('button')).toHaveCount(0);
 
     expect(errors).toEqual([]);
+});
+
+// Card 6933.
+test('an account that an admin deletes can only be downloaded', async ({ page, browser }) => {
+    const errors = collectErrors(page);
+    await signIn(page, 'e2e-admin@example.com', 'e2e-password');
+    await page.goto('/admin/users?search=removed-e2e');
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(page.locator('[data-test="delete-warning"]')).toContainText('is erased in 14 days');
+    await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+    await expect(page.getByText(/Removed E2E's account is closed, and everything in it is erased on \w+ \d+, \d{4}\. We've emailed them/)).toBeVisible();
+
+    const theirs = await (await browser.newContext()).newPage();
+    const theirErrors = collectErrors(theirs);
+    await signIn(theirs, 'removed-e2e@example.com', 'password');
+    await expect(theirs.getByRole('heading', { name: 'Your account is being deleted' })).toBeVisible();
+    await expect(theirs.getByRole('button', { name: 'Bring my account back' })).toHaveCount(0);
+    const [download] = await Promise.all([
+        theirs.waitForEvent('download'),
+        theirs.getByRole('link', { name: 'Download my data' }).click(),
+    ]);
+    expect(download.suggestedFilename()).toBe('anitrack-data.json');
+    const data = JSON.parse(readFileSync(await download.path(), 'utf8'));
+    expect(data.list[0].title).toBe('Kumo E2E Show');
+    await theirs.goto('/list');
+    await expect(theirs).toHaveURL(/\/login/);
+
+    expect(theirErrors).toEqual([]);
+    expect(errors).toEqual([]);
+    await theirs.context().close();
 });
 
 test('the privacy policy promises the erasing only where people have the button', async ({ page }) => {

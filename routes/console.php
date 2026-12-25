@@ -128,8 +128,8 @@ Schedule::command('api-tokens:prune-unused')
         Log::error('Pruning unused API tokens failed');
     });
 
-// Accounts their owners closed 14 days ago go for good (card 6697). An account that an admin
-// deleted is never one of these.
+// Accounts closed 14 days ago go for good, by their owner (card 6697) or by an admin (card 6933).
+// One that an admin deleted before card 6933 is never one of these.
 Schedule::command('accounts:erase-closed')
     ->dailyAt('03:45')
     ->timezone('UTC')

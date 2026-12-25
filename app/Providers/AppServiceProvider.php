@@ -8,6 +8,7 @@ use App\Services\AniListClient;
 use App\Services\FeatureFlagService;
 use App\Support\ApiTokenLifetime;
 use App\Support\ShareTags;
+use App\Support\SiteUrl;
 use App\Support\TooManyTries;
 use GuzzleHttp\Client;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -75,20 +76,10 @@ class AppServiceProvider extends ServiceProvider
         // Sign-up, password change and reset (card 6689).
         Password::defaults(fn () => Password::min(8)->rules([new NotCommonPassword]));
 
-        // Built from APP_URL, never from the request's Host header, and always https on the
-        // live site: Forge's APP_URL says http:// (card 6669).
-        ResetPassword::createUrlUsing(function (object $notifiable, string $token) {
-            $root = rtrim((string) config('app.url'), '/');
-
-            if (app()->isProduction()) {
-                $root = preg_replace('#^http://#', 'https://', $root);
-            }
-
-            return $root.route('password.reset', [
-                'token' => $token,
-                'email' => $notifiable->getEmailForPasswordReset(),
-            ], absolute: false);
-        });
+        ResetPassword::createUrlUsing(fn (object $notifiable, string $token): string => SiteUrl::route('password.reset', [
+            'token' => $token,
+            'email' => $notifiable->getEmailForPasswordReset(),
+        ]));
 
         $email = fn (Request $request): string => is_string($request->input('email')) ? Str::lower(trim($request->input('email'))) : '';
 

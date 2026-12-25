@@ -6,18 +6,31 @@ import { useFormErrors } from '@/composables/useFormErrors'
 
 defineOptions({ layout: AppLayout })
 
-// Card 6697: the right password or passkey, for an account its owner closed.
-defineProps<{ name: string; erased_on: string }>()
+// The right password or passkey, for a closed account: its owner can bring it back (card 6697), or
+// only download their data if an admin deleted it (card 6933).
+defineProps<{ name: string; erased_on: string; can_restore: boolean }>()
 
 const form = useForm({})
 const { throttle } = useFormErrors(form)
 </script>
 
 <template>
-    <Head title="Bring your account back?">
+    <Head :title="can_restore ? 'Bring your account back?' : 'Your account is being deleted'">
         <meta name="robots" content="noindex,nofollow" />
     </Head>
-    <div class="max-w-md mx-auto mt-16 space-y-6">
+    <div v-if="!can_restore" class="max-w-md mx-auto mt-16 space-y-6">
+        <h1 class="text-2xl font-bold">Your account is being deleted</h1>
+        <p class="text-gray-300">
+            Hi {{ name }}. We closed this account, and it can't be opened again. Everything in it is erased on
+            <strong>{{ erased_on }}</strong>.
+        </p>
+        <p class="text-gray-300">
+            Until then you can download your data: your profile, your list with every score, date and note, and your playlists.
+        </p>
+        <!-- A plain link: Inertia can't receive a file. -->
+        <AppButton :href="route('account.download')" external label="Download my data" />
+    </div>
+    <div v-else class="max-w-md mx-auto mt-16 space-y-6">
         <h1 class="text-2xl font-bold">Bring your account back?</h1>
         <p class="text-gray-300">
             Hi {{ name }}. You closed this account. Everything in it is still here, and is erased on

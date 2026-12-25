@@ -77,8 +77,9 @@ class PasskeyController extends Controller
         // loads deleted users, so the package's event gets one): refuse it here.
         $user = $passkey->user;
 
-        // Unless its owner closed it: then they can bring it back (card 6697).
-        if ($user instanceof User && $accounts->isRestorable($user)) {
+        // Unless it was closed less than 14 days ago: then they can bring it back (card 6697), or
+        // download their data if an admin closed it (card 6933).
+        if ($user instanceof User && $accounts->isClosed($user)) {
             ClosedAccountSession::put($request, $user, $request->remember());
 
             return response()->json(['redirect' => route('account.restore')]);

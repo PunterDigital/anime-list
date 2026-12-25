@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Settings;
 
+use App\Mail\AccountDeletionScheduled;
 use App\Models\Anime;
 use App\Models\BlogPost;
 use App\Models\ContactMessage;
@@ -15,9 +16,11 @@ use App\Models\UserAnimeRecommendation;
 use App\Services\AccountDeletionService;
 use App\Services\AnimeRatingService;
 use App\Services\FeatureFlagService;
+use App\Support\SiteUrl;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -164,6 +167,7 @@ class AccountDeletionTest extends TestCase
         $this->assertSoftDeleted($user);
         $this->get('/restore-account')->assertInertia(fn (Assert $page) => $page
             ->component('RestoreAccountPage')
+            ->where('can_restore', true)
             ->where('erased_on', 'January 8, 2027'));
 
         $this->post('/restore-account')->assertRedirect('/list');
@@ -257,15 +261,13 @@ class AccountDeletionTest extends TestCase
         $this->assertSame(0, User::where('username', 'leaver')->sole()->animeList()->withTrashed()->count());
     }
 
-    public function test_an_account_that_an_admin_deleted_stays_and_cant_be_brought_back(): void
+    public function test_an_account_that_an_admin_deleted_before_card_6933_stays_and_cant_be_brought_back(): void
     {
         $user = $this->fullAccount('removed');
         $rows = $this->rowsOf($user);
-        $this->actingAsAdmin();
-        $this->delete(route('admin.users.destroy', $user))->assertRedirect();
-        $this->assertSoftDeleted($user);
+        // What Delete in Admin did until then.
+        $user->delete();
         $this->assertNull($user->fresh()->closed_at);
-        $this->post('/logout');
 
         $this->post('/login', ['email' => 'removed@example.com', 'password' => 'password'])->assertSessionHasErrors('email');
         $this->get('/restore-account')->assertRedirect('/login');
@@ -277,6 +279,104 @@ class AccountDeletionTest extends TestCase
 
         $this->assertSoftDeleted($user);
         $this->assertSame($rows, $this->rowsOf($user));
+    }
+
+    public function test_an_account_that_an_admin_deletes_can_only_be_downloaded_and_is_erased_after_14_days(): void
+    {
+        Mail::fake();
+        $user = $this->fullAccount('removed');
+        $this->travelTo('2026-12-25 12:00:00');
+        $this->actingAsAdmin();
+        $this->delete(route('admin.users.destroy', $user))
+            ->assertSessionHas('message', "{$user->name}'s account is closed, and everything in it is erased on January 8, 2027. We've emailed them about it.")
+            ->assertSessionMissing('status');
+        $this->assertSoftDeleted($user);
+        Mail::assertQueued(AccountDeletionScheduled::class, fn (AccountDeletionScheduled $mail) => $mail->hasTo('removed@example.com'));
+        $this->post('/logout');
+        $this->get('/user/removed')->assertNotFound();
+
+        // Without signing in there is nothing to download.
+        $this->get('/restore-account/download')->assertRedirect('/login');
+
+        $this->post('/login', ['email' => 'removed@example.com', 'password' => 'password'])->assertRedirect('/restore-account');
+        $this->assertGuest();
+        $this->get('/restore-account')->assertInertia(fn (Assert $page) => $page
+            ->component('RestoreAccountPage')
+            ->where('can_restore', false)
+            ->where('erased_on', 'January 8, 2027'));
+
+        $data = $this->get('/restore-account/download')->assertOk()->assertDownload('anitrack-data.json')->json();
+        $this->assertSame('removed@example.com', $data['account']['email']);
+        $this->assertCount(1, $data['list']);
+        $this->assertSame(['score' => 8, 'notes' => 'Mine'], ['score' => $data['list'][0]['score'], 'notes' => $data['list'][0]['notes']]);
+        $this->assertSame('Picks of removed', $data['playlists'][0]['title']);
+        $this->assertSame(['Start here'], array_column($data['playlists'][0]['items'], 'note'));
+        $this->assertStringNotContainsString($user->password, json_encode($data));
+
+        // A crafted request doesn't open it either.
+        $this->post('/restore-account')->assertRedirect('/login');
+        $this->assertGuest();
+        $this->assertSoftDeleted($user);
+        $this->assertNull(app(AccountDeletionService::class)->restore($user->id));
+
+        $this->travelTo('2027-01-08 12:00:00');
+        $this->post('/login', ['email' => 'removed@example.com', 'password' => 'password'])->assertSessionHasErrors('email');
+        $this->artisan('accounts:erase-closed')->assertSuccessful();
+        $this->assertDatabaseMissing('users', ['id' => $user->id]);
+        $this->assertSame([0], array_values(array_unique($this->rowsOf($user))));
+    }
+
+    public function test_a_passkey_also_leads_to_the_download_and_not_into_the_account(): void
+    {
+        $user = User::factory()->create();
+        $passkey = $this->registerPasskey($user);
+        app(AccountDeletionService::class)->close($user, byAdmin: true);
+
+        $this->signInWith($passkey)->assertOk()->assertJsonPath('redirect', route('account.restore'));
+        $this->assertGuest();
+        $this->get('/restore-account/download')->assertOk();
+        $this->post('/restore-account')->assertRedirect('/login');
+        $this->assertGuest();
+    }
+
+    public function test_someone_who_closed_and_reopened_their_account_can_still_be_deleted_by_an_admin(): void
+    {
+        $user = User::factory()->create();
+        $accounts = app(AccountDeletionService::class);
+        $accounts->close($user);
+        $user = $accounts->restore($user->id);
+        $this->assertFalse($user->fresh()->closed_by_admin);
+
+        $accounts->close($user, byAdmin: true);
+        $this->assertNull($accounts->restore($user->id));
+    }
+
+    public function test_the_admin_is_told_when_the_email_cant_be_sent(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAsAdmin();
+        Mail::shouldReceive('to')->andThrow(new RuntimeException('down'));
+
+        $this->delete(route('admin.users.destroy', $user))
+            ->assertSessionHas('status', 'error')
+            ->assertSessionHas('message', fn (string $message) => str_contains($message, "The email to {$user->email} could not be sent"));
+        $this->assertSoftDeleted($user);
+        $this->assertTrue($user->fresh()->closed_by_admin);
+    }
+
+    public function test_the_email_names_the_date_and_links_to_the_sign_in_page_over_https(): void
+    {
+        config(['app.url' => 'http://anitrack.app']);
+        $this->app['env'] = 'production';
+        $url = SiteUrl::route('login');
+        $this->app['env'] = 'testing';
+        $this->assertSame('https://anitrack.app/login', $url);
+
+        $mail = new AccountDeletionScheduled('removed', 'January 8, 2027', $url);
+        $mail->assertHasSubject('Your AniTrack account will be deleted on January 8, 2027');
+        $mail->assertSeeInHtml('https://anitrack.app/login');
+        $mail->assertSeeInText('January 8, 2027');
+        $mail->assertSeeInText('removed');
     }
 
     public function test_an_open_account_is_never_erased(): void
@@ -310,7 +410,7 @@ class AccountDeletionTest extends TestCase
         UserAnimeList::factory()->for($user)->for($anime)->create(['score' => 8, 'notes' => 'Mine']);
         UserAnimeList::factory()->for($user)->for(Anime::factory())->create()->delete();
         $playlist = Playlist::create(['user_id' => $user->id, 'title' => "Picks of {$name}", 'is_public' => true]);
-        $playlist->items()->create(['anime_id' => $anime->id, 'position' => 1]);
+        $playlist->items()->create(['anime_id' => $anime->id, 'position' => 1, 'note' => 'Start here']);
         $gone = Playlist::create(['user_id' => $user->id, 'title' => "Old picks of {$name}", 'is_public' => false]);
         $gone->delete();
         UserAnimeRecommendation::create(['user_id' => $user->id, 'anime_id' => $anime->id, 'score' => 1, 'strategy' => 'x', 'rank' => 1, 'computed_at' => now()]);

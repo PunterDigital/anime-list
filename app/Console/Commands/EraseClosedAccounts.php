@@ -11,7 +11,7 @@ class EraseClosedAccounts extends Command
 {
     protected $signature = 'accounts:erase-closed';
 
-    protected $description = 'Erase accounts that their owners closed '.AccountDeletionService::GRACE_DAYS.' days ago (card 6697)';
+    protected $description = 'Erase accounts that were closed '.AccountDeletionService::GRACE_DAYS.' days ago (card 6697)';
 
     public function handle(AccountDeletionService $accounts): int
     {

@@ -6,7 +6,7 @@ import { useFeature } from '@/composables/useFeature'
 defineOptions({ layout: AppLayout })
 
 // Card 6697: the new promises are only true with the button in Settings. Until then the policy
-// is the old one, because an account that an admin deletes is not erased.
+// is the old one.
 const canDeleteInSettings = useFeature('account-deletion')
 // Card 7037: names the totals on /stats once that page is on.
 const siteStats = useFeature('site-stats')
@@ -80,6 +80,9 @@ const siteStats = useFeature('site-stats')
                 </p>
                 <p class="text-gray-400 leading-relaxed">
                     If you delete your account, it closes at once: your profile, list and playlists are no longer on the site. For 14 days you can sign in to bring it back. After those 14 days, a daily job permanently erases your account, list, scores, notes, playlists, passkeys and API tokens.
+                </p>
+                <p class="text-gray-400 leading-relaxed">
+                    If we delete your account, we email you. It closes at once too, but you can't bring it back. For 14 days you can sign in to download your data, and then we erase everything in the same way.
                 </p>
                 <p class="text-gray-400 leading-relaxed">
                     Messages you sent through the contact form are kept separately, with the name and email address you gave there, so we can answer them. Ask us if you want those removed too.

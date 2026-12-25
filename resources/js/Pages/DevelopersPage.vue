@@ -18,6 +18,12 @@ const ERROR_EXAMPLE = `{
   }
 }`
 
+const PAGE_EXAMPLE = `{
+  "data": [ … ],
+  "total": 187,
+  "meta": { "current_page": 2, "last_page": 8, "per_page": 24 }
+}`
+
 const props = defineProps<{
     apiBaseUrl: string
 }>()
@@ -33,12 +39,18 @@ interface Endpoint {
     example: string
 }
 
+type Param = NonNullable<Endpoint['params']>[number]
+
 interface Section {
     id: string
     title: string
     endpoints: Endpoint[]
 }
 
+const PAGING: Param[] = [
+    { name: 'page', in: 'query', type: 'integer', notes: 'Page number, from 1' },
+    { name: 'per_page', in: 'query', type: 'integer', notes: '1–100, default 24' },
+]
 
 const sections: Section[] = [
     {
@@ -132,6 +144,29 @@ const sections: Section[] = [
   -H "Authorization: Bearer YOUR_TOKEN"`,
             },
             {
+                id: 'browse',
+                method: 'GET',
+                path: '/anime',
+                title: 'Browse the catalogue',
+                auth: 'bearer',
+                description: 'Titles with the same filters and sorts as the Browse page, one page at a time. Separate several values with commas. An unknown filter or sort answers 400 with the ones you can use.',
+                params: [
+                    { name: 'filter[search]', in: 'query', type: 'string', notes: 'Words from a title' },
+                    { name: 'filter[genre]', in: 'query', type: 'string', notes: 'Genre names; a title has to have all of them' },
+                    { name: 'filter[format]', in: 'query', type: 'string', notes: 'Any of TV, TV_SHORT, MOVIE, OVA, ONA, SPECIAL, MUSIC' },
+                    { name: 'filter[status]', in: 'query', type: 'string', notes: 'Any of RELEASING, FINISHED, NOT_YET_RELEASED, CANCELLED, HIATUS' },
+                    { name: 'filter[season]', in: 'query', type: 'string', notes: 'WINTER, SPRING, SUMMER or FALL' },
+                    { name: 'filter[season_year]', in: 'query', type: 'integer', notes: 'One year' },
+                    { name: 'filter[year_from]', in: 'query', type: 'integer', notes: 'This year or later' },
+                    { name: 'filter[year_to]', in: 'query', type: 'integer', notes: 'This year or earlier' },
+                    { name: 'filter[studio]', in: 'query', type: 'integer', notes: 'Studio IDs; any of them' },
+                    { name: 'sort', in: 'query', type: 'string', notes: 'popularity, average_score, trending, favourites, title_romaji, season_year, aired_from or upcoming. A minus in front turns the order around. Default -popularity; -aired_from leaves out what has not aired yet' },
+                    ...PAGING,
+                ],
+                example: `curl -g "{BASE}/anime?filter[genre]=Action,Drama&filter[year_from]=2020&sort=-average_score" \\
+  -H "Authorization: Bearer YOUR_TOKEN"`,
+            },
+            {
                 id: 'anime-by-anilist',
                 method: 'GET',
                 path: '/anime/anilist/{anilistId}',
@@ -150,11 +185,136 @@ const sections: Section[] = [
                 path: '/anime/{slug}',
                 title: 'Get anime by slug',
                 auth: 'bearer',
-                description: 'Full anime detail with genres, studios and external IDs.',
+                description: 'Full anime detail with genres, studios, external IDs and the next episode (next_airing_episode, null when none is planned). anitrack_rating is the average score on AniTrack with the number of scores, or null until 10 people have scored the title. The lookup by AniList ID returns the same fields.',
                 params: [
                     { name: 'slug', in: 'path', type: 'string', required: true },
                 ],
                 example: `curl {BASE}/anime/demon-slayer-kimetsu-no-yaiba \\
+  -H "Authorization: Bearer YOUR_TOKEN"`,
+            },
+        ],
+    },
+    {
+        id: 'seasons-and-charts',
+        title: 'Season, Schedule and Top Lists',
+        endpoints: [
+            {
+                id: 'season',
+                method: 'GET',
+                path: '/season',
+                title: 'Get a season',
+                auth: 'bearer',
+                description: 'The titles of one season, most popular first. Without year and season you get the current one. The answer also names the seasons before and after it (previous, next).',
+                params: [
+                    { name: 'year', in: 'query', type: 'integer', notes: 'From 1940 to two years from now' },
+                    { name: 'season', in: 'query', type: 'string', notes: 'WINTER, SPRING, SUMMER or FALL' },
+                    ...PAGING,
+                ],
+                example: `curl "{BASE}/season?year=2026&season=FALL" \\
+  -H "Authorization: Bearer YOUR_TOKEN"`,
+            },
+            {
+                id: 'schedule',
+                method: 'GET',
+                path: '/schedule',
+                title: 'Get the airing schedule',
+                auth: 'bearer',
+                description: 'Episodes that air in one week, in order of time. The week runs from Monday to Monday in the time zone of your account, which is in the answer (timezone, from, until).',
+                params: [
+                    { name: 'week', in: 'query', type: 'integer', notes: '0 for this week (default), 1 for next week' },
+                    { name: 'my_list', in: 'query', type: 'boolean', notes: '1 for only the titles on your list' },
+                    { name: 'page', in: 'query', type: 'integer', notes: 'Page number, from 1' },
+                    { name: 'per_page', in: 'query', type: 'integer', notes: '1–200, default 100' },
+                ],
+                example: `curl "{BASE}/schedule?week=1&my_list=1" \\
+  -H "Authorization: Bearer YOUR_TOKEN"`,
+            },
+            {
+                id: 'top-rated',
+                method: 'GET',
+                path: '/top/rated',
+                title: 'Get the 100 best rated titles',
+                auth: 'bearer',
+                description: 'In the order of the Top Anime page. The order follows bayesian_score.',
+                params: [
+                    ...PAGING,
+                ],
+                example: `curl "{BASE}/top/rated?per_page=10" \\
+  -H "Authorization: Bearer YOUR_TOKEN"`,
+            },
+            {
+                id: 'top-popular',
+                method: 'GET',
+                path: '/top/popular',
+                title: 'Get the 100 most popular titles',
+                auth: 'bearer',
+                description: 'In the order of the Most Popular page.',
+                params: [
+                    ...PAGING,
+                ],
+                example: `curl "{BASE}/top/popular?per_page=10" \\
+  -H "Authorization: Bearer YOUR_TOKEN"`,
+            },
+        ],
+    },
+    {
+        id: 'studios-and-people',
+        title: 'Studios and Voice Actors',
+        endpoints: [
+            {
+                id: 'studios',
+                method: 'GET',
+                path: '/studios',
+                title: 'Find a studio',
+                auth: 'bearer',
+                description: 'Studios and producers, the ones with the most titles first. is_animation_studio is false for a producer.',
+                params: [
+                    { name: 'search', in: 'query', type: 'string', notes: 'Words from the name' },
+                    ...PAGING,
+                ],
+                example: `curl "{BASE}/studios?search=bones" \\
+  -H "Authorization: Bearer YOUR_TOKEN"`,
+            },
+            {
+                id: 'studio',
+                method: 'GET',
+                path: '/studios/{slug}',
+                title: 'Get a studio with its titles',
+                auth: 'bearer',
+                description: 'The studio, and its titles under anime, most popular first. Paging applies to the titles.',
+                params: [
+                    { name: 'slug', in: 'path', type: 'string', required: true },
+                    ...PAGING,
+                ],
+                example: `curl "{BASE}/studios/bones" \\
+  -H "Authorization: Bearer YOUR_TOKEN"`,
+            },
+            {
+                id: 'people',
+                method: 'GET',
+                path: '/people',
+                title: 'Find a voice actor',
+                auth: 'bearer',
+                description: 'Voice actors, the ones with the most roles first.',
+                params: [
+                    { name: 'search', in: 'query', type: 'string', notes: 'Words from the name, in any order' },
+                    ...PAGING,
+                ],
+                example: `curl "{BASE}/people?search=kana+hanazawa" \\
+  -H "Authorization: Bearer YOUR_TOKEN"`,
+            },
+            {
+                id: 'person',
+                method: 'GET',
+                path: '/people/{slug}',
+                title: 'Get a voice actor with their roles',
+                auth: 'bearer',
+                description: 'The person, and under roles the anime, the character and the language of each role. Paging applies to the roles.',
+                params: [
+                    { name: 'slug', in: 'path', type: 'string', required: true },
+                    ...PAGING,
+                ],
+                example: `curl "{BASE}/people/kana-hanazawa" \\
   -H "Authorization: Bearer YOUR_TOKEN"`,
             },
         ],
@@ -240,6 +400,10 @@ const sections: Section[] = [
                     { name: 'status', in: 'body', type: 'string' },
                     { name: 'score', in: 'body', type: 'integer', notes: '0–10' },
                     { name: 'progress', in: 'body', type: 'integer' },
+                    { name: 'started_at', in: 'body', type: 'date' },
+                    { name: 'completed_at', in: 'body', type: 'date' },
+                    { name: 'notes', in: 'body', type: 'string', notes: 'Max 2000 chars' },
+                    { name: 'is_private', in: 'body', type: 'boolean' },
                     { name: 'is_rewatching', in: 'body', type: 'boolean' },
                     { name: 'rewatch_count', in: 'body', type: 'integer' },
                     { name: 'tags', in: 'body', type: 'string[]' },
@@ -270,6 +434,7 @@ const tocSections = computed(() => [
     { id: 'overview', title: 'Overview' },
     { id: 'authentication', title: 'Getting a Token' },
     { id: 'making-requests', title: 'Making Requests' },
+    { id: 'pages', title: 'Pages' },
     { id: 'rate-limits', title: 'Rate Limits' },
     { id: 'errors', title: 'Errors' },
     { id: 'versioning', title: 'Versioning' },
@@ -332,7 +497,7 @@ const methodBadge: Record<Endpoint['method'], string> = {
                 <PageHeader title="Developers">AniTrack API</PageHeader>
                 <p class="mt-3 max-w-2xl text-gray-400">
                     The AniTrack public API lets third-party integrations read and manage your
-                    list on your behalf. All endpoints are versioned and served from
+                    list on your behalf, and look things up in the catalogue. All endpoints are versioned and served from
                     <code class="rounded bg-gray-900 px-1.5 py-0.5 text-primary-300">{{ apiBaseUrl }}</code>.
                 </p>
             </header>
@@ -385,12 +550,23 @@ const methodBadge: Record<Endpoint['method'], string> = {
                 </p>
             </section>
 
+            <!-- Pages -->
+            <section id="pages" class="space-y-3 scroll-mt-6">
+                <h2 class="text-xl font-semibold">Pages</h2>
+                <p class="text-gray-400 leading-relaxed">
+                    Lists come one page at a time. <code>total</code> counts every page together, and
+                    a page past the last one is empty. Hidden and adult titles are left out of these
+                    lists, as on the site.
+                </p>
+                <CodeBlock label="A page of a list" :code="PAGE_EXAMPLE" />
+            </section>
+
             <!-- Rate limits -->
             <section id="rate-limits" class="space-y-3 scroll-mt-6">
                 <h2 class="text-xl font-semibold">Rate Limits</h2>
                 <p class="text-gray-400 leading-relaxed">
                     Authenticated endpoints are capped at <strong>60 requests / minute</strong> per
-                    token. The token-issuance endpoint is capped at
+                    account. The token-issuance endpoint is capped at
                     <strong>5 requests / minute</strong> per email and per IP to deter credential
                     stuffing. Exceeding these limits returns <code class="rounded bg-gray-900 px-1.5 py-0.5">429 Too Many Requests</code>.
                 </p>

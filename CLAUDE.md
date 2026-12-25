@@ -146,6 +146,11 @@ as `php <that dir>/composer/composer.phar`.
   CSRF exemption safe (it lives in `routes/web.php`, so sessions still run). Don't put `web`
   back in that list; a web page that needs data uses its own session routes (`api/list`, ...).
   Pest: `PublicApiTest::test_a_signed_in_session_without_a_token_is_refused`.
+- The catalogue in `/api/v1` (card 7045): browse, season, schedule, top lists, studios and people use the queries of the pages
+  (`AnimeQueryService::query()`, `ScheduleService`, `Anime::topRated()` / `mostPopular()`, `Studio::withListableAnime()`,
+  `Person::listableRoles()`), so change what may be listed there, not in a controller. Lists answer `data`, `total` and `meta`
+  (`PagesResults`), sorted by id last so no title is on two pages; past the end is an empty page. Studios and people follow their
+  pages' flags. `DevelopersPageTest` fails when a route is missing from the Developers page. E2E: `public-api.spec.ts`.
 - Security headers (card 5533): `SecurityHeaders` (web group) sends HSTS (`max-age=31536000`, no
   includeSubDomains/preload yet), nosniff, Referrer-Policy, Permissions-Policy and the CSP
   (`frame-ancestors 'none'`). No X-Frame-Options: Forge's nginx already adds SAMEORIGIN (and

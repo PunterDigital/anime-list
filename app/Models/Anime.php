@@ -369,6 +369,23 @@ class Anime extends Model
         return $query->where('season_year', $year)->where('season', $season);
     }
 
+    /** The order of /top. */
+    public function scopeTopRated(Builder $query): Builder
+    {
+        return $query->safeForWork()->visible()
+            ->where('bayesian_score', '>', 0)
+            ->orderByDesc('bayesian_score')
+            ->orderByDesc('id');
+    }
+
+    /** The order of /top/popular. */
+    public function scopeMostPopular(Builder $query): Builder
+    {
+        return $query->safeForWork()->visible()
+            ->orderByDesc('popularity')
+            ->orderByDesc('id');
+    }
+
     public function scopeByFormat(Builder $query, string $format): Builder
     {
         return $query->where('format', $format);

@@ -13,8 +13,11 @@ use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\AnimeController;
 use App\Http\Controllers\Api\V1\AnimeController as ApiAnimeController;
 use App\Http\Controllers\Api\V1\AuthController as ApiAuthController;
+use App\Http\Controllers\Api\V1\CatalogueController as ApiCatalogueController;
 use App\Http\Controllers\Api\V1\ListController as ApiListController;
+use App\Http\Controllers\Api\V1\PersonController as ApiPersonController;
 use App\Http\Controllers\Api\V1\SearchController as ApiSearchController;
+use App\Http\Controllers\Api\V1\StudioController as ApiStudioController;
 use App\Http\Controllers\Api\V1\UserController as ApiUserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\NewPasswordController;
@@ -266,6 +269,22 @@ Route::prefix('api/v1')->name('api.v1.')->middleware('throttle:api')->group(func
 
         // Current user
         Route::get('/user', [ApiUserController::class, 'me'])->name('user.me');
+
+        // Lists of titles (card 7045)
+        Route::get('/anime', [ApiCatalogueController::class, 'index'])->name('anime.index');
+        Route::get('/season', [ApiCatalogueController::class, 'season'])->name('season');
+        Route::get('/schedule', [ApiCatalogueController::class, 'schedule'])->name('schedule');
+        Route::get('/top/rated', [ApiCatalogueController::class, 'topRated'])->name('top.rated');
+        Route::get('/top/popular', [ApiCatalogueController::class, 'topPopular'])->name('top.popular');
+
+        Route::middleware('feature:studio-pages')->group(function () {
+            Route::get('/studios', [ApiStudioController::class, 'index'])->name('studios.index');
+            Route::get('/studios/{studio:slug}', [ApiStudioController::class, 'show'])->name('studios.show');
+        });
+        Route::middleware('feature:voice-actor-pages')->group(function () {
+            Route::get('/people', [ApiPersonController::class, 'index'])->name('people.index');
+            Route::get('/people/{person:slug}', [ApiPersonController::class, 'show'])->name('people.show');
+        });
 
         // Anime lookup
         Route::get('/anime/search', ApiSearchController::class)->name('anime.search');

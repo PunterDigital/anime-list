@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\BlogPost;
 use App\Services\FeatureFlagService;
 use App\Support\BlogImages;
+use App\Support\ShareTags;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -61,7 +62,7 @@ class BlogController extends Controller
         ]);
     }
 
-    public function show(Request $request, string $slug): Response
+    public function show(Request $request, ShareTags $share, string $slug): Response
     {
         $this->ensureVisible($request);
 
@@ -75,6 +76,15 @@ class BlogController extends Controller
         $image = $post->socialImageUrl();
         $preview = ! $post->isLive();
 
+        $share->set(
+            title: $post->seo_title ?: $post->title,
+            description: $description,
+            image: $image,
+            wide: true,
+            size: $image ? BlogImages::dimensionsFromUrl($image) : null,
+            type: 'article',
+        );
+
         return Inertia::render('BlogPostPage', [
             'post' => [
                 ...$this->card($post),
@@ -86,7 +96,6 @@ class BlogController extends Controller
                 'title' => $post->seo_title ?: $post->title,
                 'description' => $description,
                 'url' => $url,
-                'image' => $image,
                 'feed' => route('blog.feed'),
                 'published_time' => $post->published_at?->toIso8601String(),
                 'modified_time' => $post->updated_at?->toIso8601String(),

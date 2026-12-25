@@ -431,6 +431,13 @@ as `php <that dir>/composer/composer.phar`.
   `watchedEpisodes()` / `sumWatchedEpisodes()`: some old rows are over the total. Remove is a soft delete with Undo
   (`POST /api/list/{entry}/restore`). Toasts take an `action` and stay while they have the pointer or the focus.
   E2E: `list-rules.spec.ts`.
+- Share previews (card 6716): the root view prints every `og:*` and `twitter:*` tag from `App\Support\ShareTags`; never write
+  them in a page's `<Head>`. A page's own title, description and canonical link are picked up from the SSR head. Call `ShareTags::set()` in
+  the controller when the page has a picture or a better text, never for something private. The site's picture comes from
+  `node scripts/share-picture.mjs`; a new one gets a new file name. They only change on a first load, not on Inertia visits.
+- Playlists (card 6675): the slug is made once, so a rename keeps the address. Title, description and Public need Save; the items
+  save by themselves, one request after the other (`saveItems` in `PlaylistEditPage.vue`), since a new order has to match the items.
+  E2E: `playlists.spec.ts` as `playlist-e2e`.
 - My List under SSR (card 6282): the Share link is `route('profile.list', …)`, never `window.location`,
   and the first status tab comes from `page.url`, so the server and the browser draw the same list.
   `ssr.spec.ts` signs in as `shelf-e2e` and checks `/list` and `/list?status=watching`.

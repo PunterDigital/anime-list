@@ -30,6 +30,21 @@ class PlaylistTest extends TestCase
         $this->assertSame('best-of-2024-2', $second->slug);
     }
 
+    public function test_a_renamed_playlist_keeps_its_slug(): void
+    {
+        $playlist = Playlist::factory()->create(['title' => 'Best of 2024']);
+        $playlist->update(['title' => 'Best of 2025']);
+
+        $this->assertSame('best-of-2024', $playlist->fresh()->slug);
+    }
+
+    public function test_a_deleted_playlists_title_can_be_used_again(): void
+    {
+        Playlist::factory()->create(['title' => 'Best of 2024'])->delete();
+
+        $this->assertSame('best-of-2024-2', Playlist::factory()->create(['title' => 'Best of 2024'])->slug);
+    }
+
     public function test_public_scope_only_returns_public_playlists(): void
     {
         Playlist::factory()->public()->count(2)->create();

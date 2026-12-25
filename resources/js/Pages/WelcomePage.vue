@@ -89,10 +89,6 @@ const stats = computed(() => [
         <meta name="description" content="AniTrack is a free anime tracker. Build your watchlist, mark episodes watched, follow seasonal releases, and sync across devices. No ads, no paywall." />
         <meta name="robots" content="index,follow" />
         <link rel="canonical" :href="route('welcome')" />
-        <meta property="og:title" content="AniTrack — Track every anime you watch" />
-        <meta property="og:description" content="Free anime tracker. No ads, no paywall, ever. Built by anime fans, for anime fans." />
-        <meta property="og:type" content="website" />
-        <meta name="twitter:card" content="summary" />
     </Head>
 
     <div class="min-h-screen bg-gray-950 text-gray-100 dark">

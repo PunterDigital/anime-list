@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import { usePage } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
+import AppButton from '@/Components/ui/AppButton.vue'
 import AppToggleSwitch from '@/Components/ui/AppToggleSwitch.vue'
 import ListEntries from '@/Components/ListEntries.vue'
 import ListToolbar from '@/Components/ListToolbar.vue'
@@ -29,6 +30,9 @@ const {
     status, sort, text, genres, viewMode, setViewMode,
     filtered, visible, remaining, showMore, counts, allGenres, isFiltered, clearFilters,
 } = useListView(entries, () => props.entries, 'list_view')
+
+// A new list shows where to start, not zeros and filters (card 6688).
+const isEmpty = computed(() => props.entries.length === 0)
 
 const stats = computed(() => {
     const scored = entries.value.filter(e => e.display_score != null && e.display_score > 0)
@@ -80,7 +84,6 @@ function onSaved(entry: ListEntryResource) {
         life: 3000,
     })
 }
-
 </script>
 
 <template>
@@ -110,10 +113,10 @@ function onSaved(entry: ListEntryResource) {
                     </svg>
                     {{ copied ? 'Copied!' : 'Share' }}
                 </button>
-                <a :href="route('list.export')" class="text-sm text-gray-400 transition hover:text-gray-200">Export XML</a>
-                <Link :href="route('import')" class="text-sm text-gray-400 transition hover:text-gray-200">Import</Link>
+                <a v-if="!isEmpty" :href="route('list.export')" class="text-sm text-gray-400 transition hover:text-gray-200">Export XML</a>
+                <Link v-if="!isEmpty" :href="route('import')" class="text-sm text-gray-400 transition hover:text-gray-200">Import</Link>
             </div>
-            <dl class="flex w-full flex-wrap gap-x-3 gap-y-0.5 text-sm text-gray-400 sm:gap-x-5" data-test="list-stats">
+            <dl v-if="!isEmpty" class="flex w-full flex-wrap gap-x-3 gap-y-0.5 text-sm text-gray-400 sm:gap-x-5" data-test="list-stats">
                 <div v-for="stat in stats" :key="stat.label" class="flex gap-1 max-sm:text-xs" :title="stat.title">
                     <dt>{{ stat.label }}</dt>
                     <dd class="font-semibold text-gray-100">{{ stat.value }}</dd>
@@ -122,6 +125,7 @@ function onSaved(entry: ListEntryResource) {
         </div>
 
         <ListToolbar
+            v-if="!isEmpty"
             v-model:status="status"
             v-model:sort="sort"
             v-model:text="text"
@@ -137,15 +141,20 @@ function onSaved(entry: ListEntryResource) {
             :entries="visible"
             :view-mode="viewMode"
             :remaining="remaining"
-            :filtered="isFiltered"
+            :filtered="isFiltered && !isEmpty"
+            :status="isEmpty ? undefined : status"
             @edit="openEdit"
             @progress="(entry) => addEpisode(entry, entry.anime?.episodes)"
             @more="showMore"
             @clear="clearFilters"
         >
             <template #empty>
-                <p class="text-lg font-medium text-gray-200">Nothing here yet</p>
-                <p class="mt-1 text-sm text-gray-400">Start by searching for an anime or importing from MAL.</p>
+                <p class="text-lg font-medium text-gray-200">Your list is empty</p>
+                <p class="mt-1 text-sm text-gray-400">Find something you're watching, or bring your list with you.</p>
+                <div class="mt-6 flex flex-wrap justify-center gap-3">
+                    <AppButton label="Browse anime" :href="route('anime.index')" />
+                    <AppButton label="Import from MyAnimeList" severity="secondary" :href="route('import')" />
+                </div>
             </template>
         </ListEntries>
 

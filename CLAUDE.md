@@ -434,6 +434,11 @@ as `php <that dir>/composer/composer.phar`.
 - My List under SSR (card 6282): the Share link is `route('profile.list', …)`, never `window.location`,
   and the first status tab comes from `page.url`, so the server and the browser draw the same list.
   `ssr.spec.ts` signs in as `shelf-e2e` and checks `/list` and `/list?status=watching`.
+- My List and the public list (cards 6674, 6676, 6711, 6712) are the same parts: `useListView` (state), `ListToolbar`, `ListEntries` and the
+  three `Library*` views, `readonly` for visitors. The tab, search, genres, sort, view and "Show more" are in the address, spelled exactly as
+  Laravel spells it (`queryString()`): with another order or escaping, Inertia sees a new page on a reload and goes to the top. Only the
+  first visit without `view` reads `localStorage`. The first title has to start in the top half of a 1366x768 screen and the top 60% of a phone.
+  E2E: `list-views.spec.ts` as `shelf-e2e`, whose titles have 18 genres.
 - Stored pages (card 6475): on Dec 22, 2026 a Cloudflare rule made browsers keep every page for a year.
   `ClearStoredPages` (first in the web group) sends `Clear-Site-Data: "cache"` once per browser, marked by
   the plain cookie `pages-cleared`. It stops by itself on 2027-12-23; delete the class after that.
@@ -443,6 +448,9 @@ as `php <that dir>/composer/composer.phar`.
   that doesn't undo it. E2E: `ready-to-watch.spec.ts`, on the empty list of `offline-e2e`.
 - List scores are whole numbers from 0 to 10, stored, sent and shown the same (card 6634); only AniList's own scores
   on `anime` are 0-100. The extension checks its score field in `chrome-extension/src/lib/score.ts` (`npm test` there).
+- Coming back after signing in (card 6688): login and sign-up links take `signInQuery(page.url, page.component)`
+  (`lib/signInQuery.ts`); the server only accepts paths on this site (`RedirectPath`). `AppButton` with `href` is a link
+  that looks like the button. E2E: `new-people.spec.ts`.
 - Account forms (cards 6687, 6689): `Components/ui/AppField.vue` ties a label, hint and error to one control, and
   `composables/useFormErrors.ts` clears an error when its field is edited and moves to the first one after a failed save.
   A page form's rate limit uses `->response(TooManyTries::response(...))`: it goes back to the form with a `throttle` error

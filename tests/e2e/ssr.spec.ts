@@ -239,6 +239,9 @@ test('your own public list arrives rendered and hydrates without errors', async 
     for (const { path, shown, hidden } of [
         { path: '/list', shown: 'Shelf E2E 125', hidden: 'Shelf E2E 001' },
         { path: '/list?status=watching', shown: 'Shelf E2E 001', hidden: 'Shelf E2E 125' },
+        // Card 6676: every filter is in the address, so the server draws the same titles.
+        { path: '/list?genres=Sports&q=shelf&sort=title&view=table', shown: 'Shelf E2E 016', hidden: 'Shelf E2E 015' },
+        { path: '/list?show=240&view=compact', shown: 'Shelf E2E 001', hidden: 'Shelf E2E 126' },
     ]) {
         const html = appHtml(await (await page.request.get(path)).text());
         expect(html).toContain('Your collection');
@@ -266,6 +269,7 @@ test.describe('for a visitor far from the server', () => {
     for (const path of [
         '/', '/anime', '/anime/airing-e2e-show', '/seasonal', '/top', '/top/popular', '/schedule', '/schedule?week=1',
         '/people', '/people/voice-e2e', '/studios', '/studios/kumo-studio', '/user/far-e2e', '/user/far-e2e/list',
+        '/user/far-e2e/list?view=table',
     ]) {
         test(`${path} hydrates without a mismatch`, async ({ page }) => {
             const errors = collectErrors(page);

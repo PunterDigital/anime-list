@@ -97,7 +97,7 @@ watch(status, () => nextTick(() => showChosen(tabRow.value)))
             <select
                 v-model="sort"
                 aria-label="Sort"
-                class="h-10 min-w-0 max-w-[45%] rounded-lg border border-gray-600 bg-gray-900 px-3 py-0 text-base text-gray-300 sm:h-9 sm:text-sm"
+                class="h-10 min-w-0 max-w-[50%] rounded-lg border border-gray-600 bg-gray-900 px-2 py-0 text-base text-gray-300 sm:h-9 sm:text-sm"
             >
                 <option v-for="option in LIST_SORTS" :key="option.value" :value="option.value">{{ option.label }}</option>
             </select>

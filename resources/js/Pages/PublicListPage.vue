@@ -59,7 +59,8 @@ const {
             :entries="visible"
             :view-mode="viewMode"
             :remaining="remaining"
-            :filtered="isFiltered"
+            :filtered="isFiltered && entries.length > 0"
+            :status="entries.length > 0 ? status : undefined"
             @more="showMore"
             @clear="clearFilters"
         >

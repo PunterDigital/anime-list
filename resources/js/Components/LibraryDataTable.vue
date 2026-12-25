@@ -54,7 +54,7 @@ const cell = 'border-b border-gray-800 px-1.5 py-0.5 sm:px-2 group-last/row:bord
                 <tr v-for="(e, i) in entries" :key="e.id" class="group/row h-10 transition hover:bg-gray-900" data-test="list-entry">
                     <td :class="cell" class="hidden font-mono text-[11px] text-gray-400 sm:table-cell">{{ i + 1 }}</td>
                     <td :class="cell">
-                        <Link v-if="e.anime" :href="entryHref(e)" class="flex min-w-0 items-center gap-2.5 py-1 font-medium text-gray-100 transition hover:text-primary-400">
+                        <Link v-if="e.anime" :href="entryHref(e)" class="flex min-w-0 items-center gap-2.5 font-medium max-sm:py-1 text-gray-100 transition hover:text-primary-400">
                             <span class="hidden aspect-[5/7] w-[22px] flex-none overflow-hidden rounded-sm bg-gray-800 sm:block">
                                 <CoverImage :src="e.anime.cover_image_medium || e.anime.cover_image_large" alt="" :color="e.anime.cover_image_color" />
                             </span>

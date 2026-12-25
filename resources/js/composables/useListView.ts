@@ -98,7 +98,7 @@ export function useListView(entries: Ref<ListEntryResource[]>, source: () => unk
     const allGenres = computed(() =>
         [...new Set(entries.value.flatMap(entry => (entry.anime?.genres ?? []).map(genre => genre.name)))].sort())
 
-    const isFiltered = computed(() => status.value !== 'all' || !!text.value.trim() || genres.value.length > 0)
+    const isFiltered = computed(() => !!text.value.trim() || genres.value.length > 0)
 
     function clearFilters() {
         status.value = 'all'

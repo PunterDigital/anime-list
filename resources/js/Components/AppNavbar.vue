@@ -60,8 +60,8 @@ const panel = 'absolute inset-x-0 top-full border-b border-gray-800 bg-gray-950 
                         <Link v-if="!isAuthenticated" :href="route('login', comeBack)" :class="menuItem">Login</Link>
                     </div>
                 </div>
-                <Link :href="route('home')" class="flex items-center gap-2 text-xl font-bold text-primary-400">
-                    <img src="/icons/shiori-96.webp" alt="" width="32" height="32" class="size-8 rounded-lg" />
+                <Link :href="route('home')" class="flex items-center gap-2 text-xl font-bold text-primary-400 max-[24rem]:gap-1.5 max-[24rem]:text-lg">
+                    <img src="/icons/shiori-96.webp" alt="" width="32" height="32" class="size-8 rounded-lg max-[24rem]:size-6" />
                     <span class="max-[22rem]:sr-only">AniTrack</span>
                 </Link>
                 <div class="hidden md:flex items-center gap-4">

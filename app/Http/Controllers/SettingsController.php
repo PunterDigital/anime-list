@@ -6,6 +6,7 @@ use App\Http\Requests\CreateApiTokenRequest;
 use App\Http\Requests\UpdatePasswordRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Services\FeatureFlagService;
+use App\Support\ConnectedApps;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,6 +34,8 @@ class SettingsController extends Controller
             'publicApiEnabled' => $publicApiEnabled,
             'apiTokens' => $publicApiEnabled ? $this->tokensFor($user) : [],
             'passkeys' => $this->passkeysFor($user),
+            'mcpUrl' => route('mcp'),
+            'connectedApps' => $this->flags->active('mcp', $user) ? ConnectedApps::for($user) : [],
         ]);
     }
 
@@ -95,6 +98,7 @@ class SettingsController extends Controller
         }
 
         $revoked = $user->tokens()->delete();
+        ConnectedApps::disconnectAll($user);
 
         $message = 'Password updated. You were signed out on your other devices';
 
@@ -150,6 +154,14 @@ class SettingsController extends Controller
         abort_if($deleted === 0, 404);
 
         return back()->with('message', 'API token revoked.');
+    }
+
+    /** Works with the `mcp` flag off too: nobody should be stuck with a connected app. */
+    public function disconnectApp(Request $request, string $client): RedirectResponse
+    {
+        abort_unless(ConnectedApps::disconnect($request->user(), $client), 404);
+
+        return back()->with('message', 'App disconnected.');
     }
 
     /**

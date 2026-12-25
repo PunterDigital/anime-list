@@ -231,6 +231,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/settings/api-tokens', [SettingsController::class, 'createApiToken'])->name('settings.api-tokens.store');
     Route::delete('/settings/api-tokens/{token}', [SettingsController::class, 'destroyApiToken'])->whereNumber('token')->name('settings.api-tokens.destroy');
 
+    // An AI app that was connected at /oauth/authorize (card 7046).
+    Route::delete('/settings/connected-apps/{client}', [SettingsController::class, 'disconnectApp'])->whereUuid('client')->name('settings.connected-apps.destroy');
+
     // Adding a passkey needs a recently confirmed password (card 5529).
     Route::middleware('password.recent')->group(function () {
         Route::get('/settings/passkeys/options', [PasskeyController::class, 'registerOptions'])->name('settings.passkeys.options');

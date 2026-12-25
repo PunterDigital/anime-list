@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Sanctum\PersonalAccessToken;
 use Mockery;
@@ -419,6 +420,11 @@ class AccountDeletionTest extends TestCase
         $user->roles()->attach(Role::query()->firstOrFail());
         $this->registerPasskey($user);
         $user->createToken('Extension');
+        // A connected AI app (card 7046).
+        foreach (['oauth_access_tokens', 'oauth_auth_codes'] as $table) {
+            DB::table($table)->insert(['id' => "{$table}-{$name}", 'user_id' => $user->id, 'client_id' => Str::uuid(), 'revoked' => false, 'expires_at' => now()->addYear()]);
+        }
+        DB::table('oauth_refresh_tokens')->insert(['id' => "refresh-{$name}", 'access_token_id' => "oauth_access_tokens-{$name}", 'revoked' => false, 'expires_at' => now()->addYear()]);
         app(FeatureFlagService::class)->activateForUser('blog', $user);
         Password::createToken($user);
         DB::table('sessions')->insert(['id' => "session-{$name}", 'user_id' => $user->id, 'payload' => '', 'last_activity' => time()]);
@@ -439,6 +445,7 @@ class AccountDeletionTest extends TestCase
         $rows = [
             'users' => DB::table('users')->where('id', $user->id)->count(),
             'personal_access_tokens' => PersonalAccessToken::where('tokenable_type', User::class)->where('tokenable_id', $user->id)->count(),
+            'oauth_refresh_tokens' => DB::table('oauth_refresh_tokens')->where('access_token_id', "oauth_access_tokens-{$user->username}")->count(),
             'features' => DB::table('features')->where('scope', User::class.'|'.$user->id)->count(),
             'password_reset_tokens' => DB::table('password_reset_tokens')->where('email', $user->email)->count(),
             'playlist_items' => DB::table('playlist_items')->whereIn('playlist_id', $this->playlistIds[$user->id] ??= DB::table('playlists')->where('user_id', $user->id)->pluck('id')->all())->count(),

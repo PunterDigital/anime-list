@@ -14,6 +14,7 @@ import AppToggleSwitch from '@/Components/ui/AppToggleSwitch.vue'
 import { useListVisibility } from '@/composables/useListVisibility'
 import { Passkeys } from '@laravel/passkeys'
 import DeleteAccountSection from '@/Components/DeleteAccountSection.vue'
+import ConnectedAppsSection from '@/Components/ConnectedAppsSection.vue'
 import { useFeature } from '@/composables/useFeature'
 import { deviceName } from '@/lib/deviceName'
 import { http, isHttpError } from '@/lib/http'
@@ -50,6 +51,8 @@ const props = defineProps<{
     publicApiEnabled: boolean
     apiTokens: ApiToken[]
     passkeys: Passkey[]
+    mcpUrl: string
+    connectedApps: { id: string; name: string; host: string; last_used_at: string | null }[]
 }>()
 
 const page = usePage<{
@@ -58,6 +61,7 @@ const page = usePage<{
 }>()
 const user = computed(() => page.props.auth.user)
 const canDeleteAccount = useFeature('account-deletion')
+const canConnectApps = useFeature('mcp')
 
 const profileForm = useForm({
     name: user.value.name,
@@ -696,6 +700,8 @@ function summariseUserAgent(ua: string | null): string {
                 </li>
             </ul>
         </div>
+
+        <ConnectedAppsSection v-if="canConnectApps" :url="mcpUrl" :apps="connectedApps" :format-when="formatWhen" />
 
         <DeleteAccountSection v-if="canDeleteAccount" :is-admin="user.is_admin" :has-passkeys="passkeys.length > 0" />
     </div>

@@ -493,6 +493,15 @@ class E2ESeeder extends Seeder
 
         // Card 7037: /stats (site-stats.spec.ts).
         app(FeatureFlagService::class)->setGlobalStatus('site-stats', 'everyone');
+
+        // Card 7046: connects an AI app (mcp.spec.ts). The flag is on for this account only.
+        $assisted = User::factory()->create([
+            'name' => 'Assisted E2E',
+            'username' => 'mcp-e2e',
+            'email' => 'mcp-e2e@example.com',
+            'created_at' => now()->subYear(),
+        ]);
+        app(FeatureFlagService::class)->activateForUser('mcp', $assisted);
     }
 
     private function ratingTitle(string $title, string $slug): Anime

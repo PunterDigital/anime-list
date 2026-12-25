@@ -5,6 +5,7 @@ use App\Http\Middleware\ClearStoredPages;
 use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\EnsureFeatureActive;
 use App\Http\Middleware\EnsureIsAdmin;
+use App\Http\Middleware\EnsureMcpEnabled;
 use App\Http\Middleware\EnsurePasswordRecentlyConfirmed;
 use App\Http\Middleware\EnsurePublicApiEnabled;
 use App\Http\Middleware\EnsureUserHasRole;
@@ -17,6 +18,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Vite;
 use Inertia\Inertia;
 use Sentry\Laravel\Integration;
@@ -27,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        then: fn () => Route::group([], base_path('routes/mcp.php')),
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Cloudflare's ranges are in config/trustedproxy.php (card 5703). Only the
@@ -58,6 +61,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => EnsureUserHasRole::class,
             'public-api' => EnsurePublicApiEnabled::class,
             'feature' => EnsureFeatureActive::class,
+            'mcp' => EnsureMcpEnabled::class,
             'track-token-usage' => TrackSanctumTokenUsage::class,
             'password.recent' => EnsurePasswordRecentlyConfirmed::class,
         ]);
@@ -65,14 +69,18 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         Integration::handles($exceptions);
 
-        $exceptions->respond(function (Response $response, Throwable $exception, Request $request) {
+        // Apps talk to these, whatever they say they accept (card 7046).
+        $forApps = fn (Request $request) => $request->is('mcp', 'oauth/token', 'oauth/register', '.well-known/oauth-*');
+        $exceptions->shouldRenderJsonWhen(fn (Request $request) => $forApps($request) || $request->expectsJson());
+
+        $exceptions->respond(function (Response $response, Throwable $exception, Request $request) use ($forApps) {
             if (! in_array($response->getStatusCode(), [403, 404, 419, 451, 500, 503])) {
                 return $response;
             }
 
             // JSON / API clients should receive JSON errors rather than the
             // Inertia error page.
-            if ($request->expectsJson() || $request->is('api/*')) {
+            if ($request->expectsJson() || $request->is('api/*') || $forApps($request)) {
                 return $response;
             }
 

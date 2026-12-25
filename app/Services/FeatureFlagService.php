@@ -49,6 +49,15 @@ class FeatureFlagService
     }
 
     /**
+     * True when the flag is on for everyone or for at least one person: for addresses that an
+     * app asks for before anyone has signed in (card 7046).
+     */
+    public function activeForAnyone(string $feature): bool
+    {
+        return DB::table('features')->where('name', $feature)->where('value', 'true')->exists();
+    }
+
+    /**
      * Get all feature flags resolved for a user.
      *
      * Issues at most two queries (one user-scoped, one global) regardless of

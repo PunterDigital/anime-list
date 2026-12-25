@@ -7,9 +7,11 @@ use App\Rules\NotCommonPassword;
 use App\Services\AniListClient;
 use App\Services\FeatureFlagService;
 use App\Support\ApiTokenLifetime;
+use App\Support\ConnectedApps;
 use App\Support\ShareTags;
 use App\Support\SiteUrl;
 use App\Support\TooManyTries;
+use Carbon\CarbonInterval;
 use GuzzleHttp\Client;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -19,7 +21,10 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use Inertia\Inertia;
+use Laravel\Mcp\Server\Registrar;
 use Laravel\Passkeys\Passkeys;
+use Laravel\Passport\Passport;
 use Laravel\Pennant\Feature;
 use Laravel\Sanctum\PersonalAccessToken;
 use Laravel\Sanctum\Sanctum;
@@ -34,6 +39,10 @@ class AppServiceProvider extends ServiceProvider
         // AniTrack's own passkey routes (routes/web.php) use laravel/passkeys' actions.
         Passkeys::ignoreRoutes();
         Passkeys::usePasskeyModel(Passkey::class);
+
+        // Only the OAuth routes that /mcp needs exist (routes/mcp.php, card 7046).
+        Passport::ignoreRoutes();
+        Passport::$deviceCodeGrantEnabled = false;
 
         $this->app->scoped(FeatureFlagService::class);
         $this->app->scoped(ShareTags::class);
@@ -72,6 +81,8 @@ class AppServiceProvider extends ServiceProvider
         Sanctum::authenticateAccessTokensUsing(
             fn (PersonalAccessToken $token, bool $isValid) => $isValid && ApiTokenLifetime::isActive($token),
         );
+
+        $this->configureMcp();
 
         // Sign-up, password change and reset (card 6689).
         Password::defaults(fn () => Password::min(8)->rules([new NotCommonPassword]));
@@ -122,6 +133,36 @@ class AppServiceProvider extends ServiceProvider
         $this->defineFeatureFlags();
     }
 
+    /** Signing in to /mcp (card 7046). */
+    private function configureMcp(): void
+    {
+        Passport::tokensExpireIn(CarbonInterval::hours(ConnectedApps::ACCESS_HOURS));
+        Passport::refreshTokensExpireIn(CarbonInterval::days(ConnectedApps::UNUSED_DAYS));
+        // An app that asks for no scope gets the only one there is.
+        Passport::setDefaultScope(Registrar::OAUTH_SCOPE);
+
+        Passport::authorizationView(function (array $data) {
+            $redirectUri = (string) ($data['request']->query('redirect_uri') ?? $data['client']->redirect_uris[0] ?? '');
+            $host = ConnectedApps::host($redirectUri);
+
+            return Inertia::render('ConnectAppPage', [
+                'app' => [
+                    'name' => $data['client']->name,
+                    'host' => $host,
+                    'local' => $host === ConnectedApps::LOCAL,
+                ],
+                'account' => $data['user']->email,
+                'authToken' => $data['authToken'],
+                'csrfToken' => csrf_token(),
+                'action' => route('passport.authorizations.approve', absolute: false),
+            ])->toResponse($data['request']);
+        });
+
+        RateLimiter::for('mcp', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->getAuthIdentifier() ?: $request->ip()));
+        // Per address: Claude and ChatGPT sign everybody in from a few of theirs.
+        RateLimiter::for('mcp-sign-in', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
+    }
+
     private function defineFeatureFlags(): void
     {
         Feature::define('playlists', fn ($user) => false);
@@ -142,5 +183,7 @@ class AppServiceProvider extends ServiceProvider
         Feature::define('account-deletion', fn ($user) => false);
         // Card 7037: /stats, totals from everyone's lists.
         Feature::define('site-stats', fn ($user) => false);
+        // Card 7046: AniTrack for AI apps at /mcp.
+        Feature::define('mcp', fn ($user) => false);
     }
 }

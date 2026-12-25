@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\McpUser;
 use App\Models\User;
 
 return [
@@ -42,6 +43,12 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // AI apps at /mcp, signed in with OAuth (card 7046).
+        'mcp' => [
+            'driver' => 'passport',
+            'provider' => 'mcp_users',
+        ],
     ],
 
     /*
@@ -65,6 +72,11 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
+        ],
+
+        'mcp_users' => [
+            'driver' => 'eloquent',
+            'model' => McpUser::class,
         ],
     ],
 

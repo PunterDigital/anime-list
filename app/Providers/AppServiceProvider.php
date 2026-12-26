@@ -183,7 +183,5 @@ class AppServiceProvider extends ServiceProvider
         Feature::define('account-deletion', fn ($user) => false);
         // Card 7037: /stats, totals from everyone's lists.
         Feature::define('site-stats', fn ($user) => false);
-        // Card 7046: AniTrack for AI apps at /mcp.
-        Feature::define('mcp', fn ($user) => false);
     }
 }

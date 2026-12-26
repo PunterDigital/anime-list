@@ -5,7 +5,6 @@ use App\Http\Middleware\ClearStoredPages;
 use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\EnsureFeatureActive;
 use App\Http\Middleware\EnsureIsAdmin;
-use App\Http\Middleware\EnsureMcpEnabled;
 use App\Http\Middleware\EnsurePasswordRecentlyConfirmed;
 use App\Http\Middleware\EnsurePublicApiEnabled;
 use App\Http\Middleware\EnsureUserHasRole;
@@ -61,7 +60,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => EnsureUserHasRole::class,
             'public-api' => EnsurePublicApiEnabled::class,
             'feature' => EnsureFeatureActive::class,
-            'mcp' => EnsureMcpEnabled::class,
             'track-token-usage' => TrackSanctumTokenUsage::class,
             'password.recent' => EnsurePasswordRecentlyConfirmed::class,
         ]);

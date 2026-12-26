@@ -35,7 +35,7 @@ class SettingsController extends Controller
             'apiTokens' => $publicApiEnabled ? $this->tokensFor($user) : [],
             'passkeys' => $this->passkeysFor($user),
             'mcpUrl' => route('mcp'),
-            'connectedApps' => $this->flags->active('mcp', $user) ? ConnectedApps::for($user) : [],
+            'connectedApps' => ConnectedApps::for($user),
         ]);
     }
 
@@ -156,7 +156,6 @@ class SettingsController extends Controller
         return back()->with('message', 'API token revoked.');
     }
 
-    /** Works with the `mcp` flag off too: nobody should be stuck with a connected app. */
     public function disconnectApp(Request $request, string $client): RedirectResponse
     {
         abort_unless(ConnectedApps::disconnect($request->user(), $client), 404);

@@ -38,7 +38,6 @@ class McpTest extends TestCase
 
         config(['passport.private_key' => self::$keys['private'], 'passport.public_key' => self::$keys['public']]);
         $this->user = User::factory()->create();
-        app(FeatureFlagService::class)->activateForUser('mcp', $this->user);
     }
 
     // ---- signing in ----
@@ -138,35 +137,6 @@ class McpTest extends TestCase
         $this->rpc('ping', token: $new['access_token'])->assertOk();
         $renew($tokens['refresh_token'])->assertStatus(400);
         $this->assertCount(1, ConnectedApps::for($this->user));
-    }
-
-    // ---- the flag ----
-
-    public function test_nothing_is_there_while_the_flag_is_on_for_nobody(): void
-    {
-        $token = $this->connect($this->register())['access_token'];
-        app(FeatureFlagService::class)->setGlobalStatus('mcp', 'nobody');
-        $this->app['auth']->forgetGuards();
-
-        $this->rpc('ping', token: $token)->assertNotFound();
-        $this->getJson('/.well-known/oauth-authorization-server')->assertNotFound();
-        $this->postJson('/oauth/register', ['redirect_uris' => [self::CALLBACK]])->assertNotFound();
-        $this->postJson('/oauth/token')->assertNotFound();
-        $this->getJson('/oauth/authorize')->assertNotFound();
-    }
-
-    public function test_someone_without_the_flag_can_neither_approve_nor_use_it(): void
-    {
-        $token = $this->connect($this->register())['access_token'];
-        $other = User::factory()->create();
-        [, $url] = $this->authorizeUrl($this->register());
-
-        $this->actingAs($other)->getJson($url)->assertNotFound();
-
-        app(FeatureFlagService::class)->activateForUser('mcp', $other);
-        app(FeatureFlagService::class)->forgetForUser('mcp', $this->user);
-        $this->app['auth']->forgetGuards();
-        $this->rpc('ping', token: $token)->assertForbidden();
     }
 
     // ---- the other ways in stay as they were ----

@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import AppButton from '@/Components/ui/AppButton.vue'
 
-// Card 7046, behind the `mcp` flag.
+// Card 7046.
 interface ConnectedApp {
     id: string
     name: string

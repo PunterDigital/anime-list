@@ -61,7 +61,6 @@ const page = usePage<{
 }>()
 const user = computed(() => page.props.auth.user)
 const canDeleteAccount = useFeature('account-deletion')
-const canConnectApps = useFeature('mcp')
 
 const profileForm = useForm({
     name: user.value.name,
@@ -701,7 +700,7 @@ function summariseUserAgent(ua: string | null): string {
             </ul>
         </div>
 
-        <ConnectedAppsSection v-if="canConnectApps" :url="mcpUrl" :apps="connectedApps" :format-when="formatWhen" />
+        <ConnectedAppsSection :url="mcpUrl" :apps="connectedApps" :format-when="formatWhen" />
 
         <DeleteAccountSection v-if="canDeleteAccount" :is-admin="user.is_admin" :has-passkeys="passkeys.length > 0" />
     </div>

@@ -118,11 +118,11 @@ test('the privacy policy promises the erasing only where people have the button'
 
     await page.goto('/privacy');
     await expect(erased).toBeVisible();
-    await expect(page.getByText('Last updated: December 25, 2026')).toBeVisible();
+    await expect(page.getByText('Last updated: December 26, 2026')).toBeVisible();
     await expect(page.getByText('Settings, then "Delete account" at the bottom', { exact: false })).toBeVisible();
     await expect(old).toHaveCount(0);
 
-    // Card 7037: a line about /stats, with its own flag. Either change gives the policy its new date.
+    // Card 7037: a line about /stats, with its own flag.
     const totals = page.getByText('Work out site-wide totals', { exact: false });
     await expect(totals).toBeVisible();
 
@@ -139,7 +139,7 @@ test('the privacy policy promises the erasing only where people have the button'
     });
     await page.goto('/privacy');
     await expect(old).toBeVisible();
-    await expect(page.getByText('Last updated: March 8, 2026')).toBeVisible();
+    await expect(page.getByText('Last updated: December 26, 2026')).toBeVisible();
     await expect(page.getByText('from the email address of the account', { exact: false })).toBeVisible();
     await expect(erased).toHaveCount(0);
     await expect(totals).toHaveCount(0);

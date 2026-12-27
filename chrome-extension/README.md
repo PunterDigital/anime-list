@@ -12,7 +12,7 @@ MVP Chrome extension for AniTrack. Lets a signed-in user quickly search anime, a
 
 ## Requirements
 
-- The signed-in account must have the `public-api` Pennant flag enabled (toggle at `/admin/features` in the main app).
+- The `public-api` Pennant flag has to be on for the account (on for everyone on the live site).
 - The Laravel backend must allow CORS for the extension's origin on `/api/*` (see the root project's `config/cors.php`).
 
 ## Local development
@@ -35,7 +35,7 @@ The dev server defaults to `http://localhost:8000` for the API. Use the **Advanc
 
 ```bash
 npm run build       # type-checks + builds dist/
-npm run package     # also produces anitrack-extension.zip ready for Web Store upload
+npm run stable      # turns dist/ into the stable build (anitrack.app only)
 ```
 
 ## Releasing
@@ -52,17 +52,16 @@ Rolling prerelease, auto-published on every push to `main` that touches `chrome-
 
 ### Stable releases — `.github/workflows/extension-release.yml`
 
-Triggered by tags matching `extension-v*`.
+A new version number is a release.
 
-1. Bump the `version` in `public/manifest.json` (e.g. `0.1.0` → `0.2.0`).
-2. Commit, then tag and push:
-   ```bash
-   git tag extension-v0.2.0
-   git push origin extension-v0.2.0
-   ```
-3. The workflow verifies the tag matches the manifest version, builds, zips `dist/` as `anitrack-extension-<version>.zip`, and publishes it as a GitHub release.
+1. Raise `version` in `public/manifest.json` and `package.json` (the same number, e.g. `0.1.0` → `0.2.0`).
+2. Merge it to `main`.
 
-To auto-publish to the Chrome Web Store, extend that workflow with `chrome-webstore-upload-cli` once the extension is listed and CWS API credentials are in repository secrets.
+The workflow tests and builds, tags `extension-v0.2.0` and publishes `anitrack-extension-0.2.0.zip` with the install steps from `INSTALL.md` and the changes to `chrome-extension/` since the last release. A version that is out already is left alone. The [downloads page](https://punterdigital.github.io/personal-apps/#anitrack) shows the newest one after its next rebuild (daily, or by hand).
+
+`npm run stable` takes `localhost` out of the built manifest, so people are only asked for access to anitrack.app. That also hides the server setting on the sign-in screen.
+
+It isn't in the Chrome Web Store. Once it's listed and there are API credentials in the repository secrets, add an upload step there.
 
 ## Project layout
 
@@ -76,7 +75,7 @@ src/
   types/            TypeScript mirrors of API response shapes
 public/
   manifest.json     copied verbatim into dist/
-  icons/            (drop icon-16/32/48/128.png here before release)
+  icons/            made by scripts/icons.mjs in the repo's root
 ```
 
 ## Notes

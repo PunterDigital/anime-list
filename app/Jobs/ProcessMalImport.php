@@ -58,7 +58,8 @@ class ProcessMalImport implements ShouldQueue
         Log::error('ProcessMalImport failed', [
             'user_id' => $this->userId,
             'import_token' => $this->importToken,
-            'exception' => $e->getMessage(),
+            // The worker reports the exception itself.
+            'exception' => $e::class,
         ]);
     }
 

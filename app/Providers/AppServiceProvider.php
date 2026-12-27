@@ -130,6 +130,17 @@ class AppServiceProvider extends ServiceProvider
             ->by($request->user()?->id ?: $request->ip())
             ->response(TooManyTries::response(...)));
 
+        // A few wrong files and a second list fit in this (card 7120). The page shows the message.
+        foreach (['import-upload', 'import-confirm'] as $limiter) {
+            RateLimiter::for($limiter, fn (Request $request) => Limit::perMinutes(10, 10)
+                ->by($request->user()?->id ?: $request->ip())
+                ->response(fn (Request $request, array $headers) => response()->json(
+                    ['message' => TooManyTries::message((int) ($headers['Retry-After'] ?? 600))],
+                    429,
+                    $headers,
+                )));
+        }
+
         $this->defineFeatureFlags();
     }
 

@@ -178,8 +178,9 @@ as `php <that dir>/composer/composer.phar`.
   `password.recent` middleware answers 423 without it). Tokens unused for 180 days are refused
   (`App\Support\ApiTokenLifetime`, Sanctum's `authenticateAccessTokensUsing`) and deleted daily
   (`api-tokens:prune-unused`). On-demand AniList fetches (`/anime/al/{id}` for a title not in
-  the DB) are capped at 10 a minute per IP and 30 for the site. MAL imports are refused over
-  50 MB unzipped (`gzdecode` max length). `app.blade.php` sends a Consent Mode default
+  the DB) are capped at 10 a minute per IP and 30 for the site. MAL imports (card 7120) are refused over
+  25 MB unzipped, 20,000 titles, any encoding but UTF-8 or any DOCTYPE (checked before text is read); one import asks AniList for
+  1,000 titles at most, 10 uploads and 10 imports per person in 10 minutes, one preview kept. Import logs hold counts, never titles. `app.blade.php` sends a Consent Mode default
   (denied for `analytics.consent_denied_regions`, EEA/UK/CH) before `gtag('config')`; the
   Funding Choices CMP sends the visitor's choice as the update.
 - Trailer facade (card 5704): the Trailer tab (the first tab when a title has one) shows
@@ -232,6 +233,8 @@ as `php <that dir>/composer/composer.phar`.
   forget the key there. The page's list edits reload `list_entry` and `anitrack_rating`.
   E2E: `anitrack-rating.spec.ts` and `ssr.spec.ts` on the seeded `rated-e2e-show` (8.4,
   10 ratings) and `unrated-e2e-show` (9).
+- Workflows (card 7126, `WorkflowsTest`): every action is pinned to a commit with its version behind it (Dependabot moves both), every
+  workflow has `permissions`, `${{ }}` goes into a script through `env` only, and releases are made with `gh`, not an action.
 - Blog (cards 4477/4479-4481): `blog_posts` (`App\Models\BlogPost`), written by admins at
   `/admin/blog` (`AdminBlogPostController`, admin-only, so no flag; the public pages in 4481
   get one). The body is stored as **Markdown**; `App\Support\BlogMarkdown` renders it with

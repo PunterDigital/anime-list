@@ -31,10 +31,12 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: 'npm'
@@ -45,20 +47,24 @@ jobs:
         working-directory: chrome-extension
         run: |
           BASE=$(node -p "require('./public/manifest.json').version")
+          if ! [[ "$BASE" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]]; then
+            echo "::error::The version in manifest.json is not a number like 1.2.3."
+            exit 1
+          fi
           DEV_VERSION="${BASE}.${GITHUB_RUN_NUMBER}"
-          SHORT_SHA="${GITHUB_SHA::7}"
           echo "base=$BASE" >> "$GITHUB_OUTPUT"
           echo "version=$DEV_VERSION" >> "$GITHUB_OUTPUT"
-          echo "short_sha=$SHORT_SHA" >> "$GITHUB_OUTPUT"
 
       - name: Rewrite manifest for dev build
         working-directory: chrome-extension
+        env:
+          DEV_VERSION: ${{ steps.version.outputs.version }}
         run: |
           node -e "
             const fs = require('fs');
             const p = './public/manifest.json';
             const m = JSON.parse(fs.readFileSync(p, 'utf8'));
-            m.version = '${{ steps.version.outputs.version }}';
+            m.version = process.env.DEV_VERSION;
             m.name = 'AniTrack (Dev)';
             m.short_name = 'AniTrack Dev';
             m.description = 'DEV BUILD — ' + m.description;
@@ -76,45 +82,45 @@ jobs:
 
       - name: Package extension
         working-directory: chrome-extension
+        env:
+          DEV_VERSION: ${{ steps.version.outputs.version }}
         run: |
-          ARTIFACT="anitrack-extension-dev-${{ steps.version.outputs.version }}.zip"
+          ARTIFACT="anitrack-extension-dev-$DEV_VERSION.zip"
           cd dist
           zip -r "../$ARTIFACT" .
           echo "ARTIFACT_PATH=chrome-extension/$ARTIFACT" >> "$GITHUB_ENV"
           echo "ARTIFACT_NAME=$ARTIFACT" >> "$GITHUB_ENV"
 
       - name: Upload build artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: anitrack-extension-dev-${{ steps.version.outputs.version }}
           path: ${{ env.ARTIFACT_PATH }}
           if-no-files-found: error
           retention-days: 30
 
-      - name: Replace existing dev release
+      - name: Replace the dev release
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release delete extension-dev-latest --yes --cleanup-tag --repo "$GITHUB_REPOSITORY" || true
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          BASE: ${{ steps.version.outputs.base }}
+        run: |
+          cat > "$RUNNER_TEMP/notes.md" <<NOTES
+          Rolling development build of the AniTrack Chrome extension.
 
-      - name: Publish dev release
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: extension-dev-latest
-          name: Chrome Extension (dev build ${{ steps.version.outputs.version }})
-          prerelease: true
-          make_latest: 'false'
-          target_commitish: ${{ github.sha }}
-          body: |
-            Rolling development build of the AniTrack Chrome extension.
+          - Version: \`$VERSION\`
+          - Commit: [\`${GITHUB_SHA::7}\`]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA)
+          - Base manifest version: \`$BASE\`
 
-            - Version: `${{ steps.version.outputs.version }}`
-            - Commit: [`${{ steps.version.outputs.short_sha }}`](${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }})
-            - Base manifest version: `${{ steps.version.outputs.base }}`
+          **This tag is overwritten on every push to \`main\`.** For a stable build, use a \`extension-v*\` tagged release.
 
-            **This tag is overwritten on every push to `main`.** For a stable build, use a `extension-v*` tagged release.
+          ## Install
 
-            ## Install
-
-            1. Download `${{ env.ARTIFACT_NAME }}` below and unzip.
-            2. Open `chrome://extensions`, enable Developer mode, click "Load unpacked" and pick the unzipped folder.
-          files: ${{ env.ARTIFACT_PATH }}
+          1. Download \`$ARTIFACT_NAME\` below and unzip.
+          2. Open \`chrome://extensions\`, enable Developer mode, click "Load unpacked" and pick the unzipped folder.
+          NOTES
+          gh release delete extension-dev-latest --yes --cleanup-tag || true
+          gh release create extension-dev-latest "$ARTIFACT_PATH" \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Chrome Extension (dev build $VERSION)" \
+            --notes-file "$RUNNER_TEMP/notes.md"

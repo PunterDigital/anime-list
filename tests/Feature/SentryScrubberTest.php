@@ -50,7 +50,9 @@ class SentryScrubberTest extends TestCase
 
         // The app's own client, options and all, with only the transport replaced.
         $hub = $app->make(HubInterface::class);
-        $hub->bindClient((new ClientBuilder($hub->getClient()->getOptions()))->setTransport($this->transport())->getClient());
+        // The rate is set here: from the second test on, .env loads over the one above.
+        $options = $hub->getClient()->getOptions()->setTracesSampleRate(1.0);
+        $hub->bindClient((new ClientBuilder($options))->setTransport($this->transport())->getClient());
 
         return $app;
     }

@@ -449,6 +449,11 @@ class E2ESeeder extends Seeder
             'username' => 'forgetful-e2e',
             'email' => 'forgetful-e2e@example.com',
         ]);
+        User::query()->where('email', 'forgetful-e2e@example.com')->sole()->passkeys()->create([
+            'name' => "Someone else's key",
+            'credential_id' => 'e2e-forgotten-key',
+            'credential' => [],
+        ]);
         DB::table('password_reset_tokens')->insert([
             'email' => 'forgetful-e2e@example.com',
             'token' => Hash::make(self::RESET_TOKEN),

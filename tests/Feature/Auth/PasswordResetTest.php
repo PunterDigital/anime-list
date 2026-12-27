@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 use RuntimeException;
+use Tests\Support\RegistersPasskeys;
 use Tests\TestCase;
 
 /**
@@ -22,6 +23,8 @@ use Tests\TestCase;
  */
 class PasswordResetTest extends TestCase
 {
+    use RegistersPasskeys;
+
     public function test_the_link_in_the_email_sets_a_new_password(): void
     {
         Notification::fake();
@@ -134,6 +137,36 @@ class PasswordResetTest extends TestCase
         $this->flushSession();
         $this->app['auth']->forgetGuards();
         $this->withCookie($remembered, $cookie)->get('/settings')->assertRedirect(route('login'));
+    }
+
+    public function test_a_reset_removes_the_accounts_passkeys_and_says_so(): void
+    {
+        $user = User::factory()->create(['email' => 'sam@example.com']);
+        $someoneElse = User::factory()->create();
+        $passkey = $this->registerPasskey($user);
+        $this->registerPasskey($someoneElse);
+        Auth::guard('web')->logout();
+
+        $this->post('/reset-password', $this->newPassword(Password::createToken($user)))
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('message', 'Your password is changed and your passkeys are removed. Sign in with the new password, then add your passkey again in Settings.');
+
+        $this->assertSame(0, $user->passkeys()->count());
+        $this->assertSame(1, $someoneElse->passkeys()->count());
+
+        $this->signInWith($passkey)->assertUnprocessable();
+        $this->assertGuest();
+    }
+
+    public function test_a_failed_reset_keeps_the_passkeys(): void
+    {
+        $user = User::factory()->create(['email' => 'sam@example.com']);
+        $this->registerPasskey($user);
+        Auth::guard('web')->logout();
+
+        $this->post('/reset-password', $this->newPassword('wrong'))->assertSessionHasErrors('token');
+
+        $this->assertSame(1, $user->passkeys()->count());
     }
 
     public function test_asking_is_limited_per_ip_and_per_address_and_apart_from_signing_in(): void

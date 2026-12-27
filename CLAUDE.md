@@ -552,6 +552,9 @@ as `php <that dir>/composer/composer.phar`.
   the live site), never the Host header. `ResetPasswordPage` gets no Google or ad script: its address holds the link.
   `App\Support\MailDelivery` tells visitors when a live site still has the `log` mailer. E2E: `forgot-password.spec.ts`
   (seeded token) and `account-forms.spec.ts`.
+  A reset also deletes the account's passkeys (card 7109), because a passkey signs in without the password. A password change in Settings keeps them.
+- Sentry (card 7114): `App\Support\SentryScrubber` takes reset tokens, query strings, bodies, cookies, function arguments and
+  SQL values out of every event. `SentryScrubberTest` runs the real SDK with a transport that keeps the events. Only Forge has a DSN.
 - Search (card 6680): a miss gets "Did you mean ...?" from `CloseTitleSearch`: the words of all titles, per length, in the
   cache with their anime ids, compared with `levenshtein`. No extra service and no second read of the table. `search:refresh-words`
   renews the list daily; without it the first miss collects it (~0.2 s for 20,000 titles). The search's `total` comes from

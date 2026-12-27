@@ -42,9 +42,10 @@ class NewPasswordController extends Controller
             'password' => ['required', 'string', 'confirmed', Rules\Password::defaults()],
         ]);
 
+        $hadPasskeys = false;
         $status = Password::reset(
             [...$data, 'email' => Str::lower($data['email'])],
-            function (User $user, string $password): void {
+            function (User $user, string $password) use (&$hadPasskeys): void {
                 $user->forceFill([
                     'password' => $password,
                     'remember_token' => Str::random(60),
@@ -53,6 +54,9 @@ class NewPasswordController extends Controller
                 // Signed-in browsers end through AuthenticateSession (the
                 // password hash changed); API tokens are revoked here (card 5529).
                 $user->tokens()->delete();
+                // A passkey signs in without the password, so one that someone else added
+                // would survive the reset (card 7109).
+                $hadPasskeys = $user->passkeys()->delete() > 0;
                 ConnectedApps::disconnectAll($user);
 
                 event(new PasswordReset($user));
@@ -73,6 +77,8 @@ class NewPasswordController extends Controller
 
         return redirect()->route('login')
             ->with('status', 'success')
-            ->with('message', 'Your password is changed. Sign in with the new one.');
+            ->with('message', $hadPasskeys
+                ? 'Your password is changed and your passkeys are removed. Sign in with the new password, then add your passkey again in Settings.'
+                : 'Your password is changed. Sign in with the new one.');
     }
 }

@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\SentryScrubber;
+
 /**
  * Sentry Laravel SDK configuration file.
  *
@@ -40,6 +42,12 @@ return [
 
     // @see: https://docs.sentry.io/platforms/php/guides/laravel/configuration/options/#send_default_pii
     'send_default_pii' => env('SENTRY_SEND_DEFAULT_PII', false),
+
+    // Card 7114: request bodies hold passwords and contact messages, and a reset link is a key to
+    // an account. The scrubber takes out what the SDK sends whatever send_default_pii says.
+    'max_request_body_size' => 'none',
+    'before_send' => [SentryScrubber::class, 'scrub'],
+    'before_send_transaction' => [SentryScrubber::class, 'scrub'],
 
     // @see: https://docs.sentry.io/platforms/php/guides/laravel/configuration/options/#ignore_exceptions
     // 'ignore_exceptions' => [],

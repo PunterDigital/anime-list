@@ -61,11 +61,16 @@ test('use the link once, then sign in with the new password', async ({ page }, t
     await page.getByRole('button', { name: 'Change password' }).click();
 
     await expect(page).toHaveURL(/\/login$/);
-    await expect(page.locator('main').getByText('Your password is changed. Sign in with the new one.')).toBeVisible();
+    await expect(page.locator('main').getByText('Your password is changed and your passkeys are removed.')).toBeVisible();
     await page.locator('#email').fill('forgetful-e2e@example.com');
     await page.locator('#password').fill('a-brand-new-secret');
     await page.getByRole('button', { name: 'Login', exact: true }).click();
     await expect(page).not.toHaveURL(/\/login/);
+
+    // Card 7109: the account had a passkey, which would sign in without the new password.
+    await page.goto('/settings');
+    await expect(page.getByRole('heading', { name: 'Passkeys' })).toBeVisible();
+    await expect(page.getByText('Someone else\'s key')).toHaveCount(0);
 
     // Used up: the page offers a new one.
     await page.context().clearCookies();

@@ -108,8 +108,9 @@ as `php <that dir>/composer/composer.phar`.
 - Laravel Forge deploys `main` on every push (GitHub webhook). Each merge is a production deploy:
   check https://anitrack.app afterwards (the `build/assets/app-*.js` hash changes).
 - Releases are `vX.Y.Z` tags: `.github/workflows/release.yml` creates the GitHub Release with
-  generated notes. The Chrome extension has its own `extension-v*` tags and an
-  `extension-dev-latest` prerelease.
+  generated notes. The Chrome extension has its own: merging a higher `version` in
+  `chrome-extension/public/manifest.json` and `package.json` makes the `extension-v*` release (card 7097), and every other
+  change there replaces the `extension-dev-latest` prerelease.
 - Production runs Inertia SSR: a Forge daemon runs `php artisan inertia:start-ssr`, and the
   deploy script runs `npm run build` and ends with `php artisan inertia:stop-ssr` (the daemon
   restarts on the new bundle). `bootstrap/ssr/` is built, not committed (gitignored).

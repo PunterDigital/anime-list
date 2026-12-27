@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { login, ApiClientError } from '@/lib/api';
+import { canChangeServer } from '@/lib/config';
 import { getSettings, setApiBaseUrl } from '@/lib/storage';
 
 const emit = defineEmits<{ 'logged-in': [] }>();
@@ -8,6 +9,7 @@ const emit = defineEmits<{ 'logged-in': [] }>();
 const email = ref('');
 const password = ref('');
 const apiBaseUrl = ref('');
+const canChange = canChangeServer();
 const showSettings = ref(false);
 const submitting = ref(false);
 const error = ref<string | null>(null);
@@ -21,14 +23,14 @@ async function onSubmit() {
     error.value = null;
     submitting.value = true;
     try {
-        if (apiBaseUrl.value) await setApiBaseUrl(apiBaseUrl.value.replace(/\/$/, ''));
+        if (canChange && apiBaseUrl.value) await setApiBaseUrl(apiBaseUrl.value.replace(/\/$/, ''));
         await login(email.value, password.value);
         emit('logged-in');
     } catch (err) {
         if (err instanceof ApiClientError) {
             error.value = err.message;
         } else {
-            error.value = 'Could not reach the server. Check the API URL.';
+            error.value = canChange ? 'Could not reach the server. Check the API URL.' : 'Could not reach AniTrack. Check your connection and try again.';
         }
     } finally {
         submitting.value = false;
@@ -65,6 +67,7 @@ async function onSubmit() {
         </div>
 
         <button
+            v-if="canChange"
             type="button"
             class="btn-ghost toggle-settings"
             @click="showSettings = !showSettings"
@@ -84,7 +87,7 @@ async function onSubmit() {
         </button>
 
         <p class="hint muted">
-            Requires the <code>public-api</code> feature flag to be enabled for your account.
+            New here? <a href="https://anitrack.app/register" target="_blank">Make an account</a>. No password yet, only a passkey? Set one with <a href="https://anitrack.app/forgot-password" target="_blank">Forgot password</a>.
         </p>
     </form>
 </template>
@@ -97,7 +100,7 @@ async function onSubmit() {
 }
 h1 {
     font-size: 16px;
-    margin: 0 0 16px;
+    margin: 12px 0 16px;
 }
 .toggle-settings {
     align-self: flex-start;
@@ -109,10 +112,8 @@ h1 {
     font-size: 11px;
     line-height: 1.4;
 }
-code {
-    background: var(--bg-elevated);
-    padding: 1px 4px;
-    border-radius: 3px;
-    font-size: 10px;
+a {
+    color: inherit;
+    text-decoration: underline;
 }
 </style>

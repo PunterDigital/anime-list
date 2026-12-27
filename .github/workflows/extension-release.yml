@@ -1,86 +1,94 @@
 name: Extension Release
 
+# A new version number is a release: merge a higher `version` in
+# chrome-extension/public/manifest.json (and the same one in package.json) and this builds the
+# extension, tags `extension-v<version>` and publishes the zip. A version that is out already is
+# left alone, so it's safe to run again by hand ("Run workflow").
+#
+# Dev builds for testers are in extension-dev-release.yml. The downloads page
+# (PunterDigital/personal-apps) shows the newest `extension-v*` release.
+
 on:
   push:
-    tags:
-      - 'extension-v*'
+    branches: [main]
+    paths:
+      - 'chrome-extension/public/manifest.json'
+      - '.github/workflows/extension-release.yml'
+  workflow_dispatch:
 
-# Tag → release flow:
-#   1. git tag extension-v0.1.0 && git push origin extension-v0.1.0
-#   2. This workflow builds, zips, and attaches the zip to a GitHub release.
-#
-# Tag version must match chrome-extension/public/manifest.json's `version`
-# field — the workflow fails loudly otherwise so mismatched releases don't
-# ship. To publish automatically to the Chrome Web Store, add a job that
-# uses the `anitrack-extension.zip` artifact with chrome-webstore-upload-cli
-# once the extension is listed and you have CWS API credentials configured
-# as repository secrets.
+concurrency:
+  group: extension-release
+  cancel-in-progress: false
 
 jobs:
   release:
     name: Build and publish release
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
-      - name: Derive version from tag
+      - name: Is this version out already?
         id: version
         run: |
-          TAG="${GITHUB_REF_NAME}"
-          VERSION="${TAG#extension-v}"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          VERSION=$(node -p "require('./chrome-extension/public/manifest.json').version")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-
-      - name: Verify manifest version matches tag
-        working-directory: chrome-extension
-        run: |
-          MANIFEST_VERSION=$(node -p "require('./public/manifest.json').version")
-          EXPECTED="${{ steps.version.outputs.version }}"
-          if [ "$MANIFEST_VERSION" != "$EXPECTED" ]; then
-            echo "::error::Tag version ($EXPECTED) does not match manifest version ($MANIFEST_VERSION)."
-            echo "Update chrome-extension/public/manifest.json before tagging."
-            exit 1
+          echo "tag=extension-v$VERSION" >> "$GITHUB_OUTPUT"
+          echo "zip=anitrack-extension-$VERSION.zip" >> "$GITHUB_OUTPUT"
+          if gh release view "extension-v$VERSION" >/dev/null 2>&1; then
+            echo "new=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::extension-v$VERSION is out already. Raise the version in manifest.json to release."
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
           fi
-          echo "Manifest version $MANIFEST_VERSION matches tag."
 
       - name: Setup Node.js
+        if: steps.version.outputs.new == 'true'
         uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: 'npm'
           cache-dependency-path: chrome-extension/package-lock.json
 
-      - name: Install dependencies
-        working-directory: chrome-extension
-        run: npm ci
-
-      - name: Build extension
-        working-directory: chrome-extension
-        run: npm run build
-
-      - name: Package extension
+      - name: Test and build
+        if: steps.version.outputs.new == 'true'
         working-directory: chrome-extension
         run: |
-          ARTIFACT="anitrack-extension-${{ steps.version.outputs.version }}.zip"
-          cd dist
-          zip -r "../$ARTIFACT" .
-          echo "ARTIFACT_PATH=chrome-extension/$ARTIFACT" >> "$GITHUB_ENV"
+          npm ci
+          npm test
+          npm run build
+          npm run stable
 
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: anitrack-extension-${{ steps.version.outputs.version }}
-          path: ${{ env.ARTIFACT_PATH }}
-          if-no-files-found: error
+      - name: Zip
+        if: steps.version.outputs.new == 'true'
+        working-directory: chrome-extension/dist
+        run: zip -r "$RUNNER_TEMP/${{ steps.version.outputs.zip }}" .
 
-      - name: Create GitHub release
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: ${{ steps.version.outputs.tag }}
-          name: Chrome Extension ${{ steps.version.outputs.version }}
-          generate_release_notes: true
-          files: ${{ env.ARTIFACT_PATH }}
+      - name: Publish
+        if: steps.version.outputs.new == 'true'
+        run: |
+          PREVIOUS=$(git tag --list 'extension-v*' --sort=-version:refname | head -1)
+          {
+            cat chrome-extension/INSTALL.md
+            echo
+            echo "## What changed"
+            echo
+            if [ -n "$PREVIOUS" ]; then
+              git log --format='- %s' "$PREVIOUS..HEAD" -- chrome-extension
+            else
+              echo "- The first stable release."
+            fi
+          } > "$RUNNER_TEMP/notes.md"
+          # Not "latest": that's the site's own v* release.
+          gh release create "${{ steps.version.outputs.tag }}" "$RUNNER_TEMP/${{ steps.version.outputs.zip }}" \
+            --target "$GITHUB_SHA" --latest=false \
+            --title "AniTrack for Chrome ${{ steps.version.outputs.version }}" \
+            --notes-file "$RUNNER_TEMP/notes.md"

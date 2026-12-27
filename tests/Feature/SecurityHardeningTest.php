@@ -189,7 +189,7 @@ class SecurityHardeningTest extends TestCase
 
         try {
             $this->expectException(\InvalidArgumentException::class);
-            $this->expectExceptionMessage('over 50 MB unzipped');
+            $this->expectExceptionMessage('over 25 MB unzipped');
             $service->parse($path, User::factory()->create()->id);
         } finally {
             @unlink($path);

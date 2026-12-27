@@ -10,8 +10,11 @@ use App\Services\AniListClient;
 use App\Services\MalExportService;
 use App\Services\MalImportService;
 use App\Support\RunningImport;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -151,6 +154,11 @@ class MalImportTest extends TestCase
     {
         return [
             'a picture' => ["\x89PNG\r\n\x1a\n\0\0\0\rIHDR", "This isn't a list file. Choose the .xml or .xml.gz file you exported from MyAnimeList."],
+            'a DOCTYPE' => ['<!DOCTYPE myanimelist><myanimelist><anime/></myanimelist>', "This isn't a list file. Choose the .xml or .xml.gz file you exported from MyAnimeList."],
+            'a DOCTYPE inside another' => ['<!DOCT<!DOCTYPE x>YPE myanimelist [<!ENTITY a "aaaa">]><myanimelist><anime><series_title>&a;</series_title></anime></myanimelist>', "This isn't a list file. Choose the .xml or .xml.gz file you exported from MyAnimeList."],
+            'a DOCTYPE with entities' => ['<!DOCTYPE myanimelist [<!ENTITY a "aaaa">]><myanimelist><anime><series_title>&a;</series_title></anime></myanimelist>', "This isn't a list file. Choose the .xml or .xml.gz file you exported from MyAnimeList."],
+            'UTF-16 with a mark' => ["\xFF\xFE".mb_convert_encoding('<!DOCTYPE myanimelist><myanimelist><anime/></myanimelist>', 'UTF-16LE', 'UTF-8'), "This isn't a list file. Choose the .xml or .xml.gz file you exported from MyAnimeList."],
+            'UTF-16 without one' => [mb_convert_encoding('<?xml version="1.0" encoding="UTF-16LE"?><myanimelist><anime/></myanimelist>', 'UTF-16LE', 'UTF-8'), "This isn't a list file. Choose the .xml or .xml.gz file you exported from MyAnimeList."],
             'nothing in it' => ['', 'This file is empty. Choose the .xml or .xml.gz file you exported from MyAnimeList.'],
             'another XML' => ['<?xml version="1.0"?><rss><channel/></rss>', "This XML file isn't a MyAnimeList export. Choose the .xml or .xml.gz file you exported from MyAnimeList."],
             'an empty list' => ['<myanimelist><myinfo/></myanimelist>', 'There are no anime in this file, so there is nothing to import.'],
@@ -162,6 +170,101 @@ class MalImportTest extends TestCase
     public function test_a_wrong_file_is_explained(string $content, string $message): void
     {
         $this->upload($content)->assertUnprocessable()->assertJsonPath('message', $message);
+    }
+
+    // Card 7120: what one person can make the import do.
+    public function test_a_list_nobody_has_is_refused(): void
+    {
+        $service = app(MalImportService::class);
+        $service->maxEntries = 2;
+        $this->instance(MalImportService::class, $service);
+
+        $this->upload($this->xml($this->title(1), $this->title(2)))->assertOk();
+        $this->upload($this->xml($this->title(1), $this->title(2), $this->title(3)))
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'There are too many titles in this file (2 at most).');
+    }
+
+    public function test_a_very_long_title_is_cut(): void
+    {
+        $title = $this->upload($this->xml($this->title(1, title: str_repeat('é', 5000))))->json('entries.0.title');
+
+        $this->assertSame(255, mb_strlen($title));
+    }
+
+    public function test_only_so_many_unknown_titles_are_looked_up(): void
+    {
+        Queue::fake();
+        $service = app(MalImportService::class);
+        $service->maxLookUps = 2;
+        $this->instance(MalImportService::class, $service);
+        Anime::factory()->create(['mal_id' => 101]);
+
+        $upload = $this->upload($this->xml($this->title(901), $this->title(902), $this->title(901), $this->title(903), $this->title(101)))
+            ->assertJsonPath('entries.*.state', ['look_up', 'look_up', 'look_up', 'not_found', 'new']);
+
+        $asked = [];
+        $client = Mockery::mock(AniListClient::class);
+        $client->shouldReceive('paginatedQuery')->andReturnUsing(function (string $query, array $variables) use (&$asked) {
+            $asked = [...$asked, ...$variables['malIds']];
+
+            return (fn () => yield ['media' => []])();
+        });
+        $this->instance(AniListClient::class, $client);
+        $result = $service->importEntries($this->user, $service->getPreview($this->user->id, $upload->json('token')), false);
+
+        $this->assertSame([901, 902], $asked);
+        $this->assertSame([1, 4], [$result['imported'], count($result['not_found'])]);
+    }
+
+    public function test_a_new_upload_replaces_the_last_preview_but_not_a_running_one(): void
+    {
+        Queue::fake();
+        $service = app(MalImportService::class);
+        $first = $this->upload($this->xml($this->title(1)))->json('token');
+        $second = $this->upload($this->xml($this->title(2)))->json('token');
+
+        $this->assertNull($service->getPreview($this->user->id, $first));
+        $this->postJson('/import/confirm', ['token' => $second])->assertJsonPath('status', 'pending');
+        $this->upload($this->xml($this->title(3)))->assertOk();
+        $this->assertNotNull($service->getPreview($this->user->id, $second));
+    }
+
+    public function test_uploads_and_imports_have_a_limit_for_each_person(): void
+    {
+        $file = $this->xml($this->title(1));
+        for ($i = 0; $i < 10; $i++) {
+            $this->upload($file)->assertOk();
+            $this->postJson('/import/confirm', ['token' => 'gone'])->assertUnprocessable();
+        }
+
+        $this->upload($file)->assertTooManyRequests()->assertJsonPath('message', 'Too many tries. Please wait 10 minutes and try again.');
+        $this->postJson('/import/confirm', ['token' => 'gone'])->assertTooManyRequests();
+        $this->getJson('/import/status')->assertNotFound();
+
+        $this->actingAs(User::factory()->create());
+        $this->upload($file)->assertOk();
+    }
+
+    public function test_the_log_gets_numbers_and_never_titles_or_notes(): void
+    {
+        Anime::factory()->create(['mal_id' => 101]);
+        $lines = [];
+        Log::listen(function (MessageLogged $line) use (&$lines) {
+            $lines[] = $line->message.' '.json_encode($line->context);
+        });
+        UserAnimeList::saving(function () {
+            throw new QueryException('sqlite', 'insert into t values (?)', ['Secret note'], new \PDOException('Secret note'));
+        });
+
+        $this->import($this->xml($this->title(101, title: 'Secret show', comments: 'Secret note'), $this->title(null, title: 'Secret unknown')))
+            ->assertJsonPath('result.failed', ['Secret show'])
+            ->assertJsonPath('result.not_found.0.title', 'Secret unknown');
+
+        $log = implode("\n", $lines);
+        $this->assertStringContainsString('MAL import: unmatched anime {"user_id":'.$this->user->id.',"count":1}', $log);
+        $this->assertStringContainsString('MAL import: entries not saved', $log);
+        $this->assertStringNotContainsString('Secret', $log);
     }
 
     public function test_a_queued_import_can_be_found_again_until_its_result_was_seen(): void

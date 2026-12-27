@@ -828,7 +828,7 @@ Represents a single airing schedule entry with embedded anime data. Logs a warni
 
 | Field | Rules |
 |-------|-------|
-| `file` | required, file, mimes:xml, max:10240 (10 MB) |
+| `file` | required, file, max:10240 (10 MB); `MalImportService::parse()` checks what is in it |
 
 ---
 

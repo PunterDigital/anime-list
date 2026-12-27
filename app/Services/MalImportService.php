@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Anime;
 use App\Models\User;
 use App\Models\UserAnimeList;
+use App\Support\RunningImport;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -19,6 +20,12 @@ class MalImportService
         return "mal_import:{$userId}:{$token}";
     }
 
+    /** Which preview someone looked at last, so a new upload can clear it (card 7120). */
+    private static function lastPreviewKey(int $userId): string
+    {
+        return "mal_import:last:{$userId}";
+    }
+
     /**
      * Parse a MAL date string, returning null for invalid/partial dates.
      * MAL uses "0000-00-00" for unset and partial dates like "2023-00-00".
@@ -30,7 +37,7 @@ class MalImportService
     }
 
     /** The largest XML parsed, after decompressing (a MAL entry is about 1 KB). */
-    public const MAX_XML_BYTES = 50 * 1024 * 1024;
+    public const MAX_XML_BYTES = 25 * 1024 * 1024;
 
     /** MAX_XML_BYTES, smaller in tests. */
     public int $maxXmlBytes = self::MAX_XML_BYTES;
@@ -38,6 +45,20 @@ class MalImportService
     private const WHICH_FILE = 'Choose the .xml or .xml.gz file you exported from MyAnimeList.';
 
     private const MAX_PREVIEW_ROWS = 5000;
+
+    /** More than any real list has (card 7120). */
+    public const MAX_ENTRIES = 20000;
+
+    /** MAX_ENTRIES, smaller in tests. */
+    public int $maxEntries = self::MAX_ENTRIES;
+
+    private const MAX_TITLE_LENGTH = 255;
+
+    /** How many titles one import may ask AniList for, 50 a request. The sync jobs share that budget. */
+    public const MAX_LOOK_UPS = 1000;
+
+    /** MAX_LOOK_UPS, smaller in tests. */
+    public int $maxLookUps = self::MAX_LOOK_UPS;
 
     public const STATE_NEW = 'new';
 
@@ -72,19 +93,23 @@ class MalImportService
         if (str_starts_with($content, "\x1f\x8b")) {
             $content = @gzdecode($content, $this->maxXmlBytes + 1);
             if ($content === false) {
-                throw new \InvalidArgumentException('The uploaded gzip file could not be decompressed, or it is over 50 MB unzipped.');
+                throw new \InvalidArgumentException('The uploaded gzip file could not be decompressed, or it is over 25 MB unzipped.');
             }
         }
 
         if (strlen($content) > $this->maxXmlBytes) {
-            throw new \InvalidArgumentException('The list file is too large to import (50 MB at most unzipped).');
+            throw new \InvalidArgumentException('The list file is too large to import (25 MB at most unzipped).');
         }
 
-        $content = preg_replace('/<!DOCTYPE[^>]*>/i', '', $content);
+        // MyAnimeList writes UTF-8. A file in another encoding could hide things from the checks here.
+        if (str_contains($content, "\0") || ! mb_check_encoding($content, 'UTF-8')) {
+            throw new \InvalidArgumentException("This isn't a list file. ".self::WHICH_FILE);
+        }
+
         $previousValue = libxml_use_internal_errors(true);
 
         try {
-            $xml = new SimpleXMLElement($content, LIBXML_NOWARNING);
+            $xml = new SimpleXMLElement($content, LIBXML_NONET | LIBXML_NOWARNING);
         } catch (\Exception $e) {
             libxml_clear_errors();
             libxml_use_internal_errors($previousValue);
@@ -92,6 +117,12 @@ class MalImportService
         }
 
         libxml_use_internal_errors($previousValue);
+
+        // An export has no DOCTYPE, and one could declare entities. This comes before any text is
+        // read, because reading is what expands them (card 7120).
+        if (dom_import_simplexml($xml)->ownerDocument?->doctype !== null) {
+            throw new \InvalidArgumentException("This isn't a list file. ".self::WHICH_FILE);
+        }
 
         if ($xml->getName() !== 'myanimelist') {
             throw new \InvalidArgumentException("This XML file isn't a MyAnimeList export. ".self::WHICH_FILE);
@@ -101,6 +132,10 @@ class MalImportService
             throw new \InvalidArgumentException(count($xml->manga) > 0
                 ? 'This is a manga list. AniTrack only keeps anime: choose "Anime List" when you export from MyAnimeList.'
                 : 'There are no anime in this file, so there is nothing to import.');
+        }
+
+        if (count($xml->anime) > $this->maxEntries) {
+            throw new \InvalidArgumentException('There are too many titles in this file ('.number_format($this->maxEntries).' at most).');
         }
 
         $entries = [];
@@ -116,7 +151,7 @@ class MalImportService
 
             $entries[] = [
                 'mal_id' => (int) $anime->series_animedb_id ?: null,
-                'title' => html_entity_decode((string) $anime->series_title),
+                'title' => mb_substr(html_entity_decode((string) $anime->series_title), 0, self::MAX_TITLE_LENGTH),
                 'status' => $status,
                 'score' => $score,
                 'progress' => max(0, (int) $anime->my_watched_episodes),
@@ -127,7 +162,9 @@ class MalImportService
         }
 
         $token = Str::uuid()->toString();
+        $this->forgetLastPreview($userId);
         Cache::put(self::cacheKey($userId, $token), $entries, 1800);
+        Cache::put(self::lastPreviewKey($userId), $token, 1800);
 
         $states = $this->states($entries, $userId);
         $counts = array_count_values($states) + array_fill_keys(self::STATES, 0);
@@ -170,13 +207,27 @@ class MalImportService
         $malIds = array_values(array_unique(array_filter(array_column($entries, 'mal_id'))));
         $animeIds = $this->animeIdsByMalId($malIds);
         $onList = UserAnimeList::where('user_id', $userId)->pluck('anime_id')->flip();
+        $lookUps = array_flip($this->toLookUp($malIds, $animeIds));
 
         return array_map(fn (array $entry) => match (true) {
             ! $entry['mal_id'] => self::STATE_NOT_FOUND,
-            ! $animeIds->has($entry['mal_id']) => self::STATE_LOOK_UP,
+            ! $animeIds->has($entry['mal_id']) => isset($lookUps[$entry['mal_id']]) ? self::STATE_LOOK_UP : self::STATE_NOT_FOUND,
             $onList->has($animeIds->get($entry['mal_id'])) => self::STATE_ON_LIST,
             default => self::STATE_NEW,
         }, $entries);
+    }
+
+    /**
+     * The titles to ask AniList for: the ones we don't have, up to MAX_LOOK_UPS. The rest is
+     * reported as not found; importing the file again goes on from there.
+     *
+     * @param  list<int>  $malIds
+     * @param  Collection<int, int>  $animeIds  mal_id => anime.id
+     * @return list<int>
+     */
+    private function toLookUp(array $malIds, Collection $animeIds): array
+    {
+        return array_slice(array_values(array_diff($malIds, $animeIds->keys()->all())), 0, $this->maxLookUps);
     }
 
     /**
@@ -206,6 +257,17 @@ class MalImportService
     public function keepPreview(int $userId, string $token, array $entries): void
     {
         Cache::put(self::cacheKey($userId, $token), $entries, 7200);
+    }
+
+    /** One preview per person is kept, so uploading again and again can't fill the cache. */
+    private function forgetLastPreview(int $userId): void
+    {
+        $last = Cache::get(self::lastPreviewKey($userId));
+
+        // A queued import still has to read its own.
+        if ($last !== null && $last !== (RunningImport::get($userId)['token'] ?? null)) {
+            $this->forgetPreview($userId, $last);
+        }
     }
 
     public function forgetPreview(int $userId, string $token): void
@@ -257,7 +319,7 @@ class MalImportService
         $malIds = array_values(array_unique(array_filter(array_column($entries, 'mal_id'))));
         $animeMap = $this->animeIdsByMalId($malIds);
 
-        $missingMalIds = array_values(array_diff($malIds, $animeMap->keys()->all()));
+        $missingMalIds = $this->toLookUp($malIds, $animeMap);
         if ($missingMalIds !== []) {
             $onProgress && $onProgress('fetching', 0);
             $animeMap = $this->fetchAndPersistMissing($missingMalIds, $animeMap);
@@ -270,6 +332,7 @@ class MalImportService
         $skippedTitles = [];
         $notFound = [];
         $failed = [];
+        $failedWith = [];
 
         foreach (array_chunk($entries, 50) as $index => $chunk) {
             foreach ($chunk as $entry) {
@@ -294,23 +357,24 @@ class MalImportService
                     $imported++;
                     $updated += $isOnList ? 1 : 0;
                 } catch (QueryException $e) {
-                    Log::warning('MAL import: DB error for entry', [
-                        'mal_id' => $entry['mal_id'],
-                        'title' => $entry['title'],
-                        'error' => $e->getMessage(),
-                    ]);
                     $failed[] = $entry['title'];
+                    $failedWith[(string) $e->getCode()] = true;
                 }
             }
 
             $onProgress && $onProgress('processing', min(count($entries), ($index + 1) * 50));
         }
 
+        // Numbers only: titles and notes are someone's list, and the page names them (card 7120).
         if ($notFound !== []) {
-            Log::info('MAL import: unmatched anime', [
+            Log::info('MAL import: unmatched anime', ['user_id' => $user->id, 'count' => count($notFound)]);
+        }
+
+        if ($failed !== []) {
+            Log::warning('MAL import: entries not saved', [
                 'user_id' => $user->id,
-                'count' => count($notFound),
-                'entries' => $notFound,
+                'count' => count($failed),
+                'sql_states' => array_map(strval(...), array_keys($failedWith)),
             ]);
         }
 
@@ -397,7 +461,8 @@ class MalImportService
                 Log::warning('Failed to fetch missing anime from AniList during import', [
                     'chunk_index' => $chunkIndex,
                     'chunk_size' => count($chunk),
-                    'error' => $e->getMessage(),
+                    'exception' => $e::class,
+                    'error' => $e instanceof QueryException ? $e->getCode() : Str::limit($e->getMessage(), 300),
                 ]);
             }
         }

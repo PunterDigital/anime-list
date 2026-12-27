@@ -32,14 +32,19 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Is this version out already?
         id: version
         run: |
           VERSION=$(node -p "require('./chrome-extension/public/manifest.json').version")
+          if ! [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+){1,3}$ ]]; then
+            echo "::error::The version in manifest.json is not a number like 1.2.3."
+            exit 1
+          fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=extension-v$VERSION" >> "$GITHUB_OUTPUT"
           echo "zip=anitrack-extension-$VERSION.zip" >> "$GITHUB_OUTPUT"
@@ -52,7 +57,7 @@ jobs:
 
       - name: Setup Node.js
         if: steps.version.outputs.new == 'true'
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: 'npm'
@@ -70,10 +75,16 @@ jobs:
       - name: Zip
         if: steps.version.outputs.new == 'true'
         working-directory: chrome-extension/dist
-        run: zip -r "$RUNNER_TEMP/${{ steps.version.outputs.zip }}" .
+        env:
+          ZIP: ${{ steps.version.outputs.zip }}
+        run: zip -r "$RUNNER_TEMP/$ZIP" .
 
       - name: Publish
         if: steps.version.outputs.new == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+          ZIP: ${{ steps.version.outputs.zip }}
         run: |
           PREVIOUS=$(git tag --list 'extension-v*' --sort=-version:refname | head -1)
           {
@@ -88,7 +99,7 @@ jobs:
             fi
           } > "$RUNNER_TEMP/notes.md"
           # Not "latest": that's the site's own v* release.
-          gh release create "${{ steps.version.outputs.tag }}" "$RUNNER_TEMP/${{ steps.version.outputs.zip }}" \
+          gh release create "$TAG" "$RUNNER_TEMP/$ZIP" \
             --target "$GITHUB_SHA" --latest=false \
-            --title "AniTrack for Chrome ${{ steps.version.outputs.version }}" \
+            --title "AniTrack for Chrome $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md"

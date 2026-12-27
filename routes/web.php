@@ -202,8 +202,8 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::get('/import', [ImportController::class, 'show'])->name('import');
-    Route::post('/import/upload', [ImportController::class, 'upload'])->name('import.upload');
-    Route::post('/import/confirm', [ImportController::class, 'confirm'])->name('import.confirm');
+    Route::post('/import/upload', [ImportController::class, 'upload'])->middleware('throttle:import-upload')->name('import.upload');
+    Route::post('/import/confirm', [ImportController::class, 'confirm'])->middleware('throttle:import-confirm')->name('import.confirm');
     Route::get('/import/status', [ImportController::class, 'status'])->name('import.status');
 
     Route::get('/playlists', [PlaylistController::class, 'index'])->name('playlists.index');

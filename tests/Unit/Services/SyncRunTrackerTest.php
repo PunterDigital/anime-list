@@ -69,6 +69,9 @@ class SyncRunTrackerTest extends TestCase
 
     public function test_next_cutoff_is_anchored_to_the_start_of_the_last_completed_run(): void
     {
+        // The clock ticking over between two now() calls failed this on CI.
+        $this->freezeSecond();
+
         $run = $this->tracker->start(SyncRun::MODE_INCREMENTAL);
         $run->forceFill([
             'started_at' => now()->subHours(3),

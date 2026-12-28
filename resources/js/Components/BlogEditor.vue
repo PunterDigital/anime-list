@@ -3,8 +3,10 @@ import { onBeforeUnmount, ref } from 'vue'
 import { EditorContent, useEditor } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import Image from '@tiptap/extension-image'
+import { TableKit } from '@tiptap/extension-table'
 import { Markdown } from '@tiptap/markdown'
 import { useToast } from '@/composables/useToast'
+import { lostWords } from '@/lib/lostWords'
 import {
     BLOG_IMAGE_ACCEPT,
     altFromFileName,
@@ -21,6 +23,10 @@ import {
 // mount. Reading it back raced with typing (the parent's prop arrives a tick
 // later, so an older value replaced newer keystrokes). The edit page keeps
 // its form state across saves, so nothing replaces the body from outside.
+//
+// Card 7822: TipTap drops what it has no extension for, without a word. That
+// deleted every table from a live post. Tables have one now; for anything
+// else, a post the rich editor can't hold in full stays in the Markdown view.
 
 const model = defineModel<string>({ required: true })
 
@@ -28,6 +34,7 @@ const props = withDefaults(defineProps<{ invalid?: boolean }>(), { invalid: fals
 
 const markdownMode = ref(false)
 const raw = ref(model.value)
+const lost = ref<string[]>([])
 const toast = useToast()
 
 // Card 4480: uploads from the toolbar button, a paste or a drop.
@@ -130,6 +137,7 @@ const editor = useEditor({
             },
         }),
         Image,
+        TableKit,
         Markdown,
     ],
     editorProps: {
@@ -155,6 +163,10 @@ const editor = useEditor({
             return true
         },
     },
+    onCreate: ({ editor: e }) => {
+        lost.value = lostWords(model.value, e.getMarkdown())
+        markdownMode.value = lost.value.length > 0
+    },
     onUpdate: ({ editor: e }) => {
         model.value = e.getMarkdown()
     },
@@ -169,7 +181,8 @@ function toggleMarkdown() {
     }
     model.value = raw.value
     e?.commands.setContent(raw.value, { contentType: 'markdown', emitUpdate: false })
-    markdownMode.value = false
+    lost.value = e ? lostWords(raw.value, e.getMarkdown()) : []
+    markdownMode.value = lost.value.length > 0
 }
 
 function onRawInput() {
@@ -203,6 +216,11 @@ type Action = {
     title: string
     run: () => void
     active?: () => boolean
+    hidden?: () => boolean
+}
+
+function inTable(): boolean {
+    return !!editor.value?.isActive('table')
 }
 
 const actions: Action[] = [
@@ -217,6 +235,12 @@ const actions: Action[] = [
     { label: 'Code', title: 'Inline code', run: () => editor.value?.chain().focus().toggleCode().run(), active: () => !!editor.value?.isActive('code') },
     { label: 'Code block', title: 'Code block', run: () => editor.value?.chain().focus().toggleCodeBlock().run(), active: () => !!editor.value?.isActive('codeBlock') },
     { label: 'Image', title: 'Image by URL', run: addImage },
+    { label: 'Table', title: 'Insert table', run: () => editor.value?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(), hidden: () => inTable() },
+    { label: '+ Row', title: 'Add row below', run: () => editor.value?.chain().focus().addRowAfter().run(), hidden: () => !inTable() },
+    { label: '− Row', title: 'Delete row', run: () => editor.value?.chain().focus().deleteRow().run(), hidden: () => !inTable() },
+    { label: '+ Column', title: 'Add column to the right', run: () => editor.value?.chain().focus().addColumnAfter().run(), hidden: () => !inTable() },
+    { label: '− Column', title: 'Delete column', run: () => editor.value?.chain().focus().deleteColumn().run(), hidden: () => !inTable() },
+    { label: 'Delete table', title: 'Delete table', run: () => editor.value?.chain().focus().deleteTable().run(), hidden: () => !inTable() },
 ]
 
 onBeforeUnmount(() => editor.value?.destroy())
@@ -231,7 +255,7 @@ onBeforeUnmount(() => editor.value?.destroy())
         <div class="flex flex-wrap items-center gap-1 border-b border-gray-800 bg-gray-900 px-2 py-1.5" role="toolbar" aria-label="Formatting">
             <template v-if="!markdownMode">
                 <button
-                    v-for="action in actions"
+                    v-for="action in actions.filter((a) => !a.hidden?.())"
                     :key="action.title"
                     type="button"
                     :title="action.title"
@@ -281,6 +305,14 @@ onBeforeUnmount(() => editor.value?.destroy())
             </button>
         </div>
 
+        <p
+            v-if="markdownMode && lost.length > 0"
+            role="status"
+            data-testid="blog-editor-lost"
+            class="border-b border-gray-800 px-4 py-2 text-sm text-amber-300"
+        >
+            The rich editor can't show everything in this post, and would delete or change it: {{ lost.slice(0, 8).join(', ') }}. Edit it here instead.
+        </p>
         <textarea
             v-if="markdownMode"
             ref="markdownInput"

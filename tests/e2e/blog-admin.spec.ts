@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 // Card 4479: an admin writes a blog post in the rich editor, switches to the
 // raw Markdown and back, and saves a draft. Seeded admin: e2e-admin@example.com
@@ -226,5 +226,112 @@ test('an admin uploads images into a post and sets a cover image', async ({ page
     await page.getByRole('button', { name: 'Delete', exact: true }).click();
     await expect(page.getByRole('alert').getByText('Post deleted.')).toBeVisible();
 
+    expect(errors).toEqual([]);
+});
+
+/** A click lands in the middle of a line, and the End key does nothing on a Mac. */
+async function caretAtEnd(line: Locator): Promise<void> {
+    await line.click();
+    await line.evaluate((el) => window.getSelection()?.collapse(el, el.childNodes.length));
+}
+
+// Card 7822: the rich editor dropped tables, so opening the Markdown view or
+// saving any edit deleted them from the post.
+test('a table stays in the post when it is edited in the rich editor', async ({ page }) => {
+    const errors = collectErrors(page);
+
+    await page.goto('/login');
+    await page.locator('#email').fill('e2e-admin@example.com');
+    await page.locator('#password').fill('e2e-password');
+    await page.getByRole('button', { name: 'Login', exact: true }).click();
+    await expect(page).not.toHaveURL(/\/login/);
+
+    await page.goto('/admin/blog/create');
+    await page.getByLabel('Title', { exact: true }).fill('Release Calendar With Tables');
+    const rich = page.locator('[data-testid="blog-editor-rich"]');
+    const markdown = page.locator('[data-testid="blog-editor-markdown"]');
+    const toggle = page.getByRole('button', { name: 'Markdown', exact: true });
+    const lost = page.locator('[data-testid="blog-editor-lost"]');
+
+    await toggle.click();
+    await markdown.fill(
+        [
+            '## Calendar',
+            '',
+            '| Date | Release |',
+            '| --- | --- |',
+            '| Fri 4 Dec | [Steel Ball Run](https://anitrack.app/anime/steel-ball-run) finale |',
+            '| Fri 11 Dec | **The Apothecary Diaries** movie |',
+            '',
+            'After the table.',
+        ].join('\n'),
+    );
+    await page.getByRole('button', { name: 'Save draft' }).click();
+    await expect(page).toHaveURL(/\/admin\/blog\/\d+\/edit$/);
+    await page.reload();
+
+    // The saved table shows, links and bold included.
+    await expect(rich.locator('tr')).toHaveCount(3);
+    await expect(rich.locator('th')).toHaveText(['Date', 'Release']);
+    await expect(rich.locator('td a')).toHaveAttribute('href', 'https://anitrack.app/anime/steel-ball-run');
+    await expect(rich.locator('td strong')).toHaveText('The Apothecary Diaries');
+    await expect(lost).toHaveCount(0);
+
+    // Edit a cell (with a second line), add a row, and change text elsewhere.
+    await caretAtEnd(rich.getByText('Fri 11 Dec'));
+    await page.keyboard.type(' 2026');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Japan');
+    await page.getByRole('button', { name: 'Add row below' }).click();
+    await expect(rich.locator('tr')).toHaveCount(4);
+    await rich.locator('tr').last().locator('td').first().click();
+    await page.keyboard.type('Thu 24 Dec');
+    await caretAtEnd(rich.getByText('After the table.'));
+    await page.keyboard.type(' Still here.');
+
+    // To Markdown and back.
+    await toggle.click();
+    await expect(markdown).toHaveValue(/\| Thu 24 Dec/);
+    await toggle.click();
+    await expect(rich.locator('tr')).toHaveCount(4);
+
+    await page.getByRole('button', { name: 'Save', exact: false }).first().click();
+    await expect(page.getByRole('alert').first()).toBeVisible();
+    const preview = page.locator('[data-testid="blog-preview"]');
+    await expect(preview.locator('tbody tr')).toHaveCount(3);
+    await expect(preview.locator('td').nth(2)).toHaveText(/Fri 11 Dec 2026\s*Japan/);
+    await expect(preview.locator('td').nth(2).locator('br')).toHaveCount(1);
+    await expect(preview.locator('td a')).toHaveAttribute('href', 'https://anitrack.app/anime/steel-ball-run');
+    await expect(preview).toContainText('After the table. Still here.');
+
+    // The toolbar: columns, rows, delete, insert.
+    await rich.getByText('Thu 24 Dec').click();
+    await page.getByRole('button', { name: 'Delete row' }).click();
+    await expect(rich.locator('tr')).toHaveCount(3);
+    await rich.getByText('Fri 4 Dec').click();
+    await page.getByRole('button', { name: 'Add column to the right' }).click();
+    await expect(rich.locator('th')).toHaveCount(3);
+    await page.getByRole('button', { name: 'Delete column' }).click();
+    await expect(rich.locator('th')).toHaveCount(2);
+    await rich.locator('th').first().click();
+    await page.getByRole('button', { name: 'Delete table' }).click();
+    await expect(rich.locator('table')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Insert table' }).click();
+    await expect(rich.locator('tr')).toHaveCount(3);
+
+    // What the rich editor can't hold stays in the Markdown view, with a notice.
+    await toggle.click();
+    await markdown.fill('Before\n\n<!-- a note for later -->\n\n- [ ] A checkbox\n\nAfter');
+    await toggle.click();
+    await expect(lost).toContainText('would delete or change it: <!--, [ ].');
+    await expect(markdown).toHaveValue(/a note for later/);
+    await markdown.fill('Before and after');
+    await toggle.click();
+    await expect(markdown).toHaveCount(0);
+    await expect(rich).toHaveText('Before and after');
+
+    page.once('dialog', (dialog) => dialog.accept());
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(page.getByRole('alert').getByText('Post deleted.')).toBeVisible();
     expect(errors).toEqual([]);
 });

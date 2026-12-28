@@ -126,7 +126,8 @@ class SecurityHardeningTest extends TestCase
 
     public function test_the_settings_forms_share_one_limit_on_password_guesses(): void
     {
-        $user = User::factory()->create();
+        // The factory's own username can hold a dot, which the form refuses.
+        $user = User::factory()->create(['username' => 'guess_tester']);
         $guess = ['current_password' => 'wrong', 'password' => 'a-new-password', 'password_confirmation' => 'a-new-password'];
         $profile = ['name' => $user->name, 'username' => $user->username, 'email' => $user->email, 'timezone' => 'UTC'];
         $this->actingAs($user);

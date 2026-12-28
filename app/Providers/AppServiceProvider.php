@@ -124,6 +124,13 @@ class AppServiceProvider extends ServiceProvider
             ->by($request->user()?->id ?: $request->ip())
             ->response(TooManyTries::response(...)));
 
+        // Forms in Settings that check the current password (card 7132). They share one count, so
+        // three forms don't give a stranger at an open browser three times the guesses. Saving the
+        // profile without a password is no guess.
+        RateLimiter::for('current-password', fn (Request $request) => $request->filled('current_password') || $request->filled('password')
+            ? Limit::perMinute(6)->by($request->user()?->id ?: $request->ip())->response(TooManyTries::response(...))
+            : Limit::none());
+
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->id ?: $request->ip()));
 
         RateLimiter::for('contact', fn (Request $request) => Limit::perMinute(5)

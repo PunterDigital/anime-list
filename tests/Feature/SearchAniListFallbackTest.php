@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Exceptions\AniListApiException;
 use App\Exceptions\AniListRateLimitException;
+use App\Http\Controllers\SearchController;
 use App\Jobs\ProcessMalImport;
 use App\Jobs\SearchAniListForQuery;
 use App\Models\Anime;
@@ -74,6 +75,41 @@ class SearchAniListFallbackTest extends TestCase
         $this->travel(SearchCache::LOOKUP_TTL + 1)->seconds();
         $this->getJson('/api/search?q=nothing+here')->assertOk();
         Queue::assertPushed(SearchAniListForQuery::class, 2);
+    }
+
+    public function test_one_visitor_can_queue_only_a_few_lookups_a_minute(): void
+    {
+        Queue::fake();
+        Anime::factory()->create(['title_romaji' => 'Mushishi', 'title_english' => 'Mushishi']);
+
+        for ($i = 1; $i <= SearchController::LOOKUPS_PER_IP; $i++) {
+            $this->getJson("/api/search?q=zzq{$i}xvbw")->assertOk()->assertJsonPath('pending', true);
+        }
+
+        // Over the limit: an answer from the local catalogue, and nothing the page would wait for.
+        $this->getJson('/api/search?q=onemorexvbw')->assertOk()->assertJsonPath('data', [])->assertJsonPath('pending', false);
+        $this->getJson('/api/search?q=mushishi')->assertOk()->assertJsonPath('total', 1);
+        Queue::assertPushed(SearchAniListForQuery::class, SearchController::LOOKUPS_PER_IP);
+
+        // Somebody else can still look something up.
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])
+            ->getJson('/api/search?q=otherxvbw')->assertJsonPath('pending', true);
+
+        // A minute later the same text is looked up after all.
+        $this->travel(61)->seconds();
+        $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])
+            ->getJson('/api/search?q=onemorexvbw')->assertJsonPath('pending', true);
+    }
+
+    public function test_all_visitors_together_have_a_limit_on_lookups_too(): void
+    {
+        Queue::fake();
+
+        for ($i = 1; $i <= SearchController::LOOKUPS_PER_SITE + 5; $i++) {
+            $this->withServerVariables(['REMOTE_ADDR' => "203.0.113.{$i}"])->getJson("/api/search?q=zzq{$i}xvbw")->assertOk();
+        }
+
+        Queue::assertPushed(SearchAniListForQuery::class, SearchController::LOOKUPS_PER_SITE);
     }
 
     public function test_the_lookup_stores_what_it_finds_and_the_next_search_shows_it(): void

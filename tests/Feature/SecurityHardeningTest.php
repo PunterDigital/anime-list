@@ -124,6 +124,39 @@ class SecurityHardeningTest extends TestCase
         $this->assertSame('Hi', $user->fresh()->bio);
     }
 
+    public function test_the_settings_forms_share_one_limit_on_password_guesses(): void
+    {
+        $user = User::factory()->create();
+        $guess = ['current_password' => 'wrong', 'password' => 'a-new-password', 'password_confirmation' => 'a-new-password'];
+        $profile = ['name' => $user->name, 'username' => $user->username, 'email' => $user->email, 'timezone' => 'UTC'];
+        $this->actingAs($user);
+
+        // Saving the profile without a password never counts.
+        for ($i = 1; $i <= 8; $i++) {
+            $this->patch(route('settings.profile'), $profile)->assertSessionHasNoErrors();
+        }
+
+        for ($i = 1; $i <= 2; $i++) {
+            $this->patch(route('settings.password'), $guess)->assertSessionHasErrors('current_password');
+            $this->patch(route('settings.profile'), [...$profile, 'email' => 'new@example.com', 'current_password' => 'wrong'])->assertSessionHasErrors('current_password');
+            $this->postJson(route('settings.confirm-password'), ['password' => 'wrong'])->assertUnprocessable();
+        }
+
+        // The seventh is refused, the right password included.
+        $right = [...$guess, 'current_password' => 'password'];
+        $this->from(route('settings'))->patch(route('settings.password'), $right)
+            ->assertRedirect(route('settings'))->assertSessionHasErrors('throttle');
+        $this->patch(route('settings.profile'), [...$profile, 'email' => 'new@example.com', 'current_password' => 'password'])->assertSessionHasErrors('throttle');
+        $this->postJson(route('settings.confirm-password'), ['password' => 'password'])->assertTooManyRequests();
+        $this->assertSame($profile['email'], $user->fresh()->email);
+        $this->patch(route('settings.profile'), [...$profile, 'bio' => 'Hi'])->assertSessionHasNoErrors();
+
+        // Another person has their own count, and a minute later it works again.
+        $this->actingAs(User::factory()->create())->postJson(route('settings.confirm-password'), ['password' => 'password'])->assertOk();
+        $this->travel(61)->seconds();
+        $this->actingAs($user)->patch(route('settings.password'), $right)->assertSessionHasNoErrors();
+    }
+
     public function test_api_tokens_unused_for_half_a_year_stop_working_and_are_pruned(): void
     {
         $user = User::factory()->create();

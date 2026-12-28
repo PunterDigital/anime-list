@@ -14,9 +14,15 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 
 class SearchController extends Controller
 {
+    /** AniList lookups that searches may queue in a minute, out of the 85 calls everything shares (card 7137). */
+    public const LOOKUPS_PER_IP = 10;
+
+    public const LOOKUPS_PER_SITE = 20;
+
     public function __construct(
         private readonly CloseTitleSearch $closeTitles,
         private readonly FeatureFlagService $featureFlags,
@@ -70,9 +76,14 @@ class SearchController extends Controller
                         'close' => $close ? AnimeCardResource::collection($close['anime'])->resolve() : [],
                         ...$this->names($query),
                     ];
-                    Cache::put($cacheKey, $result, SearchCache::MISS_TTL);
+                    // Over the limit there is no lookup, so this answer is kept only until there can be one.
+                    $mayLookUp = $this->mayLookUp($request);
+                    Cache::put($cacheKey, $result, $mayLookUp ? SearchCache::MISS_TTL : SearchCache::LIMITED_TTL);
 
-                    if (SearchCache::startLookup($query)) {
+                    if ($mayLookUp && SearchCache::startLookup($query)) {
+                        foreach (array_keys($this->lookupLimits($request)) as $key) {
+                            RateLimiter::hit($key, 60);
+                        }
                         SearchAniListForQuery::dispatch($query)->onQueue('import');
                     }
                 }
@@ -117,6 +128,30 @@ class SearchController extends Controller
             'studios' => $this->pagesOn('studio-pages', $request) ? $result['studios'] ?? [] : [],
             'people' => $this->pagesOn('voice-actor-pages', $request) ? $result['people'] ?? [] : [],
         ]);
+    }
+
+    /**
+     * Anyone can search, and every new text without a match asks AniList. Without a limit a script
+     * could use up the calls that the sync jobs and imports need (card 7137).
+     */
+    private function mayLookUp(Request $request): bool
+    {
+        foreach ($this->lookupLimits($request) as $key => $max) {
+            if (RateLimiter::tooManyAttempts($key, $max)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** @return array<string, int> */
+    private function lookupLimits(Request $request): array
+    {
+        return [
+            'search-lookup:ip:'.$request->ip() => self::LOOKUPS_PER_IP,
+            'search-lookup:site' => self::LOOKUPS_PER_SITE,
+        ];
     }
 
     private function pagesOn(string $flag, Request $request): bool

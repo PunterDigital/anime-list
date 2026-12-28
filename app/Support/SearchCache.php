@@ -20,6 +20,9 @@ final class SearchCache
 
     public const MISS_TTL = 600;
 
+    /** A miss that was not looked up, because too many lookups were queued (card 7137). */
+    public const LIMITED_TTL = 60;
+
     public const LOOKUP_TTL = 600;
 
     public static function resultKey(string $query): string

@@ -89,7 +89,9 @@ const passwordForm = useForm({
 const profileFormEl = ref<HTMLFormElement | null>(null)
 const passwordFormEl = ref<HTMLFormElement | null>(null)
 const profileErrors = useFormErrors(profileForm)
+const { throttle: profileThrottle } = profileErrors
 const passwordErrors = useFormErrors(passwordForm)
+const { throttle: passwordThrottle } = passwordErrors
 
 function submitProfile() {
     profileForm.patch(route('settings.profile'), {
@@ -406,6 +408,7 @@ function summariseUserAgent(ua: string | null): string {
                     </label>
                 </div>
 
+                <p v-if="profileThrottle" role="alert" class="text-red-400 text-sm">{{ profileThrottle }}</p>
                 <AppButton
                     type="submit"
                     label="Save Profile"
@@ -467,6 +470,7 @@ function summariseUserAgent(ua: string | null): string {
                     />
                 </AppField>
 
+                <p v-if="passwordThrottle" role="alert" class="text-red-400 text-sm">{{ passwordThrottle }}</p>
                 <AppButton
                     type="submit"
                     label="Change Password"

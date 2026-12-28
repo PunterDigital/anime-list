@@ -227,19 +227,38 @@ class MalImportService
      */
     private function toLookUp(array $malIds, Collection $animeIds): array
     {
-        return array_slice(array_values(array_diff($malIds, $animeIds->keys()->all())), 0, $this->maxLookUps);
+        $missing = array_diff($malIds, $animeIds->keys()->all(), $this->offSiteMalIds($malIds));
+
+        return array_slice(array_values($missing), 0, $this->maxLookUps);
+    }
+
+    /**
+     * Titles we have but don't show: AniList's adult ones and the ones an admin hid (card 7143).
+     * They count as not found, and AniList isn't asked for them again.
+     *
+     * @param  list<int>  $malIds
+     * @return list<int>
+     */
+    private function offSiteMalIds(array $malIds): array
+    {
+        return collect($malIds)
+            ->chunk(1000)
+            ->flatMap(fn (Collection $chunk) => Anime::whereIn('mal_id', $chunk->all())
+                ->where(fn ($anime) => $anime->where('is_adult', true)->orWhereNotNull('hidden_at'))
+                ->pluck('mal_id'))
+            ->all();
     }
 
     /**
      * @param  list<int>  $malIds
-     * @return Collection<int, int> mal_id => anime.id
+     * @return Collection<int, int> mal_id => anime.id, the titles on the site only
      */
     private function animeIdsByMalId(array $malIds): Collection
     {
         return collect($malIds)
             ->chunk(1000)
             ->reduce(
-                fn (Collection $map, Collection $chunk) => $map->union(Anime::whereIn('mal_id', $chunk->all())->pluck('id', 'mal_id')),
+                fn (Collection $map, Collection $chunk) => $map->union(Anime::onSite()->whereIn('mal_id', $chunk->all())->pluck('id', 'mal_id')),
                 collect(),
             );
     }
@@ -285,7 +304,7 @@ class MalImportService
     {
         $malIds = array_values(array_unique(array_filter(array_column($entries, 'mal_id'))));
 
-        return array_values(array_diff($malIds, $this->animeIdsByMalId($malIds)->keys()->all()));
+        return array_values(array_diff($malIds, $this->animeIdsByMalId($malIds)->keys()->all(), $this->offSiteMalIds($malIds)));
     }
 
     public function processEntries(User $user, string $token, bool $overwrite): array
@@ -473,7 +492,7 @@ class MalImportService
             $anime->saveQuietly();
         });
 
-        $newlyFound = Anime::whereIn('mal_id', $uniqueMalIds)->pluck('id', 'mal_id');
+        $newlyFound = Anime::onSite()->whereIn('mal_id', $uniqueMalIds)->pluck('id', 'mal_id');
 
         Log::info('MAL import: AniList fetch complete', [
             'requested' => count($uniqueMalIds),

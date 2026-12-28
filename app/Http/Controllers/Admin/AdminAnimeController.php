@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Anime;
+use App\Models\UserAnimeRecommendation;
 use App\Services\DiscoverService;
 use App\Services\SiteStatsService;
 use Illuminate\Http\RedirectResponse;
@@ -247,6 +248,10 @@ class AdminAnimeController extends Controller
 
         if ($anime->season_year && $anime->season) {
             Cache::forget("anime:seasonal:{$anime->season_year}:{$anime->season}");
+        }
+
+        if ($anime->isHidden() || $anime->isNsfw()) {
+            UserAnimeRecommendation::where('anime_id', $anime->id)->delete();
         }
 
         DiscoverService::forgetMoodCaches();

@@ -49,20 +49,22 @@ class UserListService
 
     /**
      * The entries anyone may see. Signed-out viewers don't get titles an
-     * admin marked NSFW (card 4198), in the entries or the counts.
+     * admin marked NSFW (card 4198). Only the owner still gets titles that are
+     * off the site: AniList's adult ones and the ones an admin hid (card 7143).
+     * The counts leave out the same ones.
      */
-    public function getPublicListForPage(User $user, bool $includeNsfw = true): array
+    public function getPublicListForPage(User $user, ?User $viewer = null): array
     {
         $entries = $user->animeList()
             ->where('is_private', false)
-            ->when(! $includeNsfw, fn ($q) => $q->whereDoesntHave('anime', fn ($a) => $a->whereNotNull('nsfw_at')))
+            ->unless($viewer?->is($user), fn ($q) => $q->whereHas('anime', fn ($anime) => $anime->onSite()->when($viewer === null, fn ($a) => $a->safeForWork())))
             ->with(['anime:id,slug,title_romaji,title_english,format,episodes,cover_image_large,cover_image_medium,cover_image_color,average_score,status as anime_status'])
             ->with(['anime.genres'])
             ->get();
 
         $counts = $user->animeList()
             ->where('is_private', false)
-            ->when(! $includeNsfw, fn ($q) => $q->whereDoesntHave('anime', fn ($a) => $a->whereNotNull('nsfw_at')))
+            ->unless($viewer?->is($user), fn ($q) => $q->whereHas('anime', fn ($anime) => $anime->onSite()->when($viewer === null, fn ($a) => $a->safeForWork())))
             ->selectRaw('status, count(*) as count')
             ->groupBy('status')
             ->pluck('count', 'status')

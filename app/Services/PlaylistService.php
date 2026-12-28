@@ -27,13 +27,16 @@ class PlaylistService
 
     /**
      * Signed-out viewers don't get items for titles an admin marked NSFW
-     * (card 4198); signed-in viewers and the owner see every item.
+     * (card 4198). Only the owner still gets items for titles that are off
+     * the site: AniList's adult ones and the ones an admin hid (card 7143).
      */
-    public function getPlaylistWithItems(Playlist $playlist, bool $includeNsfw = true): Playlist
+    public function getPlaylistWithItems(Playlist $playlist, ?User $viewer): Playlist
     {
         return $playlist->load([
             'user:id,username,avatar_url',
-            'items' => fn ($q) => $includeNsfw ? $q : $q->whereDoesntHave('anime', fn ($a) => $a->whereNotNull('nsfw_at')),
+            'items' => fn ($q) => $viewer?->id === $playlist->user_id
+                ? $q
+                : $q->whereHas('anime', fn ($anime) => $anime->onSite()->when($viewer === null, fn ($a) => $a->safeForWork())),
             'items.anime:id,slug,title_romaji,title_english,cover_image_medium,cover_image_large,cover_image_color,format,status,episodes,average_score,season,season_year,anilist_id',
             'items.anime.genres',
         ]);

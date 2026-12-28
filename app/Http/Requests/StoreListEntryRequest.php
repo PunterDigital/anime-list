@@ -23,7 +23,7 @@ class StoreListEntryRequest extends FormRequest
             'anime_id' => [
                 'required',
                 'integer',
-                'exists:anime,id',
+                Anime::existsOnSite(),
                 Rule::unique('user_anime_lists')
                     ->where('user_id', $this->user()->id)
                     ->whereNull('deleted_at'),

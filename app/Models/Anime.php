@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
 use Laravel\Scout\Searchable;
 
 class Anime extends Model
@@ -411,6 +413,22 @@ class Anime extends Model
     public function scopeVisible(Builder $query): Builder
     {
         return $query->whereNull($query->qualifyColumn('hidden_at'));
+    }
+
+    /**
+     * Titles whose page can open for somebody (card 7143): not an AniList adult title (404 for
+     * everyone) and not hidden by an admin. NSFW titles count, signed-in people may open those.
+     */
+    public function scopeOnSite(Builder $query): Builder
+    {
+        return $query->where($query->qualifyColumn('is_adult'), false)
+            ->whereNull($query->qualifyColumn('hidden_at'));
+    }
+
+    /** The same as a validation rule, for an anime id someone sends. */
+    public static function existsOnSite(): Exists
+    {
+        return Rule::exists('anime', 'id')->where('is_adult', false)->whereNull('hidden_at');
     }
 
     /**

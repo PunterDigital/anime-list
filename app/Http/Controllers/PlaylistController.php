@@ -7,6 +7,7 @@ use App\Http\Requests\UpdatePlaylistRequest;
 use App\Http\Resources\PlaylistCardResource;
 use App\Http\Resources\PlaylistItemResource;
 use App\Http\Resources\PlaylistResource;
+use App\Models\Anime;
 use App\Models\Playlist;
 use App\Models\PlaylistItem;
 use App\Services\FeatureFlagService;
@@ -66,7 +67,7 @@ class PlaylistController extends Controller
             abort(403);
         }
 
-        $this->playlistService->getPlaylistWithItems($playlist, includeNsfw: $request->user() !== null);
+        $this->playlistService->getPlaylistWithItems($playlist, $request->user());
 
         if ($playlist->is_public) {
             $cover = $playlist->items->first()?->anime;
@@ -88,7 +89,7 @@ class PlaylistController extends Controller
         $this->ensureFeatureEnabled($request);
         abort_if($request->user()->id !== $playlist->user_id, 403);
 
-        $this->playlistService->getPlaylistWithItems($playlist);
+        $this->playlistService->getPlaylistWithItems($playlist, $request->user());
 
         return Inertia::render('PlaylistEditPage', [
             'playlist' => new PlaylistResource($playlist),
@@ -131,7 +132,7 @@ class PlaylistController extends Controller
         abort_if($request->user()->id !== $playlist->user_id, 403);
 
         $request->validate([
-            'anime_id' => ['required', 'integer', 'exists:anime,id', Rule::unique('playlist_items')->where('playlist_id', $playlist->id)],
+            'anime_id' => ['required', 'integer', Anime::existsOnSite(), Rule::unique('playlist_items')->where('playlist_id', $playlist->id)],
             'note' => ['nullable', 'string', 'max:500'],
             'is_optional' => ['boolean'],
             'position' => ['sometimes', 'integer', 'min:1'],

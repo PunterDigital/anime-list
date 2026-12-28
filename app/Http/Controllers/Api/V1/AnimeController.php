@@ -22,6 +22,10 @@ class AnimeController extends Controller
      */
     public function show(Request $request, Anime $anime): JsonResponse
     {
+        if ($anime->is_adult) {
+            return $this->notFound();
+        }
+
         if ($anime->isHidden()) {
             return $this->unavailable();
         }
@@ -41,8 +45,8 @@ class AnimeController extends Controller
             ->with(['genres', 'studios', 'externalIds', 'nextAiringEpisode'])
             ->first();
 
-        if (! $anime) {
-            return response()->json(['message' => 'Anime not found.'], 404);
+        if (! $anime || $anime->is_adult) {
+            return $this->notFound();
         }
 
         if ($anime->isHidden()) {
@@ -61,6 +65,12 @@ class AnimeController extends Controller
                 ? $this->ratings->forAnime($anime->id)
                 : null,
         ]);
+    }
+
+    /** Also for AniList's adult titles, as on the site. */
+    private function notFound(): JsonResponse
+    {
+        return response()->json(['message' => 'Anime not found.'], 404);
     }
 
     /**

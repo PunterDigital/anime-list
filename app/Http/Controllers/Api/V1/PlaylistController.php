@@ -43,23 +43,23 @@ class PlaylistController extends Controller
         abort_if($playlist->user === null || ! $flags->active('playlists', $playlist->user), 404);
         abort_unless($playlist->is_public || $playlist->user_id === $request->user()->id, 403);
 
-        return $this->answer($playlist);
+        return $this->answer($request, $playlist);
     }
 
     public function store(StorePlaylistRequest $request): JsonResponse
     {
-        return $this->answer($this->playlists->store($request->user(), $request->validated()), 201);
+        return $this->answer($request, $this->playlists->store($request->user(), $request->validated()), 201);
     }
 
     public function update(UpdatePlaylistRequest $request, Playlist $playlist): JsonResponse
     {
         $playlist->update($request->validated());
 
-        return $this->answer($playlist);
+        return $this->answer($request, $playlist);
     }
 
-    private function answer(Playlist $playlist, int $status = 200): JsonResponse
+    private function answer(Request $request, Playlist $playlist, int $status = 200): JsonResponse
     {
-        return response()->json(new PlaylistResource($this->playlists->getPlaylistWithItems($playlist)), $status);
+        return response()->json(new PlaylistResource($this->playlists->getPlaylistWithItems($playlist, $request->user())), $status);
     }
 }

@@ -78,7 +78,7 @@ class ProfileController extends Controller
             ]);
         }
 
-        $data = $listService->getPublicListForPage($user, includeNsfw: $request->user() !== null);
+        $data = $listService->getPublicListForPage($user, $request->user());
 
         $total = array_sum($data['counts']);
         $share->set(

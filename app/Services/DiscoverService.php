@@ -201,6 +201,7 @@ class DiscoverService
                 UserAnimeList::STATUS_COMPLETED,
                 UserAnimeList::STATUS_WATCHING,
             ])
+            ->whereHas('anime', fn ($anime) => $anime->safeForWork()->visible())
             ->with('anime.genres')
             ->orderByDesc('score')
             ->inRandomOrder()
@@ -249,6 +250,8 @@ class DiscoverService
     {
         $precomputed = UserAnimeRecommendation::query()
             ->where('user_id', $user->id)
+            // The rows can be weeks old, and the title hidden or marked since (card 7143).
+            ->whereHas('anime', fn ($anime) => $anime->safeForWork()->visible())
             ->with(['anime.genres', 'anime.nextAiringEpisode'])
             ->orderBy('rank')
             ->limit($limit)

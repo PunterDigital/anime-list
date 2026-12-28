@@ -172,6 +172,15 @@ class AdminBlogPostTest extends TestCase
         $this->assertNull($post->fresh()->author_id);
     }
 
+    public function test_a_line_break_in_a_table_cell_is_the_only_html_that_is_kept(): void
+    {
+        $html = BlogMarkdown::toHtml("| A | B |\n| --- | --- |\n| one<br>two | <b onclick=\"x()\">bold</b><br onclick=\"x()\"> |");
+
+        $this->assertMatchesRegularExpression('#<td>one<br />\s*two</td>#', $html);
+        $this->assertStringContainsString('<td>bold</td>', $html);
+        $this->assertStringNotContainsString('onclick', $html);
+    }
+
     public function test_markdown_rendering_strips_raw_html_and_unsafe_links(): void
     {
         $html = BlogMarkdown::toHtml(implode("\n\n", [

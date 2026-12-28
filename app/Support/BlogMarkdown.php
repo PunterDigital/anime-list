@@ -6,9 +6,11 @@ use League\CommonMark\Environment\Environment;
 use League\CommonMark\Event\DocumentParsedEvent;
 use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
 use League\CommonMark\Extension\CommonMark\Node\Block\Heading;
+use League\CommonMark\Extension\CommonMark\Node\Inline\HtmlInline;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Image;
 use League\CommonMark\Extension\GithubFlavoredMarkdownExtension;
 use League\CommonMark\MarkdownConverter;
+use League\CommonMark\Node\Inline\Newline;
 
 /**
  * Renders blog Markdown to HTML (card 4479). Raw HTML in the source is
@@ -18,6 +20,9 @@ use League\CommonMark\MarkdownConverter;
  * Images load lazily, and uploaded ones (card 4480, `/media/blog/...`) get
  * their width and height from the stored name, so the page doesn't jump
  * while they load.
+ *
+ * One tag is let through: `<br>`, as a line break. The editor writes it for
+ * a second line inside a table cell (card 7822).
  */
 class BlogMarkdown
 {
@@ -31,8 +36,24 @@ class BlogMarkdown
         $environment->addExtension(new CommonMarkCoreExtension);
         $environment->addExtension(new GithubFlavoredMarkdownExtension);
         $environment->addEventListener(DocumentParsedEvent::class, [self::class, 'decorateImages']);
+        $environment->addEventListener(DocumentParsedEvent::class, [self::class, 'keepLineBreaks']);
 
         return (string) (new MarkdownConverter($environment))->convert($markdown);
+    }
+
+    /** @internal CommonMark event listener */
+    public static function keepLineBreaks(DocumentParsedEvent $event): void
+    {
+        $breaks = [];
+        foreach ($event->getDocument()->iterator() as $node) {
+            if ($node instanceof HtmlInline && preg_match('/^<br\s*\/?>$/i', $node->getLiteral()) === 1) {
+                $breaks[] = $node;
+            }
+        }
+
+        foreach ($breaks as $node) {
+            $node->replaceWith(new Newline(Newline::HARDBREAK));
+        }
     }
 
     /** @internal CommonMark event listener */

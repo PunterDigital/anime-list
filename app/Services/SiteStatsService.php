@@ -24,7 +24,7 @@ class SiteStatsService
 
     private const TOP_GENRES = 10;
 
-    private const CACHE_KEY = 'site-stats:v1';
+    private const CACHE_KEY = 'site-stats:v2';
 
     private const CACHE_TTL_SECONDS = 3600;
 
@@ -33,7 +33,7 @@ class SiteStatsService
 
     /**
      * @return array{
-     *     totals: array{minutes: int, episodes: int, entries: int, anime: int, people: int, completed: int, average_score: float|null, scores: int},
+     *     totals: array{minutes: int, episodes: int, entries: int, anime: int, completed: int, average_score: float|null, scores: int},
      *     statuses: array<string, int>,
      *     scores: array<int, int>,
      *     top_anime: list<array<string, mixed>>,
@@ -56,8 +56,6 @@ class SiteStatsService
         $totals = $this->entries()
             ->join('anime', 'anime.id', '=', 'user_anime_lists.anime_id')
             ->selectRaw('COUNT(*) AS entries')
-            ->selectRaw('COUNT(DISTINCT user_anime_lists.user_id) AS people')
-            ->selectRaw('COUNT(DISTINCT user_anime_lists.anime_id) AS anime')
             ->selectRaw('SUM('.self::WATCHED.') AS episodes')
             // A title without a known length adds no time.
             ->selectRaw('SUM(('.self::WATCHED.') * COALESCE(anime.duration, 0)) AS minutes')
@@ -94,8 +92,7 @@ class SiteStatsService
                 'minutes' => (int) ($totals->minutes ?? 0),
                 'episodes' => (int) ($totals->episodes ?? 0),
                 'entries' => (int) ($totals->entries ?? 0),
-                'anime' => (int) ($totals->anime ?? 0),
-                'people' => (int) ($totals->people ?? 0),
+                'anime' => $this->findableAnime(),
                 'completed' => $statuses[UserAnimeList::STATUS_COMPLETED],
                 'average_score' => $scored > 0 ? round($sum / $scored, 1) : null,
                 'scores' => $scored,
@@ -151,6 +148,12 @@ class SiteStatsService
             ->get()
             ->map(fn (object $row): array => ['name' => $row->name, 'entries' => (int) $row->total])
             ->all();
+    }
+
+    /** Every title people can open on the site, on a list or not (card 7762). */
+    private function findableAnime(): int
+    {
+        return Anime::query()->onSite()->whereNotNull('slug')->count();
     }
 
     /** What a guest may see named: no adult, NSFW or hidden titles. */

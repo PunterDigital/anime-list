@@ -16,7 +16,9 @@ test('the footer leads to the statistics of the whole site', async ({ page }) =>
     await expect(page.getByRole('heading', { level: 1, name: 'Statistics' })).toBeVisible();
 
     await expect(page.locator('[data-test="time-watched"]')).toContainText(/\d+ (year|day|hour|minute)s?/);
-    await expect(page.locator('[data-test="totals"] dt')).toHaveCount(6);
+    await expect(page.locator('[data-test="totals"] dt')).toHaveText([
+        'Episodes watched', 'Anime on AniTrack', 'Anime added to lists', 'Titles completed', 'Average score',
+    ]);
     await expect(page.locator('[data-test="statuses"] li')).toHaveCount(6);
     await expect(page.locator('[data-test="scores"] li')).toHaveCount(10);
     await expect(page.locator('main')).not.toContainText('E2E Rater');

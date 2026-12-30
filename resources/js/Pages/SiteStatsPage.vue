@@ -26,7 +26,6 @@ const props = defineProps<{
         episodes: number
         entries: number
         anime: number
-        people: number
         completed: number
         average_score: number | null
         scores: number
@@ -54,10 +53,9 @@ const timeWatched = computed(() => {
 
 const tiles = computed(() => [
     { label: 'Episodes watched', value: number(props.totals.episodes) },
-    { label: 'Different anime tracked', value: number(props.totals.anime) },
-    { label: 'Titles on lists', value: number(props.totals.entries) },
+    { label: 'Anime on AniTrack', value: number(props.totals.anime) },
+    { label: 'Anime added to lists', value: number(props.totals.entries) },
     { label: 'Titles completed', value: number(props.totals.completed) },
-    { label: 'People with a list', value: number(props.totals.people) },
     { label: 'Average score', value: props.totals.average_score?.toFixed(1) ?? '-' },
 ])
 
@@ -94,8 +92,8 @@ const title = (anime: TopAnime) => anime.title_english || anime.title_romaji
                 </p>
             </section>
 
-            <dl class="grid grid-cols-2 gap-4 md:grid-cols-3" data-test="totals">
-                <div v-for="tile in tiles" :key="tile.label" class="flex flex-col-reverse justify-end rounded-xl border border-gray-800 bg-gray-900 p-4">
+            <dl class="grid grid-cols-2 gap-4 md:grid-cols-5" data-test="totals">
+                <div v-for="tile in tiles" :key="tile.label" class="flex flex-col-reverse justify-end max-md:last:col-span-2 rounded-xl border border-gray-800 bg-gray-900 p-4">
                     <dt class="mt-1 text-xs text-gray-400">{{ tile.label }}</dt>
                     <dd class="text-2xl font-bold text-gray-100">{{ tile.value }}</dd>
                 </div>
@@ -128,10 +126,6 @@ const title = (anime: TopAnime) => anime.title_english || anime.title_romaji
             </section>
 
             <StatBars v-if="genreRows.length" title="Most tracked genres" :rows="genreRows" data-test="genres" />
-
-            <p class="text-sm text-gray-400">
-                These are totals only. Private lists count in them, but this page never shows who watched or scored what.
-            </p>
         </template>
     </div>
 </template>

@@ -292,10 +292,36 @@ class SyncAnimePage implements ShouldQueue
             ->onQueue('import')
             ->delay($delay);
 
+        $this->recheckTitlesThatLeft($run, $notice);
+
         Log::info("Sync {$this->mode} page sweep complete", [
             'total_pages' => $this->pageOffset + $this->page,
             'notice' => $notice,
         ]);
+    }
+
+    /**
+     * A title that has just finished is in neither the RELEASING nor the
+     * NOT_YET_RELEASED answer, so its old status would stay until the monthly
+     * sweep (card 7773). Only after a sweep that got every page of the whole
+     * status: otherwise titles are missing because we didn't look.
+     */
+    private function recheckTitlesThatLeft(SyncRun $run, ?string $notice): void
+    {
+        if ($this->mode !== SyncRun::MODE_TARGETED
+            || ! in_array($this->anilistStatus, RecheckTitlesThatLeftStatus::STATUSES, true)
+            || $this->anilistSeason !== null
+            || $this->anilistSeasonYear !== null
+            || $notice !== null
+            || $run->processed_items === 0
+            || $run->started_at === null) {
+            return;
+        }
+
+        RecheckTitlesThatLeftStatus::dispatch(
+            status: $this->anilistStatus,
+            sweepStartedAt: $run->started_at->timestamp,
+        )->onQueue('sync');
     }
 
     /**

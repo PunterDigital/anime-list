@@ -1,16 +1,16 @@
 {
     "/": {
         "limits": {
-            "html": 8600,
+            "html": 9800,
             "css": 16700,
-            "js": 103000,
+            "js": 105000,
             "jsFiles": 12
         },
         "files": {
             "AnimeCard.js": 1440,
             "AppLayout.js": 7316,
             "CoverImage.js": 642,
-            "DiscoverPage.js": 3947,
+            "DiscoverPage.js": 6515,
             "ScoreBadge.js": 434,
             "app.js": 81906,
             "app.css": 15645,

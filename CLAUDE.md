@@ -287,6 +287,9 @@ as `php <that dir>/composer/composer.phar`.
 - Statistics (card 7037, flag `site-stats`): `/stats` shows totals from everyone's lists (`App\Services\SiteStatsService`, cached an
   hour). Private entries count, closed accounts and removed entries don't, and an anime or genre is only named from 3 people on
   (`MIN_USERS`), so the page can't give a private list away: keep that for anything added there. Rewatches add no time.
+- Airing status (card 7773): AniList is asked for RELEASING titles every 6 hours and NOT_YET_RELEASED ones daily. A title that has just
+  finished is in neither answer, and the weekly sync leaves finished titles out, so after each complete sync of a status
+  `RecheckTitlesThatLeftStatus` asks by id for the titles we still have in it. Tests: `RecheckTitlesThatLeftStatusTest`.
 - PrimeVue is gone (card 4272): PrimeVue 5 became a commercial PrimeUI package that needs a
   licence key, so AniTrack moved to its own components. Don't add it back.
 - One style (cards 6706 and 6684): the accent is indigo, green only means completed, public or saved. `control-accent`
@@ -486,6 +489,9 @@ as `php <that dir>/composer/composer.phar`.
 - Home's "Continue watching" (card 6679, flag `continue-watching`): `UserListService::continueWatching()`, drawn by
   `ContinueWatchingRow.vue`, which downloads only when the page got entries. The `continueWatching` prop is left out for guests
   and empty lists. The order is settled when the row appears. E2E: `continue-watching.spec.ts`.
+- Sideways rows (card 8017) use `Components/CardRow.vue`: no scroll bar, arrows for a mouse, a fade where there is more. E2E: `card-rows.spec.ts`.
+- The front page's text (card 8020) is `TrackerIntro.vue`, for visitors only: every sentence says what the site does today, so change it with the
+  feature. `/welcome` has no links to it, so text for search engines goes on `/`. E2E: `ssr.spec.ts`.
 - Share previews (card 6716): the root view prints every `og:*` and `twitter:*` tag from `App\Support\ShareTags`; never write
   them in a page's `<Head>`. A page's own title, description and canonical link are picked up from the SSR head. Call `ShareTags::set()` in
   the controller when the page has a picture or a better text, never for something private. The site's picture comes from

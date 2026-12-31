@@ -10,7 +10,8 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// Targeted syncs: keep actively relevant data fresh
+// Targeted syncs: keep actively relevant data fresh. After each one, titles we still have in that
+// status but AniList no longer lists there are asked for by id (RecheckTitlesThatLeftStatus).
 Schedule::command('sync:anime --status=RELEASING')
     ->everySixHours()
     ->timezone('UTC')
@@ -27,7 +28,8 @@ Schedule::command('sync:anime --status=NOT_YET_RELEASED')
         Log::error('Scheduled NOT_YET_RELEASED anime sync failed');
     });
 
-// Weekly incremental sync for everything else (excludes FINISHED — see monthly job below)
+// Weekly incremental sync for everything else. It leaves FINISHED out (see the monthly job below), so
+// it never sees that a title has just finished: the targeted syncs above take care of that.
 Schedule::command('sync:anime')
     ->weeklyOn(1, '03:00')
     ->timezone('UTC')

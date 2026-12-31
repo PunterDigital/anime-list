@@ -1,17 +1,20 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
+import { usePage } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import AnimeCard from '@/Components/AnimeCard.vue'
 import AnimeCardSkeleton from '@/Components/AnimeCardSkeleton.vue'
 import EmptyState from '@/Components/EmptyState.vue'
+import CardRow from '@/Components/CardRow.vue'
 import CoverImage from '@/Components/CoverImage.vue'
 import ScoreBadge from '@/Components/ScoreBadge.vue'
 import SearchBar from '@/Components/SearchBar.vue'
 import ShioriBanner from '@/Components/ShioriBanner.vue'
+import TrackerIntro from '@/Components/TrackerIntro.vue'
 import { useCountdown } from '@/composables/useCountdown'
 import { useDiscoverMood, type DiscoverLength } from '@/composables/useDiscoverMood'
 import { useLazyPart } from '@/lib/lazyPart'
-import type { ListEntryResource } from '@/types'
+import type { ListEntryResource, User } from '@/types'
 import type { GridCard, RowCard } from '@/types/anime'
 
 defineOptions({ layout: AppLayout })
@@ -57,6 +60,10 @@ const props = defineProps<{
     moreLikeIt: MoreLikeIt | null
     pickedForYou: PickedForYou | null
 }>()
+
+// Card 8020: visitors, and so search engines, read what AniTrack is. Members know.
+const page = usePage<{ auth: { user: User | null } }>()
+const visitor = computed(() => !page.props.auth.user)
 
 // Card 6679: only for people with something to continue, so guests don't download its code.
 const { component: ContinueWatching, state: continueState, load: loadContinue } =
@@ -127,8 +134,8 @@ function airedAgo(iso: string): string {
 </script>
 
 <template>
-    <Head title="Discover">
-        <meta name="description" content="AniTrack — discover, track and manage your anime. Find what to watch next by mood, see what's trending this week, and uncover hidden gems." />
+    <Head :title="visitor ? 'Free Anime Tracker' : 'Discover'">
+        <meta name="description" content="AniTrack is a free anime tracker. Keep your watchlist, episodes and scores in one place, see when the next episode airs, and find what to watch next." />
         <link rel="canonical" :href="route('home')" />
     </Head>
 
@@ -139,7 +146,7 @@ function airedAgo(iso: string): string {
                 AniTrack
             </h1>
             <p class="mt-3 text-base text-gray-300 sm:text-lg">
-                Discover, track and manage your anime.
+                {{ visitor ? 'Your free anime tracker: watchlist, episodes and scores in one place.' : 'Discover, track and manage your anime.' }}
             </p>
             <div class="mt-8">
                 <SearchBar />
@@ -230,10 +237,7 @@ function airedAgo(iso: string): string {
                     <AnimeCardSkeleton v-for="n in 8" :key="n" class="w-[40%] shrink-0 sm:w-44 pb-6" />
                 </div>
                 <EmptyState v-else-if="moodFailed" failed @action="retryMood" />
-                <div
-                    v-else-if="moodResults.length"
-                    class="flex gap-4 overflow-x-auto pb-4"
-                >
+                <CardRow v-else-if="moodResults.length" :label="activeMood.label">
                     <div
                         v-for="anime in moodResults"
                         :key="anime.id ?? anime.anilist_id"
@@ -241,7 +245,7 @@ function airedAgo(iso: string): string {
                     >
                         <AnimeCard :anime="anime" view-mode="grid" />
                     </div>
-                </div>
+                </CardRow>
                 <EmptyState v-else title="No matches" text="Try another mood or length." />
             </div>
         </section>
@@ -256,7 +260,7 @@ function airedAgo(iso: string): string {
                 <Link :href="route('anime.index', { sort: '-trending' })" class="shrink-0 text-sm text-primary-400 transition hover:text-primary-300" aria-label="See all trending anime">See all</Link>
             </header>
 
-            <div class="flex gap-4 overflow-x-auto pb-4">
+            <CardRow label="Trending this week">
                 <Link
                     v-for="(anime, index) in trending"
                     :key="anime.id ?? anime.anilist_id"
@@ -285,7 +289,7 @@ function airedAgo(iso: string): string {
                         {{ displayTitle(anime) }}
                     </h3>
                 </Link>
-            </div>
+            </CardRow>
         </section>
 
         <!-- Recently Updated -->
@@ -298,7 +302,7 @@ function airedAgo(iso: string): string {
                 <Link :href="route('schedule')" class="shrink-0 text-sm text-primary-400 transition hover:text-primary-300" aria-label="See the whole airing schedule">See all</Link>
             </header>
 
-            <div class="flex gap-4 overflow-x-auto pb-4">
+            <CardRow label="Recently updated">
                 <Link
                     v-for="item in recentlyUpdated"
                     :key="item.anime.id ?? item.anime.anilist_id"
@@ -324,7 +328,7 @@ function airedAgo(iso: string): string {
                         {{ displayTitle(item.anime) }}
                     </h3>
                 </Link>
-            </div>
+            </CardRow>
         </section>
 
         <!-- More Like It -->
@@ -339,7 +343,7 @@ function airedAgo(iso: string): string {
                 </p>
             </header>
 
-            <div class="flex gap-4 overflow-x-auto pb-4">
+            <CardRow label="More like it">
                 <div
                     v-for="anime in moreLikeIt.similar"
                     :key="anime.id ?? anime.anilist_id"
@@ -347,7 +351,7 @@ function airedAgo(iso: string): string {
                 >
                     <AnimeCard :anime="anime" view-mode="grid" />
                 </div>
-            </div>
+            </CardRow>
         </section>
 
         <!-- Picked For You -->
@@ -358,7 +362,7 @@ function airedAgo(iso: string): string {
                     {{ pickedForYou.tuned ? "Tuned to the titles you've rated." : 'Rate a few titles on your list and this row becomes your own.' }}
                 </p>
             </header>
-            <div class="flex gap-4 overflow-x-auto pb-4">
+            <CardRow :label="pickedForYou.tuned ? 'Picked for you' : 'Popular picks'">
                 <div
                     v-for="anime in pickedForYou.items"
                     :key="anime.id ?? anime.anilist_id"
@@ -366,7 +370,7 @@ function airedAgo(iso: string): string {
                 >
                     <AnimeCard :anime="anime" view-mode="grid" />
                 </div>
-            </div>
+            </CardRow>
         </section>
         <section v-else-if="pickedForYou">
             <header class="mb-6 border-b border-gray-800 pb-4">
@@ -383,7 +387,7 @@ function airedAgo(iso: string): string {
                 <h2 class="text-2xl font-bold text-gray-100">Hidden gems</h2>
                 <p class="mt-1 text-sm text-gray-400">Highly rated, rarely watched.</p>
             </header>
-            <div class="flex gap-4 overflow-x-auto pb-4">
+            <CardRow label="Hidden gems">
                 <div
                     v-for="anime in hiddenGems"
                     :key="anime.id ?? anime.anilist_id"
@@ -391,7 +395,9 @@ function airedAgo(iso: string): string {
                 >
                     <AnimeCard :anime="anime" view-mode="grid" />
                 </div>
-            </div>
+            </CardRow>
         </section>
+
+        <TrackerIntro v-if="visitor" />
     </div>
 </template>

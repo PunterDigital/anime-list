@@ -57,7 +57,7 @@ class SiteStatsTest extends TestCase
         $stats = $this->stats();
 
         $this->assertSame(
-            ['minutes' => 0, 'episodes' => 0, 'entries' => 0, 'anime' => 0, 'people' => 0, 'completed' => 0, 'average_score' => null, 'scores' => 0],
+            ['minutes' => 0, 'episodes' => 0, 'entries' => 0, 'anime' => 0, 'completed' => 0, 'average_score' => null, 'scores' => 0],
             $stats['totals'],
         );
         $this->assertSame([], $stats['top_anime']);
@@ -84,7 +84,6 @@ class SiteStatsTest extends TestCase
             'episodes' => 12 + 1 + 2 + 30,
             'entries' => 4,
             'anime' => 3,
-            'people' => 3,
             'completed' => 2,
             'average_score' => 7.5,
             'scores' => 2,
@@ -105,7 +104,6 @@ class SiteStatsTest extends TestCase
         $stats = $this->stats();
 
         $this->assertSame(1, $stats['totals']['entries']);
-        $this->assertSame(1, $stats['totals']['people']);
         $this->assertSame(24, $stats['totals']['minutes']);
         $this->assertSame([], $stats['top_anime']);
     }
@@ -143,6 +141,16 @@ class SiteStatsTest extends TestCase
         $this->assertSame(9, $stats['totals']['entries']);
         $this->assertSame([], $stats['top_anime']);
         $this->assertSame([], $stats['top_genres']);
+    }
+
+    public function test_the_number_of_anime_is_every_title_people_can_open(): void
+    {
+        Anime::factory()->count(2)->create();
+        Anime::factory()->create()->forceFill(['nsfw_at' => now()])->save();
+        Anime::factory()->create()->forceFill(['is_adult' => true])->save();
+        Anime::factory()->create()->forceFill(['hidden_at' => now()])->save();
+
+        $this->assertSame(3, $this->stats()['totals']['anime']);
     }
 
     public function test_the_numbers_are_cached(): void

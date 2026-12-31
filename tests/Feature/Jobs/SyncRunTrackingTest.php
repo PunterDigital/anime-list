@@ -3,6 +3,7 @@
 namespace Tests\Feature\Jobs;
 
 use App\Exceptions\AniListServiceUnavailableException;
+use App\Jobs\RecheckTitlesThatLeftStatus;
 use App\Jobs\RefreshAnimeFromAniList;
 use App\Jobs\RefreshStaleAnimeBatch;
 use App\Jobs\SyncAiringSchedulePage;
@@ -46,6 +47,7 @@ class SyncRunTrackingTest extends TestCase
             'airing schedule page' => [new SyncAiringSchedulePage(page: 1, airingAtGreater: 0, airingAtLesser: 1)],
             'recommendations page' => [new SyncRecommendationsPage(page: 1)],
             'stale refresh batch' => [new RefreshStaleAnimeBatch],
+            'titles that left a status' => [new RecheckTitlesThatLeftStatus('RELEASING', 0)],
             'single anime refresh' => [new RefreshAnimeFromAniList(1)],
         ];
     }

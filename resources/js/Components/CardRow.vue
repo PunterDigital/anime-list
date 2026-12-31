@@ -31,6 +31,12 @@ function measure() {
     if (before !== more.value.before || after !== more.value.after) more.value = { before, after }
 }
 
+/** The browser leaves a card that is only partly on screen where it is; the keyboard should see all of it. */
+function showFocused(event: FocusEvent) {
+    const target = event.target as HTMLElement
+    if (target.matches(':focus-visible')) target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}
+
 /** Almost a screen, so the last card you saw is still there. */
 function move(direction: 1 | -1) {
     row.value?.scrollBy({
@@ -51,13 +57,15 @@ onBeforeUnmount(() => resized?.disconnect())
 
 <template>
     <div class="relative">
-        <!-- scroll-px: a card that gets the keyboard focus stops clear of the fade. -->
+        <!-- scroll-padding: a card that gets the keyboard focus stops clear of the fade. -->
         <component
             :is="as ?? 'div'"
             ref="row"
-            class="flex scroll-px-12 gap-4 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            class="flex gap-4 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            style="scroll-padding-inline: 3rem"
             :style="fade"
             @scroll.passive="measure"
+            @focusin="showFocused"
         >
             <slot />
         </component>
@@ -70,8 +78,8 @@ onBeforeUnmount(() => resized?.disconnect())
                 :key="side"
                 type="button"
                 tabindex="-1"
-                class="absolute top-[7.7rem] hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-control-border bg-gray-900 text-gray-100 shadow-lg shadow-black/50 transition hover:border-primary-400 hover:text-primary-400 aria-disabled:opacity-0 pointer-fine:flex"
-                :class="side === 'before' ? '-left-3' : '-right-3'"
+                class="absolute hidden h-10 w-10 items-center justify-center rounded-full border border-control-border bg-gray-900 text-gray-100 shadow-lg transition hover:border-primary-400 hover:text-primary-400 aria-disabled:opacity-0 pointer-fine:flex"
+                :style="{ top: '6.5rem', [side === 'before' ? 'left' : 'right']: '-0.75rem' }"
                 :aria-label="`${side === 'before' ? 'Previous' : 'Next'}: ${label}`"
                 :aria-disabled="!more[side] || undefined"
                 @click="move(side === 'before' ? -1 : 1)"

@@ -73,10 +73,15 @@ jobs:
       - name: Run tests
         run: php artisan test
 
-  e2e:
-    name: E2E
+  # The browser tests, split over 3 machines. The "E2E" job below is the required check.
+  e2e-part:
+    name: E2E part ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
 
     steps:
       - name: Checkout code
@@ -124,19 +129,64 @@ jobs:
       - name: Build frontend assets
         run: npm run build
 
+      # The Ubuntu mirror is sometimes slow (148 s once), so the browser and the .deb files
+      # it needs (mostly fonts) are cached for this Playwright version and runner image.
+      - name: Get the Chromium cache key
+        id: chromium
+        run: echo "key=chromium-$(node -p "require('@playwright/test/package.json').version")-$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Chromium
+        id: chromium-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/playwright-debs
+          key: ${{ steps.chromium.outputs.key }}
+
       - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+        env:
+          CACHE_HIT: ${{ steps.chromium-cache.outputs.cache-hit }}
+        run: |
+          if [ "$CACHE_HIT" = "true" ] && sudo dpkg -i ~/.cache/playwright-debs/*.deb; then
+            exit 0
+          fi
+          sudo apt-get clean
+          npx playwright install --with-deps --only-shell chromium
+          mkdir -p ~/.cache/playwright-debs
+          find /var/cache/apt/archives -maxdepth 1 -name '*.deb' -exec cp -t ~/.cache/playwright-debs {} +
+          ls ~/.cache/playwright-debs
 
       - name: Run Playwright
-        run: npx playwright test
+        env:
+          # Shares of the tests per part, so that the parts take about as long as each other.
+          PWTEST_SHARD_WEIGHTS: '87:51:96'
+        run: npx playwright test --shard=${{ matrix.part }}/${{ strategy.job-total }}
 
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.part }}
           path: |
             playwright-report
             test-results
             storage/logs
           retention-days: 7
+
+  # The required check on main: green only when every part is. A part that failed, was
+  # cancelled or was skipped makes it red.
+  e2e:
+    name: E2E
+    needs: e2e-part
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Every part must be green
+        env:
+          RESULT: ${{ needs.e2e-part.result }}
+        run: |
+          echo "E2E parts: $RESULT"
+          test "$RESULT" = "success"

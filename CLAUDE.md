@@ -95,6 +95,10 @@ as `php <that dir>/composer/composer.phar`.
   `node bootstrap/ssr/ssr.js` on port 13716 (`INERTIA_SSR_PORT`), for `ssr.spec.ts` and
   `size-limits.spec.ts` (Playwright project `ssr`). The first checks the raw HTML inside `#app` before any JS runs, then
   that the page hydrates without console errors.
+- CI runs the suite in 3 parts on 3 machines (`E2E part n`, Playwright's `--shard`, card 8348). The required check `E2E`
+  is green only when all of them are. Files go to the parts in order, by `PWTEST_SHARD_WEIGHTS` in `ci.yml`: change the weights when
+  one part takes much longer. Every part has its own servers and database, so a spec can't count on what an earlier file did.
+  To run one part here: `npx playwright test --shard=2/3`.
 - Seed data lives in `database/seeders/E2ESeeder.php` (three anime + `e2e@example.com`).
 - Specs fail on any browser console error. The production CSP is active in E2E (`APP_ENV=e2e`),
   so a CSP violation shows up as a failure: seed images must be `null` or on an allowed host.

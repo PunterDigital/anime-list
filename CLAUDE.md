@@ -489,6 +489,7 @@ as `php <that dir>/composer/composer.phar`.
 - Home's "Continue watching" (card 6679, flag `continue-watching`): `UserListService::continueWatching()`, drawn by
   `ContinueWatchingRow.vue`, which downloads only when the page got entries. The `continueWatching` prop is left out for guests
   and empty lists. The order is settled when the row appears. E2E: `continue-watching.spec.ts`.
+- Sideways rows (card 8017) use `Components/CardRow.vue`: no scroll bar, arrows for a mouse, a fade where there is more. E2E: `card-rows.spec.ts`.
 - Share previews (card 6716): the root view prints every `og:*` and `twitter:*` tag from `App\Support\ShareTags`; never write
   them in a page's `<Head>`. A page's own title, description and canonical link are picked up from the SSR head. Call `ShareTags::set()` in
   the controller when the page has a picture or a better text, never for something private. The site's picture comes from

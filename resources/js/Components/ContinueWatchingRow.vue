@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import CardRow from '@/Components/CardRow.vue'
 import CoverImage from '@/Components/CoverImage.vue'
 import ListEntryDialog from '@/Components/ListEntryDialog.vue'
 import { useListEntries } from '@/composables/useListEntries'
@@ -43,7 +44,7 @@ function onDeleted() {
 </script>
 
 <template>
-    <ul class="flex gap-4 overflow-x-auto pb-4">
+    <CardRow as="ul" label="Continue watching">
         <li v-for="entry in shown" :key="entry.id" class="w-[40%] shrink-0 sm:w-44">
             <Link :href="entry.anime?.slug ? route('anime.show', { anime: entry.anime.slug }) : '#'" class="group block">
                 <div class="relative aspect-[5/7] overflow-hidden rounded-lg bg-gray-800">
@@ -75,7 +76,7 @@ function onDeleted() {
                 </button>
             </div>
         </li>
-    </ul>
+    </CardRow>
 
     <ListEntryDialog
         v-if="editing?.anime"

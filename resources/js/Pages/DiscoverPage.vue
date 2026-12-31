@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
+import { usePage } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import AnimeCard from '@/Components/AnimeCard.vue'
 import AnimeCardSkeleton from '@/Components/AnimeCardSkeleton.vue'
@@ -9,10 +10,11 @@ import CoverImage from '@/Components/CoverImage.vue'
 import ScoreBadge from '@/Components/ScoreBadge.vue'
 import SearchBar from '@/Components/SearchBar.vue'
 import ShioriBanner from '@/Components/ShioriBanner.vue'
+import TrackerIntro from '@/Components/TrackerIntro.vue'
 import { useCountdown } from '@/composables/useCountdown'
 import { useDiscoverMood, type DiscoverLength } from '@/composables/useDiscoverMood'
 import { useLazyPart } from '@/lib/lazyPart'
-import type { ListEntryResource } from '@/types'
+import type { ListEntryResource, User } from '@/types'
 import type { GridCard, RowCard } from '@/types/anime'
 
 defineOptions({ layout: AppLayout })
@@ -58,6 +60,10 @@ const props = defineProps<{
     moreLikeIt: MoreLikeIt | null
     pickedForYou: PickedForYou | null
 }>()
+
+// Card 8020: visitors, and so search engines, read what AniTrack is. Members know.
+const page = usePage<{ auth: { user: User | null } }>()
+const visitor = computed(() => !page.props.auth.user)
 
 // Card 6679: only for people with something to continue, so guests don't download its code.
 const { component: ContinueWatching, state: continueState, load: loadContinue } =
@@ -128,8 +134,8 @@ function airedAgo(iso: string): string {
 </script>
 
 <template>
-    <Head title="Discover">
-        <meta name="description" content="AniTrack — discover, track and manage your anime. Find what to watch next by mood, see what's trending this week, and uncover hidden gems." />
+    <Head :title="visitor ? 'Free Anime Tracker' : 'Discover'">
+        <meta name="description" content="AniTrack is a free anime tracker. Keep your watchlist, episodes and scores in one place, see when the next episode airs, and find what to watch next." />
         <link rel="canonical" :href="route('home')" />
     </Head>
 
@@ -140,7 +146,7 @@ function airedAgo(iso: string): string {
                 AniTrack
             </h1>
             <p class="mt-3 text-base text-gray-300 sm:text-lg">
-                Discover, track and manage your anime.
+                {{ visitor ? 'Your free anime tracker: watchlist, episodes and scores in one place.' : 'Discover, track and manage your anime.' }}
             </p>
             <div class="mt-8">
                 <SearchBar />
@@ -391,5 +397,7 @@ function airedAgo(iso: string): string {
                 </div>
             </CardRow>
         </section>
+
+        <TrackerIntro v-if="visitor" />
     </div>
 </template>

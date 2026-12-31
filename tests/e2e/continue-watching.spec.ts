@@ -33,6 +33,9 @@ test('home shows what you are watching, with +1 that moves nothing', async ({ pa
 
     const row = page.locator('[data-test="continue-watching"]');
     const cards = row.getByRole('listitem');
+    // Card 8020: the text for visitors isn't for members.
+    await expect(page).toHaveTitle('Discover — AniTrack');
+    await expect(page.getByRole('heading', { name: 'What is an anime tracker?' })).toHaveCount(0);
     await expect(cards).toHaveText([/Continue E2E Newer/, /Continue E2E Older/]);
     await expect(row).not.toContainText('Planned');
     // The page doesn't move when the row's code arrives.

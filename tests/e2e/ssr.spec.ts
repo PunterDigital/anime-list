@@ -209,6 +209,24 @@ test('shared links have a title, text and picture in the first HTML', async ({ r
     expect((await picture.body()).length).toBeLessThan(300_000);
 });
 
+// Card 8020: the front page says in words what AniTrack is, without any JavaScript.
+test('the front page tells visitors what an anime tracker is', async ({ request }) => {
+    const html = await (await request.get('/')).text();
+    expect(html).toMatch(/<title[^>]*>Free Anime Tracker — AniTrack</);
+    expect(html).toMatch(/<meta name="description" content="AniTrack is a free anime tracker\./);
+
+    const intro = appHtml(html).split('data-test="tracker-intro"')[1]!;
+    expect(intro).toContain('What is an anime tracker?</h2>');
+    for (const path of ['/schedule', '/seasonal', '/top', '/import', '/alternatives', '/register']) {
+        expect(intro, path).toMatch(new RegExp(`href="[^"]*${path}"`));
+    }
+    for (const question of ['Is AniTrack free?', 'Who can see my list?', 'Does it work on my phone?']) {
+        expect(intro).toContain(question);
+    }
+    // It reads normally: the term isn't repeated to fill space.
+    expect(intro.match(/anime tracker/gi)!.length).toBeLessThanOrEqual(3);
+});
+
 // Card 6722: one mark everywhere, and no icon file that is empty or missing.
 test('every icon the pages and the manifest name is a real picture', async ({ request }) => {
     const html = await (await request.get('/welcome')).text();

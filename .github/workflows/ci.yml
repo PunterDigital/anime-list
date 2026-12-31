@@ -159,9 +159,10 @@ jobs:
 
       - name: Run Playwright
         env:
+          SHARD: ${{ matrix.part }}/${{ strategy.job-total }}
           # Shares of the tests per part, so that the parts take about as long as each other.
-          PWTEST_SHARD_WEIGHTS: '87:51:96'
-        run: npx playwright test --shard=${{ matrix.part }}/${{ strategy.job-total }}
+          PWTEST_SHARD_WEIGHTS: '83:52:99'
+        run: npx playwright test --shard="$SHARD"
 
       - name: Upload Playwright report
         if: failure()

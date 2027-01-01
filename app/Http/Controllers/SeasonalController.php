@@ -28,7 +28,7 @@ class SeasonalController extends Controller
         $isCurrent = $seasonService->isCurrentSeason($year, $season);
         $ttl = $isCurrent ? 21600 : 86400; // 6h current, 24h past
 
-        $groups = Cache::remember("anime:seasonal:{$year}:{$season}", $ttl, function () use ($year, $season, $seasonService) {
+        $groups = Cache::remember("anime:seasonal:v2:{$year}:{$season}", $ttl, function () use ($year, $season, $seasonService) {
             $anime = Anime::query()
                 ->forSeason($year, $season)
                 ->safeForWork()->visible()
@@ -42,7 +42,7 @@ class SeasonalController extends Controller
                 if ($items->isNotEmpty()) {
                     $grouped[] = [
                         'format' => $format,
-                        'anime' => AnimeCardResource::collection($items)->resolve(),
+                        'anime' => AnimeCardResource::plain($items),
                     ];
                 }
             }
@@ -53,7 +53,7 @@ class SeasonalController extends Controller
             if ($other->isNotEmpty()) {
                 $grouped[] = [
                     'format' => 'OTHER',
-                    'anime' => AnimeCardResource::collection($other)->resolve(),
+                    'anime' => AnimeCardResource::plain($other),
                 ];
             }
 

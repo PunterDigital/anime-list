@@ -237,17 +237,17 @@ class AdminAnimeController extends Controller
         foreach ([
             Anime::pageCacheKey($anime->id),
             'sitemap:xml',
-            'top:rated:100',
-            'top:popular:100',
-            'welcome:featured_anime',
+            'top:v2:rated:100',
+            'top:v2:popular:100',
+            'welcome:v2:featured_anime',
             'welcome:total_anime',
-            'discover:trending:top10',
+            'discover:v2:trending:top10',
         ] as $key) {
             Cache::forget($key);
         }
 
         if ($anime->season_year && $anime->season) {
-            Cache::forget("anime:seasonal:{$anime->season_year}:{$anime->season}");
+            Cache::forget("anime:seasonal:v2:{$anime->season_year}:{$anime->season}");
         }
 
         if ($anime->isHidden() || $anime->isNsfw()) {

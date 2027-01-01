@@ -5,9 +5,22 @@ namespace App\Http\Resources;
 use App\Models\Anime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Collection;
 
 class AnimeCardResource extends JsonResource
 {
+    /**
+     * Cards to put in the cache. resolve() leaves genres and the next episode as objects that still
+     * hold their models, and nothing comes back from the cache but plain values (card 7163).
+     *
+     * @param  Collection<int, Anime>  $anime
+     * @return list<array<string, mixed>>
+     */
+    public static function plain(Collection $anime): array
+    {
+        return json_decode(json_encode(self::collection($anime)->resolve(), JSON_THROW_ON_ERROR), true, flags: JSON_THROW_ON_ERROR);
+    }
+
     public function toArray(Request $request): array
     {
         return [

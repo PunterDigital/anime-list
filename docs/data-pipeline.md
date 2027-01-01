@@ -412,7 +412,7 @@ Persists an array of raw AniList media items in a single database transaction. R
 5. **Upsert airing schedules batch:** Builds rows for each DTO's `airing_schedules`, upserts on `anilist_airing_id`.
 6. **Upsert external IDs batch:** Builds rows for each DTO's `external_links`, upserts on composite `[anime_id, platform]`.
 7. **Push pending relations:** JSON-encodes each relation as `{ from_anilist_id, to_anilist_id, relation_type }` and pushes to `sync:pending_relations` Redis list via `RPUSH`.
-8. **Cache invalidation:** Clears `anime:{id}` for each persisted anime and `anime:seasonal:{year}:{season}` for anime with season data.
+8. **Cache invalidation:** Clears `anime:{id}` for each persisted anime and `anime:seasonal:v2:{year}:{season}` for anime with season data.
 
 ### `persistSingle(array $mediaData): Anime`
 
@@ -747,7 +747,7 @@ All tasks log errors on failure via `onFailure()` callbacks.
 | `sync:schedule:status` | 24h | `SyncScheduleCommand`, `SyncAiringSchedulePage` | Overwritten on next sync |
 | `sync:schedule:progress` | 24h | `SyncScheduleCommand`, `SyncAiringSchedulePage` | Overwritten on next sync |
 | `anime:{id}` | App-defined | Application layer | `AnimeDataPersistenceService` on upsert |
-| `anime:seasonal:{year}:{season}` | App-defined | Application layer | `AnimeDataPersistenceService` on upsert (when anime has season data) |
+| `anime:seasonal:v2:{year}:{season}` | App-defined | Application layer | `AnimeDataPersistenceService` on upsert (when anime has season data) |
 | `schedule:daily:{YYYY-MM-DD}` | App-defined | Application layer | `SyncAiringSchedulePage` on completion (next 7 days) |
 | `schedule:week:{year}:{weekOfYear}` | App-defined | Application layer | `SyncAiringSchedulePage` on completion |
 | `mal_import:{userId}:{token}` | 30 min | `MalImportService::parse()` | `MalImportService::processEntries()` or `ProcessMalImport` job |

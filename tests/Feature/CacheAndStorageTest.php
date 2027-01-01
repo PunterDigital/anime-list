@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\AiringSchedule;
 use App\Models\Anime;
 use App\Models\Genre;
 use App\Models\User;
 use App\Models\UserAnimeList;
+use App\Services\DiscoverService;
 use App\Services\Recommendations\TasteProfileService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -45,6 +47,24 @@ class CacheAndStorageTest extends TestCase
     public static function stores(): array
     {
         return ['in tests' => ['array'], 'in browser tests' => ['database'], 'files' => ['file']];
+    }
+
+    public function test_cached_anime_cards_are_plain_arrays(): void
+    {
+        $anime = Anime::factory()->create(['trending' => 5, 'average_score' => 85, 'popularity' => 10, 'status' => 'RELEASING']);
+        $anime->genres()->attach(Genre::factory()->create(['name' => 'Drama']));
+        AiringSchedule::query()->create(['anilist_airing_id' => 3, 'anime_id' => $anime->id, 'episode' => 3, 'airs_at' => now()->subDay()]);
+        AiringSchedule::query()->create(['anilist_airing_id' => 4, 'anime_id' => $anime->id, 'episode' => 4, 'airs_at' => now()->addDay()]);
+        $discover = app(DiscoverService::class);
+
+        foreach ([1, 2] as $visit) {
+            $card = $discover->trendingTop10()[0];
+            $this->assertSame($card, $discover->hiddenGems()[0]);
+            $this->assertSame($card, $discover->recentlyUpdated()[0]['anime']);
+            $this->assertSame('Drama', $card['genres'][0]['name']);
+            $this->assertSame(4, $card['next_airing_episode']['episode']);
+            array_walk_recursive($card, fn (mixed $value) => $this->assertTrue($value === null || is_scalar($value)));
+        }
     }
 
     public function test_a_taste_profile_is_the_same_from_the_cache(): void

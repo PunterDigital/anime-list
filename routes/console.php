@@ -111,7 +111,7 @@ Schedule::command('search:refresh-words')
 
 // Refresh top popular cache daily
 Schedule::call(function () {
-    Cache::forget('top:popular:100');
+    Cache::forget('top:v2:popular:100');
 })->dailyAt('05:15')->timezone('UTC');
 
 // Nightly "Picked for you" precompute for active users

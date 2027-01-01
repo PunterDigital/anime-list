@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\WebAddress;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -26,6 +27,7 @@ class Episode extends Model
     {
         return [
             'air_date' => 'datetime',
+            'site_url' => WebAddress::class,
         ];
     }
 

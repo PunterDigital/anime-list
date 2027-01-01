@@ -10,6 +10,7 @@ use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\HtmlString;
 
 class ContactMessageReceived extends Mailable implements ShouldQueue
 {
@@ -33,7 +34,17 @@ class ContactMessageReceived extends Mailable implements ShouldQueue
             markdown: 'emails.contact-message-received',
             with: [
                 'contactMessage' => $this->contactMessage,
+                'asTyped' => self::asTyped(...),
             ],
         );
+    }
+
+    /**
+     * What someone typed, line for line, for inside an HTML block of the template. Markdown
+     * isn't read there, as long as no line is empty: the line breaks see to that (card 7171).
+     */
+    private static function asTyped(?string $text): HtmlString
+    {
+        return new HtmlString(nl2br(e(str_replace(["\r\n", "\r"], "\n", (string) $text))));
     }
 }

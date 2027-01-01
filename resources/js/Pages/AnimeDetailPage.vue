@@ -110,6 +110,7 @@ const displayCharacters = computed(() => [...mainCharacters.value, ...supporting
 const schedules = computed(() => props.anime.airing_schedules ?? [])
 const relations = computed(() => (props.anime.relations ?? []).filter(r => r.related_anime))
 const trailer = computed(() => parseTrailer(props.anime.trailer_url))
+const externalLinks = computed(() => (props.anime.external_ids ?? []).filter((link) => link.url))
 const hasTrailer = computed(() => trailer.value !== null)
 const hasSeasons = computed(() => props.seasons.length > 1)
 
@@ -842,13 +843,13 @@ function franchiseLabel(entry: SeasonEntry): string {
                     </div>
 
                     <!-- External links -->
-                    <div v-if="anime.external_ids?.length" class="rounded-xl border border-gray-800 bg-gray-900/50 p-5">
+                    <div v-if="externalLinks.length" class="rounded-xl border border-gray-800 bg-gray-900/50 p-5">
                         <h2 class="mb-3 font-mono text-xs uppercase tracking-[0.1em] text-gray-500">External links</h2>
                         <div class="flex flex-wrap gap-1.5">
                             <a
-                                v-for="link in anime.external_ids"
+                                v-for="link in externalLinks"
                                 :key="link.id"
-                                :href="link.url ?? '#'"
+                                :href="link.url!"
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 class="rounded-full border border-gray-700 px-2.5 py-1 text-xs text-gray-300 transition hover:border-primary-400 hover:text-primary-300"

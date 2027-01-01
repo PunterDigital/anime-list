@@ -1,20 +1,20 @@
 <x-mail::message>
 # New contact form message
 
-**From:** {{ $contactMessage->name }} &lt;{{ $contactMessage->email }}&gt;
+{{-- People's own words stay inside these HTML blocks: links and headings typed there are plain text. --}}
+<div><strong>From:</strong> {{ $asTyped($contactMessage->name) }} &lt;{{ $asTyped($contactMessage->email) }}&gt;</div>
+
 @if ($contactMessage->user)
-
-**Account:** {{ $contactMessage->user->username }} (user #{{ $contactMessage->user->id }})
+<div><strong>Account:</strong> {{ $asTyped($contactMessage->user->username) }} (user #{{ $contactMessage->user->id }})</div>
 @else
-
-**Account:** not signed in
+<div><strong>Account:</strong> not signed in</div>
 @endif
 
-**Subject:** {{ $contactMessage->subject }}
+<div><strong>Subject:</strong> {{ $asTyped($contactMessage->subject) }}</div>
 
 ---
 
-{{ $contactMessage->message }}
+<div>{{ $asTyped($contactMessage->message) }}</div>
 
 ---
 

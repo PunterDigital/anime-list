@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\WebAddress;
 use App\Models\Concerns\SearchesNames;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -30,6 +31,7 @@ class Person extends Model
     {
         return [
             'birthdate' => 'date',
+            'site_url' => WebAddress::class,
             'role_count' => 'integer',
         ];
     }

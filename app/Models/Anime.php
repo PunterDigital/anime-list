@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Casts\HexColor;
+use App\Casts\WebAddress;
 use App\Services\AnimeRefreshPolicy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -68,6 +70,8 @@ class Anime extends Model
     {
         return [
             'title_synonyms' => 'array',
+            'cover_image_color' => HexColor::class,
+            'trailer_url' => WebAddress::class,
             'episode_count_unknown' => 'boolean',
             'aired_from' => 'date',
             'aired_to' => 'date',

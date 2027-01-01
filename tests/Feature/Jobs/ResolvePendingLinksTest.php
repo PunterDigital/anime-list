@@ -110,7 +110,7 @@ class ResolvePendingLinksTest extends TestCase
         $this->redis->lists['sync:pending_relations'] = $items;
         $down = true;
         DB::listen(function ($query) use (&$down): void {
-            if ($down && str_contains($query->sql, 'insert into "anime_relations"')) {
+            if ($down && str_contains(str_replace('`', '"', $query->sql), 'insert into "anime_relations"')) {
                 throw new \RuntimeException('MySQL server has gone away');
             }
         });
@@ -132,7 +132,7 @@ class ResolvePendingLinksTest extends TestCase
     {
         $this->redis->lists['sync:pending_relations'] = [$this->relation(222, 'SEQUEL'), $this->relation(222, 'REFUSED'), $this->relation(222, 'OTHER')];
         DB::listen(function ($query): void {
-            if (str_contains($query->sql, 'insert into "anime_relations"') && in_array('REFUSED', $query->bindings, true)) {
+            if (str_contains(str_replace('`', '"', $query->sql), 'insert into "anime_relations"') && in_array('REFUSED', $query->bindings, true)) {
                 DB::table('anime_relations')->where('relation_type', 'REFUSED')->delete();
                 throw new \RuntimeException('Data too long');
             }

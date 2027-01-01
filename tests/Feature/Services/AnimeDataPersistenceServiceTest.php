@@ -170,7 +170,7 @@ class AnimeDataPersistenceServiceTest extends TestCase
     {
         Redis::shouldReceive('rpush')->zeroOrMoreTimes();
         DB::listen(function ($query): void {
-            if (str_contains($query->sql, 'insert into "anime"') && in_array('Refused', $query->bindings, true)) {
+            if (str_contains(str_replace('`', '"', $query->sql), 'insert into "anime"') && in_array('Refused', $query->bindings, true)) {
                 throw new \RuntimeException('The database refuses this one');
             }
         });
@@ -186,7 +186,7 @@ class AnimeDataPersistenceServiceTest extends TestCase
     public function test_a_fault_that_hits_every_title_is_still_an_error(): void
     {
         Redis::shouldReceive('rpush')->zeroOrMoreTimes();
-        DB::listen(fn ($query) => str_contains($query->sql, 'insert into "anime"') ? throw new \RuntimeException('No room left') : null);
+        DB::listen(fn ($query) => str_contains(str_replace('`', '"', $query->sql), 'insert into "anime"') ? throw new \RuntimeException('No room left') : null);
 
         $this->expectExceptionMessage('No room left');
         app(AnimeDataPersistenceService::class)->persistBatch([$this->minimalMedia(1), $this->minimalMedia(2)]);
@@ -197,7 +197,7 @@ class AnimeDataPersistenceServiceTest extends TestCase
         Redis::shouldReceive('rpush')->zeroOrMoreTimes();
         $tries = 0;
         DB::listen(function ($query) use (&$tries): void {
-            if (str_contains($query->sql, 'insert into "anime"')) {
+            if (str_contains(str_replace('`', '"', $query->sql), 'insert into "anime"')) {
                 $tries++;
                 throw new \RuntimeException('MySQL server has gone away');
             }

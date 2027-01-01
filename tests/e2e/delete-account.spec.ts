@@ -120,7 +120,7 @@ test('the privacy policy promises the erasing only where people have the button'
 
     await page.goto('/privacy');
     await expect(erased).toBeVisible();
-    await expect(page.getByText('Last updated: December 26, 2026')).toBeVisible();
+    await expect(page.getByText('Last updated: January 1, 2027')).toBeVisible();
     await expect(page.getByText('Settings, then "Delete account" at the bottom', { exact: false })).toBeVisible();
     await expect(old).toHaveCount(0);
 
@@ -141,7 +141,7 @@ test('the privacy policy promises the erasing only where people have the button'
     });
     await page.goto('/privacy');
     await expect(old).toBeVisible();
-    await expect(page.getByText('Last updated: December 26, 2026')).toBeVisible();
+    await expect(page.getByText('Last updated: January 1, 2027')).toBeVisible();
     await expect(page.getByText('from the email address of the account', { exact: false })).toBeVisible();
     await expect(erased).toHaveCount(0);
     await expect(totals).toHaveCount(0);

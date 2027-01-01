@@ -9,7 +9,7 @@ Confirm my email address
 
 The link works for {{ \App\Support\EmailProof::LINK_HOURS }} hours.
 
-If it wasn't you, don't open the link. Then nothing happens, and the account can't use your address for much.
+If it wasn't you, don't open the link. Without it, that account can't add passkeys, API tokens or connected apps, and its scores don't count.
 
 Thanks,<br>
 AniTrack

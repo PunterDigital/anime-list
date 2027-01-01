@@ -7,9 +7,11 @@
 |
 | anitrack.app sits behind Cloudflare, so the address PHP sees is Cloudflare's
 | edge, not the visitor. Trusting Cloudflare's ranges makes $request->ip()
-| the visitor again (from X-Forwarded-For, which Cloudflare appends to), so
-| rate limits (throttle:auth, the AniList fetch cap) and the IPs stored with
-| API tokens are per visitor, not per Cloudflare edge.
+| the visitor again, so rate limits (throttle:auth, the AniList fetch cap) and
+| the IPs stored with API tokens are per visitor, not per Cloudflare edge. The
+| address is the one in CF-Connecting-IP: the VisitorAddressFromCloudflare
+| middleware puts it in X-Forwarded-For, in place of the list that came with
+| the request (card 8379).
 | Only X-Forwarded-For and X-Forwarded-Proto are trusted (bootstrap/app.php):
 | Cloudflare passes a visitor's own X-Forwarded-Host through untouched.
 |

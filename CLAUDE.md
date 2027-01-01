@@ -199,7 +199,9 @@ as `php <that dir>/composer/composer.phar`.
   (MCPacks' file) lists Cloudflare's published ranges and `bootstrap/app.php` trusts only
   X-Forwarded-For and X-Forwarded-Proto from them. `$request->ip()` is then the visitor, so
   per-IP limits (`throttle:auth`, the AniList cap) are per visitor, not per edge; any other
-  address keeps REMOTE_ADDR and its forwarded headers are ignored. Cloudflare changes its
+  address keeps REMOTE_ADDR and its forwarded headers are ignored. The address itself is `CF-Connecting-IP`, which
+  `VisitorAddressFromCloudflare` (runs before TrustProxies) puts in place of the forwarded list (card 8379). Every
+  limiter key goes through `App\Support\ClientNetwork`: on IPv6 a visitor is the whole /64 network. Cloudflare changes its
   ranges rarely: recheck https://www.cloudflare.com/ips now and then. Pest: `TrustedProxyTest`.
 - Error pages: `bootstrap/app.php` renders `ErrorPage` with `App\Support\ErrorPageProps`. With the
   `error-pages` flag on, 403/404/419/451 use the site layout (500/503 stay standalone). Errors

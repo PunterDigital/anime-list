@@ -22,6 +22,7 @@ use App\Services\FeatureFlagService;
 use App\Support\AirDates;
 use App\Support\AnimePageFields;
 use App\Support\CardFields;
+use App\Support\ClientNetwork;
 use App\Support\ShareTags;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -69,7 +70,7 @@ class AnimeController extends Controller
         // on-demand fetches are capped per visitor and for the whole site
         // (card 5529). Local titles above are never limited.
         $limits = [
-            'anilist-fetch:ip:'.$request->ip() => self::ANILIST_FETCHES_PER_IP,
+            'anilist-fetch:ip:'.ClientNetwork::of($request->ip()) => self::ANILIST_FETCHES_PER_IP,
             'anilist-fetch:site' => self::ANILIST_FETCHES_PER_SITE,
         ];
         foreach ($limits as $key => $max) {

@@ -33,7 +33,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // No web addresses for it: nothing here uses them (card 7163).
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

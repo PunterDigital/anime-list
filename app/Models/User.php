@@ -67,6 +67,9 @@ class User extends Authenticatable implements PasskeyUser
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            // Not used yet, and never to be stored readable (card 7163).
+            'mal_access_token' => 'encrypted',
+            'mal_refresh_token' => 'encrypted',
             'mal_token_expires_at' => 'datetime',
             'closed_at' => 'datetime',
             'closed_by_admin' => 'boolean',

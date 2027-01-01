@@ -36,7 +36,8 @@ return [
 
         'array' => [
             'driver' => 'array',
-            'serialize' => false,
+            // As Redis does, so a test sees what the live site would read back.
+            'serialize' => true,
         ],
 
         'database' => [
@@ -100,6 +101,19 @@ return [
         ],
 
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Classes In Cached Values
+    |--------------------------------------------------------------------------
+    |
+    | None (card 7163): only arrays, text and numbers are cached. An object
+    | that is put in comes back as __PHP_Incomplete_Class, so store an array
+    | and build the object from it (TasteProfileService does).
+    |
+    */
+
+    'serializable_classes' => false,
 
     /*
     |--------------------------------------------------------------------------

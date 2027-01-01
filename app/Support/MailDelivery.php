@@ -2,9 +2,13 @@
 
 namespace App\Support;
 
+use Illuminate\Support\Facades\Mail;
+use Throwable;
+
 /**
  * Whether this site can send email at all. A live site left on Laravel's `log` or `array`
- * mailer accepts every message and delivers none (card 6669).
+ * mailer accepts every message and delivers none (card 6669). One whose mailer can't even be
+ * built, such as `ses` without its package, sends nothing either (card 9109).
  */
 class MailDelivery
 {
@@ -12,8 +16,22 @@ class MailDelivery
 
     public static function isSetUp(): bool
     {
-        $transport = config('mail.mailers.'.config('mail.default').'.transport');
+        if (! app()->isProduction()) {
+            return true;
+        }
 
-        return ! app()->isProduction() || ($transport !== null && ! in_array($transport, self::SILENT_TRANSPORTS, true));
+        $transport = config('mail.mailers.'.config('mail.default').'.transport');
+        if ($transport === null || in_array($transport, self::SILENT_TRANSPORTS, true)) {
+            return false;
+        }
+
+        try {
+            // Opens no connection.
+            Mail::mailer();
+
+            return true;
+        } catch (Throwable) {
+            return false;
+        }
     }
 }

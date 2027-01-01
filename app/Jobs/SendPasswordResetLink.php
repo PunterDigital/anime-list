@@ -32,8 +32,8 @@ class SendPasswordResetLink implements ShouldQueue
         try {
             Password::sendResetLink(['email' => $this->email]);
         } catch (Throwable $e) {
-            // The link was stored but not sent. Without this the broker's one-a-minute limit
-            // would turn the next try away.
+            // The link was stored but not sent. Without this the next try
+            // would be turned away for an hour.
             $user = User::query()->where('email', $this->email)->first();
             if ($user !== null) {
                 Password::deleteToken($user);

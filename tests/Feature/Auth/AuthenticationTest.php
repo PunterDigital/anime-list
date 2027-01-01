@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use App\Services\FeatureFlagService;
 use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
 
@@ -90,6 +91,59 @@ class AuthenticationTest extends TestCase
 
         $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertSessionHasErrors('throttle');
         $this->assertGuest();
+    }
+
+    public function test_somebody_elses_tries_dont_keep_you_out(): void
+    {
+        $user = User::factory()->create();
+        for ($i = 1; $i <= 6; $i++) {
+            $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.5'])->post('/login', ['email' => $user->email, 'password' => 'wrong']);
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.6'])
+            ->post('/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertSessionHasNoErrors();
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_guesses_from_many_addresses_at_one_account_are_slowed_down(): void
+    {
+        $user = User::factory()->create();
+        $try = fn (int $i, string $password) => $this->withServerVariables(['REMOTE_ADDR' => "203.0.113.{$i}"])
+            ->postJson('/api/v1/auth/token', ['email' => $user->email, 'password' => $password, 'device_name' => 'x']);
+
+        // Good ones don't count (403: the API is off for this account).
+        for ($i = 1; $i <= 5; $i++) {
+            $this->withServerVariables(['REMOTE_ADDR' => "203.0.113.{$i}"])->post('/login', ['email' => $user->email, 'password' => 'password']);
+            $this->post('/logout');
+        }
+        for ($i = 11; $i <= 40; $i++) {
+            $try($i, 'wrong')->assertUnprocessable();
+        }
+        $try(41, 'wrong')->assertTooManyRequests();
+
+        $this->travel(61)->seconds();
+        $try(42, 'wrong')->assertUnprocessable();
+    }
+
+    public function test_requests_with_a_wrong_token_are_counted_and_good_ones_are_not(): void
+    {
+        app(FeatureFlagService::class)->setGlobalStatus('public-api', 'everyone');
+        $token = User::factory()->create()->createToken('x')->plainTextToken;
+        $get = fn (string $bearer) => tap($this->getJson('/api/v1/user', ['Authorization' => "Bearer {$bearer}"]), fn () => $this->app['auth']->forgetGuards());
+
+        $get($token)->assertOk();
+        for ($i = 1; $i <= 120; $i++) {
+            $get('wrong')->assertUnauthorized();
+        }
+        $get('wrong')->assertTooManyRequests()->assertHeader('Retry-After');
+
+        // Only that address, and only for a minute.
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9']);
+        $get($token)->assertOk();
+        $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1']);
+        $this->travel(61)->seconds();
+        $get($token)->assertOk();
     }
 
     public function test_the_sixth_sign_up_in_a_minute_says_so_on_the_form(): void

@@ -7,15 +7,18 @@ use App\Http\Middleware\EnsureFeatureActive;
 use App\Http\Middleware\EnsureIsAdmin;
 use App\Http\Middleware\EnsurePasswordRecentlyConfirmed;
 use App\Http\Middleware\EnsurePublicApiEnabled;
+use App\Http\Middleware\EnsureTokenCan;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RecordAdminActions;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\ThrottleFailedSignIns;
 use App\Http\Middleware\TrackSanctumTokenUsage;
 use App\Http\Middleware\VisitorAddressFromCloudflare;
 use App\Support\ErrorPageProps;
 use App\Support\PageStyles;
 use App\Support\SiteHosts;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -66,6 +69,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'api/v1/*',
         ]);
 
+        // A wrong bearer token has to count too (card 7157).
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: ThrottleFailedSignIns::class);
+
         $middleware->alias([
             'verified' => EnsureEmailIsVerified::class,
             'admin' => EnsureIsAdmin::class,
@@ -73,6 +79,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => EnsureUserHasRole::class,
             'public-api' => EnsurePublicApiEnabled::class,
             'feature' => EnsureFeatureActive::class,
+            'throttle.failed' => ThrottleFailedSignIns::class,
+            'token.can' => EnsureTokenCan::class,
             'track-token-usage' => TrackSanctumTokenUsage::class,
             'password.recent' => EnsurePasswordRecentlyConfirmed::class,
         ]);

@@ -12,7 +12,7 @@ function collectErrors(page: Page): string[] {
     return errors;
 }
 
-test('ask for a link: the same answer for every address, and a limit that says so', async ({ page }) => {
+test('ask for a link: the same answer for every address', async ({ page }) => {
     const errors = collectErrors(page);
 
     await page.goto('/login');
@@ -24,19 +24,9 @@ test('ask for a link: the same answer for every address, and a limit that says s
         await page.locator('#email').fill(email);
         await page.getByRole('button', { name: 'Send the link' }).click();
         await expect(answer).toContainText(`If ${email} has an AniTrack account, an email with a link is on its way.`);
-        await page.getByRole('button', { name: 'try again' }).click();
+        await page.getByRole('button', { name: 'Try another one' }).click();
         await expect(page.locator('#email')).toHaveValue(email);
     }
-
-    // Five an hour for one address.
-    for (let i = 0; i < 4; i++) {
-        await page.getByRole('button', { name: 'Send the link' }).click();
-        await expect(answer).toBeVisible();
-        await page.getByRole('button', { name: 'try again' }).click();
-    }
-    await page.getByRole('button', { name: 'Send the link' }).click();
-    await expect(page.getByRole('alert')).toContainText('Too many tries. Please wait');
-    await expect(page.locator('#email')).toHaveValue('nobody-here@example.com');
 
     expect(errors).toEqual([]);
 });

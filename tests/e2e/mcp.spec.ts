@@ -85,9 +85,26 @@ test('an AI app is connected, uses the list, and is disconnected in Settings', a
     const section = page.locator('[data-test="connected-apps"]');
     await expect(section.locator('[data-test="mcp-url"]')).toHaveText(`${baseURL}/mcp`);
     page.on('dialog', (dialog) => dialog.accept());
+    await expect(section.getByText('Can change your list')).toBeVisible();
     await section.getByRole('button', { name: 'Disconnect E2E Assistant' }).click();
     await expect(section.getByText('No apps connected.')).toBeVisible();
     expect((await call('ping', {})).status()).toBe(401);
+
+    // Card 7145: connected again, now read-only.
+    await page.goto(authorize);
+    await page.getByLabel('Read only').check();
+    await page.getByRole('button', { name: 'Connect', exact: true }).click();
+    await page.waitForURL(/\/up\?/);
+    const again = await request.post(meta.token_endpoint, {
+        form: { grant_type: 'authorization_code', client_id, redirect_uri: callback, code: new URL(page.url()).searchParams.get('code')!, code_verifier: verifier },
+    });
+    const readOnly = await request.post('/mcp', {
+        headers: { Authorization: `Bearer ${(await again.json()).access_token}`, Accept: 'application/json, text/event-stream' },
+        data: { jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} },
+    });
+    expect((await readOnly.json()).result.tools.map((t: { name: string }) => t.name)).toEqual(['search_anime', 'read_list']);
+    await page.goto('/settings');
+    await expect(section.getByText('Read only')).toBeVisible();
 
     expect(errors).toEqual([]);
 });

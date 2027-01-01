@@ -25,6 +25,8 @@ class AuthContractTest extends ApiContractTestCase
                 'token',
                 'token_id',
                 'device_name',
+                'abilities',
+                'expires_at',
                 'user' => ['id', 'name', 'username', 'email'],
             ]);
 
@@ -71,7 +73,7 @@ class AuthContractTest extends ApiContractTestCase
         $response->assertOk()
             ->assertJsonStructure([
                 'data' => [
-                    '*' => ['id', 'device_name', 'last_used_at', 'created_at'],
+                    '*' => ['id', 'device_name', 'last_used_at', 'created_at', 'abilities', 'expires_at'],
                 ],
             ]);
 

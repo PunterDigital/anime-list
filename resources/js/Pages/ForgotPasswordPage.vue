@@ -49,8 +49,9 @@ function submit() {
                 The link works for {{ expiresInMinutes }} minutes.
             </p>
             <p>
-                Nothing after a few minutes? Look in your spam folder, or
-                <button type="button" class="text-primary-400 hover:text-primary-300 cursor-pointer" @click="sentTo = null">try again</button>.
+                Nothing after a few minutes? Look in your spam folder. We send one link at a time, so you can ask for a new one
+                when this one has ended. Wrong address?
+                <button type="button" class="text-primary-400 hover:text-primary-300 cursor-pointer" @click="sentTo = null">Try another one</button>.
             </p>
         </div>
 

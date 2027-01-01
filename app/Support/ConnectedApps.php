@@ -4,7 +4,9 @@ namespace App\Support;
 
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Laravel\Mcp\Server\Registrar;
 use Laravel\Passport\Passport;
 
 /**
@@ -19,10 +21,13 @@ class ConnectedApps
     /** A connection that isn't used for this long ends. */
     public const UNUSED_DAYS = 60;
 
+    /** Apps with this scope can only read (card 7145); Registrar::OAUTH_SCOPE is for reading and changing. */
+    public const READ_SCOPE = 'mcp:read';
+
     public const LOCAL = 'an app on this computer';
 
     /**
-     * @return list<array{id: string, name: string, host: string, last_used_at: string|null}>
+     * @return list<array{id: string, name: string, host: string, read_only: bool, last_used_at: string|null}>
      */
     public static function for(User $user): array
     {
@@ -31,13 +36,15 @@ class ConnectedApps
             ->orderByDesc('created_at')
             ->get()
             ->filter(fn ($token) => $token->client !== null)
-            ->unique('client_id')
-            ->map(fn ($token) => [
-                'id' => $token->client_id,
-                'name' => $token->client->name,
-                'host' => self::host($token->client->redirect_uris[0] ?? ''),
+            ->groupBy('client_id')
+            ->map(fn (Collection $tokens) => [
+                'id' => $tokens[0]->client_id,
+                'name' => $tokens[0]->client->name,
+                'host' => self::hosts($tokens[0]->client->redirect_uris),
+                // Connected twice, it can do what either of them allows.
+                'read_only' => $tokens->every(fn ($token) => ! $token->can(Registrar::OAUTH_SCOPE)),
                 // A used connection gets a new token every hour, so this is at most an hour old.
-                'last_used_at' => $token->created_at?->toISOString(),
+                'last_used_at' => $tokens[0]->created_at?->toISOString(),
             ])
             ->values()
             ->all();
@@ -49,6 +56,21 @@ class ConnectedApps
         $host = (string) parse_url($redirectUri, PHP_URL_HOST);
 
         return in_array($host, ['localhost', '127.0.0.1', '[::1]'], true) ? self::LOCAL : $host;
+    }
+
+    /**
+     * Every place the app can send people back to, this computer first (card 7147).
+     *
+     * @param  array<int, string>  $redirectUris
+     */
+    private static function hosts(array $redirectUris): string
+    {
+        return collect($redirectUris)
+            ->map(fn (string $uri) => self::host($uri))
+            ->filter()
+            ->unique()
+            ->sortBy(fn (string $host) => $host === self::LOCAL ? 0 : 1)
+            ->implode(', ');
     }
 
     public static function disconnect(User $user, string $clientId): bool

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AskBeforeConnecting;
+use App\Http\Middleware\NarrowAppAccess;
 use App\Http\Middleware\UseMcpAccount;
 use App\Mcp\AniTrackServer;
 use Illuminate\Support\Facades\Route;
@@ -28,11 +29,11 @@ Route::middleware(['web', AskBeforeConnecting::class])->group(function () {
     Route::get('/oauth/authorize', [AuthorizationController::class, 'authorize'])->name('passport.authorizations.authorize');
 
     Route::middleware('auth')->group(function () {
-        Route::post('/oauth/authorize', [ApproveAuthorizationController::class, 'approve'])->name('passport.authorizations.approve');
+        Route::post('/oauth/authorize', [ApproveAuthorizationController::class, 'approve'])->middleware(NarrowAppAccess::class)->name('passport.authorizations.approve');
         Route::delete('/oauth/authorize', [DenyAuthorizationController::class, 'deny'])->name('passport.authorizations.deny');
     });
 });
 
 Mcp::web('/mcp', AniTrackServer::class)
-    ->middleware(['auth:mcp', UseMcpAccount::class, 'throttle:mcp'])
+    ->middleware(['throttle.failed:failed-mcp', 'auth:mcp', UseMcpAccount::class, 'throttle:mcp'])
     ->name('mcp');

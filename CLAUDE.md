@@ -108,7 +108,7 @@ as `php <that dir>/composer/composer.phar`.
 - Seed data lives in `database/seeders/E2ESeeder.php` (three anime + `e2e@example.com`).
 - Specs fail on any browser console error. The production CSP is active in E2E (`APP_ENV=e2e`),
   so a CSP violation shows up as a failure: seed images must be `null` or on an allowed host.
-- `throttle:auth` allows 5 auth requests a minute per IP and per email in production
+- `throttle:auth` allows 5 auth requests a minute per IP, and 30 failed ones per email (card 7157), in production
   (`config/auth.php` `throttle_per_minute`). The E2E servers set `AUTH_THROTTLE_PER_MINUTE=60`:
   with the blog spec's admin login the suite went past 5 and smoke's signup got a 429
   (card 4479). Pest's `AuthenticationTest` checks the production limit.
@@ -157,6 +157,9 @@ as `php <that dir>/composer/composer.phar`.
   CSRF exemption safe (it lives in `routes/web.php`, so sessions still run). Don't put `web`
   back in that list; a web page that needs data uses its own session routes (`api/list`, ...).
   Pest: `PublicApiTest::test_a_signed_in_session_without_a_token_is_refused`.
+  Tokens have abilities (card 7145): a route for list or playlists goes behind `token.can` (reading `list:read`, the rest `list:write`).
+  Make tokens with `NewApiToken::make()` only: 12 months, abilities. Older ones have `*` and no end, and must keep working.
+  Two weeks before its end a token is announced by email, once (`ApiTokenEnding`, daily `api-tokens:announce-ending`, card 9041).
 - The catalogue in `/api/v1` (card 7045): browse, season, schedule, top lists, studios and people use the queries of the pages
   (`AnimeQueryService::query()`, `ScheduleService`, `Anime::topRated()` / `mostPopular()`, `Studio::withListableAnime()`,
   `Person::listableRoles()`), so change what may be listed there, not in a controller. Lists answer `data`, `total` and `meta`
@@ -171,6 +174,10 @@ as `php <that dir>/composer/composer.phar`.
   so don't widen it to `*`. `AskBeforeConnecting` forces the consent page every time. `ConnectedApps` lists and ends connections;
   whatever revokes API tokens must call it too. Access tokens last 1 h, an unused connection 60 days; `mcp:prune` cleans up,
   never `passport:purge` (it deletes rows Settings needs). Production needs `php artisan passport:keys` once.
+  Requests without a working token count per address *before* auth (`throttle.failed`, card 7157; `/api/v1` too): Claude and ChatGPT share
+  a few addresses, so don't lower those limits or the one of `/oauth/register` without thinking of them.
+  Read-only connections (card 7145): the person picks it on the consent page (`NarrowAppAccess` swaps the scope `mcp:use` for
+  `mcp:read`, never the other way), and `SaveToList` isn't there for them. A new tool that changes something needs the same `shouldRegister()`.
   Tests: `McpTest` (real HTTP flow), `mcp.spec.ts`.
 - Security headers (card 5533): `SecurityHeaders` (web group) sends HSTS (`max-age=31536000`, no
   includeSubDomains/preload yet), nosniff, Referrer-Policy, Permissions-Policy and the CSP
@@ -183,7 +190,7 @@ as `php <that dir>/composer/composer.phar`.
   when the default guard isn't the session guard: `/api/v1` is in the web group and
   `auth:sanctum` makes Sanctum's RequestGuard the default, where the base class 500s on
   `viaRemember()`) signs other browsers out after a password change or reset; both also revoke
-  every API token, in one transaction with the new password (card 7121), and so does closing an account. A new email address needs `current_password`; adding a passkey needs a
+  every API token, in one transaction with the new password (card 7121), and so does closing an account. A new email address needs `current_password`; adding a passkey or an API token needs a
   password confirmed in the last 3 h (`POST /settings/confirm-password`, then the
   `password.recent` middleware answers 423 without it). Tokens unused for 180 days are refused
   (`App\Support\ApiTokenLifetime`, Sanctum's `authenticateAccessTokensUsing`) and deleted daily
@@ -596,6 +603,7 @@ as `php <that dir>/composer/composer.phar`.
   the live site), never the Host header. `ResetPasswordPage` gets no Google or ad script: its address holds the link.
   `App\Support\MailDelivery` tells visitors when a live site still has the `log` mailer. E2E: `forgot-password.spec.ts`
   (seeded token) and `account-forms.spec.ts`.
+  One link at a time per address: another request is dropped without saying so until the first ends (`throttle` in `config/auth.php`, card 7157).
   A reset also deletes the account's passkeys (card 7109), because a passkey signs in without the password. A password change in Settings keeps them.
 - Sentry (card 7114): `App\Support\SentryScrubber` takes reset tokens, query strings, bodies, cookies, function arguments and
   SQL values out of every event. `SentryScrubberTest` runs the real SDK with a transport that keeps the events. Only Forge has a DSN.

@@ -8,6 +8,7 @@ interface ConnectedApp {
     id: string
     name: string
     host: string
+    read_only: boolean
     last_used_at: string | null
 }
 
@@ -27,7 +28,7 @@ async function copy() {
 }
 
 function disconnect(app: ConnectedApp) {
-    if (!window.confirm(`Disconnect ${app.name}? It can't read or change your list any more.`)) return
+    if (!window.confirm(`Disconnect ${app.name}? It can't use your list any more.`)) return
 
     router.delete(route('settings.connected-apps.destroy', app.id), {
         preserveScroll: true,
@@ -42,7 +43,7 @@ function disconnect(app: ConnectedApp) {
         <h2 class="text-lg font-semibold mb-1">AI apps</h2>
         <p class="text-sm text-gray-400 mb-4">
             Ask Claude or ChatGPT about your list, or tell it what you watched. Add this address there as a
-            connector, and approve it on the page that opens. It can't delete anything.
+            connector, and approve it on the page that opens. There you can also make it read-only. It can't delete anything.
         </p>
 
         <div class="flex items-center gap-2 mb-6">
@@ -57,7 +58,7 @@ function disconnect(app: ConnectedApp) {
             <li v-for="app in apps" :key="app.id" class="py-3 flex items-start justify-between gap-3">
                 <div class="min-w-0 flex-1">
                     <span class="font-medium wrap-anywhere">{{ app.name }}</span>
-                    <div class="text-xs text-gray-400 mt-1">{{ app.host }} · Last used: {{ formatWhen(app.last_used_at) }}</div>
+                    <div class="text-xs text-gray-400 mt-1">{{ app.host }} · {{ app.read_only ? 'Read only' : 'Can change your list' }} · Last used: {{ formatWhen(app.last_used_at) }}</div>
                 </div>
                 <AppButton
                     type="button"

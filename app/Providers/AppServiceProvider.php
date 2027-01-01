@@ -30,6 +30,7 @@ use Laravel\Passport\Passport;
 use Laravel\Pennant\Feature;
 use Laravel\Sanctum\PersonalAccessToken;
 use Laravel\Sanctum\Sanctum;
+use Symfony\Component\HttpFoundation\Response;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -99,10 +100,16 @@ class AppServiceProvider extends ServiceProvider
 
         // Per IP, and per email when the request has one. Passkey requests carry no
         // email: keyed by '' they would all share one bucket for the whole site.
+        // The one per email only slows down guesses from many addresses at once: it is wide and counts
+        // failed tries only, so nobody is kept out by somebody else's tries (card 7157).
         RateLimiter::for('auth', fn (Request $request) => array_values(array_filter([
             Limit::perMinute(config('auth.throttle_per_minute'))->by(ClientNetwork::of($request->ip()))->response(TooManyTries::response(...)),
             $email($request) !== ''
-                ? Limit::perMinute(config('auth.throttle_per_minute'))->by('email:'.$email($request))->response(TooManyTries::response(...))
+                ? Limit::perMinute(config('auth.throttle_per_minute') * 6)
+                    ->by('email:'.$email($request))
+                    ->after(fn (Response $response) => $response->getStatusCode() >= 400
+                        || ($request->hasSession() && $request->session()->has('errors')))
+                    ->response(TooManyTries::response(...))
                 : null,
         ])));
 
@@ -114,13 +121,11 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('extension-token', fn (Request $request) => Limit::perMinute(config('auth.throttle_per_minute') * 2)->by(ClientNetwork::of($request->ip())));
 
         // Reset emails (card 6669) don't count as sign-in tries: someone who has just used those
-        // up is the one who needs this. The hourly limit keeps a stranger from filling an inbox.
-        RateLimiter::for('password-email', fn (Request $request) => array_values(array_filter([
-            Limit::perMinute(config('auth.throttle_per_minute'))->by(ClientNetwork::of($request->ip()))->response(TooManyTries::response(...)),
-            $email($request) !== ''
-                ? Limit::perHour(5)->by('email:'.$email($request))->response(TooManyTries::response(...))
-                : null,
-        ])));
+        // up is the one who needs this. Nobody is refused because of the address (card 7157): while it
+        // has a link that works, no second one is sent (`throttle` in config/auth.php).
+        RateLimiter::for('password-email', fn (Request $request) => Limit::perMinute(config('auth.throttle_per_minute'))
+            ->by(ClientNetwork::of($request->ip()))
+            ->response(TooManyTries::response(...)));
 
         RateLimiter::for('password-reset', fn (Request $request) => Limit::perMinute(config('auth.throttle_per_minute'))
             ->by(ClientNetwork::of($request->ip()))
@@ -162,7 +167,13 @@ class AppServiceProvider extends ServiceProvider
     {
         Passport::tokensExpireIn(CarbonInterval::hours(ConnectedApps::ACCESS_HOURS));
         Passport::refreshTokensExpireIn(CarbonInterval::days(ConnectedApps::UNUSED_DAYS));
-        // An app that asks for no scope gets the only one there is.
+        // Only the first is in the metadata, so apps ask for that one; the person can pick read-only
+        // on the page that approves them (NarrowAppAccess, card 7145).
+        Passport::tokensCan([
+            Registrar::OAUTH_SCOPE => 'Read and change the list',
+            ConnectedApps::READ_SCOPE => 'Read the list',
+        ]);
+        // What an app gets that asks for no scope.
         Passport::setDefaultScope(Registrar::OAUTH_SCOPE);
 
         Passport::authorizationView(function (array $data) {
@@ -175,6 +186,7 @@ class AppServiceProvider extends ServiceProvider
                     'host' => $host,
                     'local' => $host === ConnectedApps::LOCAL,
                 ],
+                'canChange' => collect($data['scopes'])->contains('id', Registrar::OAUTH_SCOPE),
                 'account' => $data['user']->email,
                 'authToken' => $data['authToken'],
                 'csrfToken' => csrf_token(),
@@ -183,8 +195,19 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('mcp', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->getAuthIdentifier() ?: ClientNetwork::of($request->ip())));
-        // Per address: Claude and ChatGPT sign everybody in from a few of theirs.
-        RateLimiter::for('mcp-sign-in', fn (Request $request) => Limit::perMinute(120)->by(ClientNetwork::of($request->ip())));
+        // Per address: Claude and ChatGPT sign everybody in from a few of theirs. An app registers
+        // once per person, and every registration is a row (card 7157).
+        RateLimiter::for('mcp-sign-in', fn (Request $request) => $request->is('oauth/register')
+            ? Limit::perHour(60)->by('register:'.ClientNetwork::of($request->ip()))
+            : Limit::perMinute(120)->by(ClientNetwork::of($request->ip())));
+
+        // Requests without a working token (card 7157). An app's token ends every hour, and the
+        // request that finds out counts, so the shared addresses of Claude and ChatGPT need room.
+        $failed = fn (int $perMinute) => fn (Request $request) => Limit::perMinute($perMinute)
+            ->by(ClientNetwork::of($request->ip()))
+            ->after(fn (Response $response) => $response->getStatusCode() === 401);
+        RateLimiter::for('failed-api', $failed(120));
+        RateLimiter::for('failed-mcp', $failed(600));
     }
 
     private function defineFeatureFlags(): void

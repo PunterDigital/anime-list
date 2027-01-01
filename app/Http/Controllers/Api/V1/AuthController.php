@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\AuditTrail;
 use App\Services\FeatureFlagService;
 use App\Support\IssuedToken;
+use App\Support\NewApiToken;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -44,7 +45,11 @@ class AuthController extends Controller
             ], 403);
         }
 
-        return IssuedToken::response($user, $request->string('device_name')->toString());
+        return IssuedToken::response(
+            $user,
+            $request->string('device_name')->toString(),
+            $request->validated('abilities', NewApiToken::ABILITIES),
+        );
     }
 
     /**
@@ -61,6 +66,8 @@ class AuthController extends Controller
                 'device_name' => $token->name,
                 'last_used_at' => $token->last_used_at?->toISOString(),
                 'created_at' => $token->created_at->toISOString(),
+                'abilities' => $token->abilities,
+                'expires_at' => $token->expires_at?->toISOString(),
             ]);
 
         return response()->json(['data' => $tokens]);

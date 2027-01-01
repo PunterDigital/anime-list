@@ -1,10 +1,15 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
-import { router } from '@inertiajs/vue3'
+import { computed, ref, watch } from 'vue'
+import { router, usePage } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import AdminNav from '@/Components/AdminNav.vue'
+import AppButton from '@/Components/ui/AppButton.vue'
+import AppDialog from '@/Components/ui/AppDialog.vue'
+import AppField from '@/Components/ui/AppField.vue'
+import AppPassword from '@/Components/ui/AppPassword.vue'
 import PaginationBar from '@/Components/PaginationBar.vue'
 import UserAvatar from '@/Components/UserAvatar.vue'
+import { http, isHttpError } from '@/lib/http'
 import type { AdminUser } from '@/types/admin'
 import type { PaginatedResponse } from '@/types/api'
 
@@ -38,9 +43,43 @@ function formatDate(iso: string): string {
     })
 }
 
-function toggleAdmin(userId: number) {
-    router.patch(route('admin.users.toggle-admin', { user: userId }), {}, {
+// Card 7162: changing who is an admin needs your own password, and not for your own account.
+const page = usePage<{ auth: { user: { id: number } | null } }>()
+const ownId = computed(() => page.props.auth.user?.id)
+const changing = ref<AdminUser | null>(null)
+const changeOpen = ref(false)
+const password = ref('')
+const passwordError = ref<string | undefined>()
+const busy = ref(false)
+
+function askPassword(user: AdminUser) {
+    changing.value = user
+    password.value = ''
+    passwordError.value = undefined
+    changeOpen.value = true
+}
+
+async function toggleAdmin() {
+    if (!changing.value || busy.value) return
+    busy.value = true
+    passwordError.value = undefined
+
+    try {
+        await http.post(route('settings.confirm-password'), { password: password.value })
+    } catch (e) {
+        const data = isHttpError(e) ? e.response?.data as { message?: string; errors?: { password?: string[] } } | undefined : undefined
+        passwordError.value = data?.errors?.password?.[0] ?? data?.message ?? "Couldn't confirm your password."
+        busy.value = false
+        return
+    }
+
+    router.patch(route('admin.users.toggle-admin', { user: changing.value.id }), {}, {
         preserveScroll: true,
+        onFinish: () => {
+            busy.value = false
+            changeOpen.value = false
+            password.value = ''
+        },
     })
 }
 
@@ -120,11 +159,12 @@ function deleteUser(userId: number) {
                             </p>
                             <div class="flex items-center justify-end gap-2">
                                 <button
+                                    v-if="user.id !== ownId"
                                     class="rounded px-2.5 py-1 text-xs transition"
                                     :class="user.is_admin
                                         ? 'bg-yellow-600/20 text-yellow-400 hover:bg-yellow-600/30'
                                         : 'bg-gray-700 text-gray-300 hover:bg-gray-600'"
-                                    @click="toggleAdmin(user.id)"
+                                    @click="askPassword(user)"
                                 >
                                     {{ user.is_admin ? 'Revoke Admin' : 'Make Admin' }}
                                 </button>
@@ -161,5 +201,21 @@ function deleteUser(userId: number) {
             :last-page="users.meta.last_page"
             :total="users.meta.total"
         />
+
+        <AppDialog v-model:visible="changeOpen" :header="changing?.is_admin ? 'Revoke admin' : 'Make admin'" class="w-full max-w-md">
+            <form class="space-y-4" @submit.prevent="toggleAdmin">
+                <p class="text-sm text-gray-300">
+                    <template v-if="changing?.is_admin">{{ changing.name }} can no longer open the admin pages.</template>
+                    <template v-else>{{ changing?.name }} gets full access to the admin pages: everyone's accounts, the anime, the blog and the jobs.</template>
+                </p>
+                <AppField id="admin-password" v-slot="{ field }" label="Your password" :error="passwordError">
+                    <AppPassword v-bind="field" v-model="password" toggle-mask class="w-full" input-class="w-full" autocomplete="current-password" required />
+                </AppField>
+                <div class="flex justify-end gap-2">
+                    <AppButton type="button" label="Cancel" severity="secondary" text @click="changeOpen = false" />
+                    <AppButton type="submit" :label="changing?.is_admin ? 'Revoke admin' : 'Make admin'" :loading="busy" />
+                </div>
+            </form>
+        </AppDialog>
     </div>
 </template>

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Services\AdminAccess;
 use Illuminate\Console\Command;
 
 class MakeAdminCommand extends Command
@@ -11,7 +12,7 @@ class MakeAdminCommand extends Command
 
     protected $description = 'Grant or revoke admin access for a user';
 
-    public function handle(): int
+    public function handle(AdminAccess $access): int
     {
         $email = $this->argument('email');
         $user = User::where('email', $email)->first();
@@ -23,11 +24,17 @@ class MakeAdminCommand extends Command
         }
 
         $revoke = $this->option('revoke');
-        $user->update(['is_admin' => ! $revoke]);
 
         if ($revoke) {
+            if (! $access->revoke($user)) {
+                $this->error("{$user->name} ({$email}) is the last admin. Make somebody else an admin first.");
+
+                return self::FAILURE;
+            }
+
             $this->info("Admin access revoked for {$user->name} ({$email})");
         } else {
+            $access->grant($user);
             $this->info("Admin access granted to {$user->name} ({$email})");
         }
 

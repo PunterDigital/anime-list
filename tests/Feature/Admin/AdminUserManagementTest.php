@@ -11,6 +11,7 @@ class AdminUserManagementTest extends TestCase
     {
         $this->actingAsAdmin();
         $target = User::factory()->create(['is_admin' => false]);
+        $this->confirmPassword();
 
         $this->patch("/admin/users/{$target->id}/toggle-admin")->assertRedirect();
 
@@ -18,6 +19,66 @@ class AdminUserManagementTest extends TestCase
 
         $this->patch("/admin/users/{$target->id}/toggle-admin")->assertRedirect();
         $this->assertFalse($target->fresh()->is_admin);
+    }
+
+    private function confirmPassword(): void
+    {
+        $this->postJson(route('settings.confirm-password'), ['password' => 'password'])->assertOk();
+    }
+
+    /** Card 7162. */
+    public function test_changing_an_admin_needs_a_recently_confirmed_password(): void
+    {
+        $this->actingAsAdmin();
+        $target = User::factory()->create();
+
+        $this->patch("/admin/users/{$target->id}/toggle-admin")->assertStatus(423);
+        $this->assertFalse($target->fresh()->is_admin);
+
+        $this->confirmPassword();
+        $this->withSession(['auth.password_confirmed_at' => time() - 4 * 3600]);
+        $this->patch("/admin/users/{$target->id}/toggle-admin")->assertStatus(423);
+        $this->assertFalse($target->fresh()->is_admin);
+    }
+
+    public function test_admins_cannot_change_their_own_access(): void
+    {
+        $admin = $this->actingAsAdmin();
+        User::factory()->admin()->create();
+        $this->confirmPassword();
+
+        $this->patch("/admin/users/{$admin->id}/toggle-admin")->assertRedirect()->assertSessionHas('status', 'error');
+
+        $this->assertTrue($admin->fresh()->is_admin);
+    }
+
+    public function test_the_last_admin_stays(): void
+    {
+        $admin = User::factory()->admin()->create(['email' => 'last@example.com']);
+        // A closed account can't help anybody back in.
+        User::factory()->admin()->create(['deleted_at' => now()]);
+
+        $this->artisan('make:admin', ['email' => 'last@example.com', '--revoke' => true])->assertFailed();
+        $this->assertTrue($admin->fresh()->is_admin);
+
+        $this->artisan('make:admin', ['email' => User::factory()->create(['email' => 'second@example.com'])->email])->assertSuccessful();
+        $this->artisan('make:admin', ['email' => 'last@example.com', '--revoke' => true])->assertSuccessful();
+        $this->assertFalse($admin->fresh()->is_admin);
+        $this->assertTrue(User::where('email', 'second@example.com')->sole()->is_admin);
+    }
+
+    public function test_a_form_can_never_fill_the_admin_flag(): void
+    {
+        $user = User::factory()->create(['username' => 'plain_name']);
+
+        $user->fill(['name' => 'New Name', 'is_admin' => true])->save();
+        $this->assertFalse($user->fresh()->is_admin);
+
+        $this->actingAs($user)->patch(route('settings.profile'), [
+            'name' => 'Newer Name', 'username' => $user->username, 'email' => $user->email, 'timezone' => 'UTC', 'is_admin' => true,
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('Newer Name', $user->fresh()->name);
+        $this->assertFalse($user->fresh()->is_admin);
     }
 
     public function test_admin_cannot_delete_their_own_account(): void

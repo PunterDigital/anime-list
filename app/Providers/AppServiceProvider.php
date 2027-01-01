@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Passkey;
 use App\Rules\NotCommonPassword;
 use App\Services\AniListClient;
+use App\Services\AuditTrail;
 use App\Services\FeatureFlagService;
 use App\Support\ApiTokenLifetime;
 use App\Support\ClientNetwork;
@@ -84,6 +85,7 @@ class AppServiceProvider extends ServiceProvider
         );
 
         $this->configureMcp();
+        AuditTrail::listen();
 
         // Sign-up, password change and reset (card 6689).
         Password::defaults(fn () => Password::min(8)->rules([new NotCommonPassword]));
@@ -207,5 +209,7 @@ class AppServiceProvider extends ServiceProvider
         Feature::define('account-deletion', fn ($user) => false);
         // Card 7037: /stats, totals from everyone's lists.
         Feature::define('site-stats', fn ($user) => false);
+        // Card 7113: sign-ins and changed passwords in the audit trail. Only "everyone" turns it on.
+        Feature::define(AuditTrail::FLAG, fn ($user) => false);
     }
 }

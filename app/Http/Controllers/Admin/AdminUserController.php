@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\AccountDeletionScheduled;
 use App\Models\User;
 use App\Services\AccountDeletionService;
+use App\Services\AdminAccess;
 use App\Support\MailDelivery;
 use App\Support\SiteUrl;
 use Illuminate\Http\JsonResponse;
@@ -94,13 +95,24 @@ class AdminUserController extends Controller
         ]);
     }
 
-    public function toggleAdmin(Request $request, User $user): RedirectResponse
+    /** The route asks for a recently confirmed password (card 7162). */
+    public function toggleAdmin(Request $request, User $user, AdminAccess $access): RedirectResponse
     {
-        $user->update(['is_admin' => ! $user->is_admin]);
+        if ($user->id === $request->user()->id) {
+            return back()->with('status', 'error')->with('message', 'You cannot change your own admin access.');
+        }
 
-        $action = $user->is_admin ? 'granted' : 'revoked';
+        if (! $user->is_admin) {
+            $access->grant($user);
 
-        return back()->with('message', "Admin access {$action} for {$user->name}.");
+            return back()->with('message', "Admin access granted for {$user->name}.");
+        }
+
+        if (! $access->revoke($user)) {
+            return back()->with('status', 'error')->with('message', "{$user->name} is the last admin.");
+        }
+
+        return back()->with('message', "Admin access revoked for {$user->name}.");
     }
 
     /** Closes the account now, and `accounts:erase-closed` erases it after 14 days (card 6933). */

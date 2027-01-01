@@ -140,6 +140,14 @@ Schedule::command('api-tokens:prune-unused')
         Log::error('Pruning unused API tokens failed');
     });
 
+// The audit trail is kept for 90 days (card 7113).
+Schedule::command('audit:prune')
+    ->dailyAt('03:32')
+    ->timezone('UTC')
+    ->onFailure(function () {
+        Log::error('Pruning the audit trail failed');
+    });
+
 // Connections of AI apps that ended, and apps nobody connected (card 7046).
 Schedule::command('mcp:prune')
     ->dailyAt('03:35')

@@ -207,7 +207,8 @@ class PlaylistCrudTest extends TestCase
         Playlist::where('slug', 'p-2')->firstOrFail()->delete();
         $this->postJson('/api/playlists', ['title' => 'Fits now'])->assertCreated();
 
-        $anime = Anime::factory()->create();
+        // A fixed id: the factory's random one can be above 900000, and then it counts as one of those below.
+        $anime = Anime::factory()->create(['anilist_id' => 1]);
         Anime::insert(array_map(fn (int $n) => ['anilist_id' => 900000 + $n, 'title_romaji' => "A {$n}", 'slug' => "a-{$n}"], range(1, Playlist::MAX_ITEMS)));
         $ids = Anime::where('anilist_id', '>', 900000)->pluck('id');
         $playlist->items()->insert($ids->map(fn (int $id, int $i) => ['playlist_id' => $playlist->id, 'anime_id' => $id, 'position' => $i + 1])->all());

@@ -1,13 +1,8 @@
-// API base URL resolution. Defaults to localhost in dev; prod builds should
-// override via build-time env or the in-extension settings screen (future work).
-const DEV_DEFAULT = 'http://localhost:8000';
-const PROD_DEFAULT = 'https://anitrack.app';
+import { LIVE_SERVER } from './server';
+
+/** `npm run dev` and `npm run build:dev`. Only these can talk to another server (vite.config.ts). */
+export const DEVELOPMENT = import.meta.env.MODE === 'development';
 
 export function defaultApiBaseUrl(): string {
-    return import.meta.env.DEV ? DEV_DEFAULT : PROD_DEFAULT;
-}
-
-/** Only builds that may reach your own machine can point at another server; the stable one can't. */
-export function canChangeServer(): boolean {
-    return (chrome.runtime.getManifest().host_permissions ?? []).some((host: string) => host.includes('localhost'));
+    return DEVELOPMENT ? 'http://localhost:8000' : LIVE_SERVER;
 }

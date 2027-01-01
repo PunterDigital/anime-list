@@ -22,12 +22,17 @@ concurrency:
   group: extension-dev-release
   cancel-in-progress: true
 
+# The packages that build it run in a job that can't write anything; the second job runs none.
 jobs:
-  dev-release:
-    name: Build and publish dev release
+  build:
+    name: Build
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      base: ${{ steps.version.outputs.base }}
+      zip: ${{ steps.version.outputs.zip }}
 
     steps:
       - name: Checkout code
@@ -38,7 +43,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'npm'
           cache-dependency-path: chrome-extension/package-lock.json
 
@@ -54,6 +59,7 @@ jobs:
           DEV_VERSION="${BASE}.${GITHUB_RUN_NUMBER}"
           echo "base=$BASE" >> "$GITHUB_OUTPUT"
           echo "version=$DEV_VERSION" >> "$GITHUB_OUTPUT"
+          echo "zip=anitrack-extension-dev-$DEV_VERSION.zip" >> "$GITHUB_OUTPUT"
 
       - name: Rewrite manifest for dev build
         working-directory: chrome-extension
@@ -76,53 +82,76 @@ jobs:
 
       - name: Install dependencies
         working-directory: chrome-extension
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Build extension
         working-directory: chrome-extension
-        run: npm run build
+        run: |
+          npm run build
+          npm run stable
 
       - name: Package extension
-        working-directory: chrome-extension
+        working-directory: chrome-extension/dist
         env:
-          DEV_VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          ARTIFACT="anitrack-extension-dev-$DEV_VERSION.zip"
-          cd dist
-          zip -r "../$ARTIFACT" .
-          echo "ARTIFACT_PATH=chrome-extension/$ARTIFACT" >> "$GITHUB_ENV"
-          echo "ARTIFACT_NAME=$ARTIFACT" >> "$GITHUB_ENV"
+          ZIP_NAME: ${{ steps.version.outputs.zip }}
+        run: zip -r "$RUNNER_TEMP/$ZIP_NAME" .
 
       - name: Upload build artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: anitrack-extension-dev-${{ steps.version.outputs.version }}
-          path: ${{ env.ARTIFACT_PATH }}
+          name: extension
+          path: ${{ runner.temp }}/${{ steps.version.outputs.zip }}
           if-no-files-found: error
           retention-days: 30
+
+  publish:
+    name: Publish dev release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+
+    steps:
+      - name: Download the zip
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: extension
+          path: release
+
+      - name: Record where it was built
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: release/*.zip
 
       - name: Replace the dev release
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
-          BASE: ${{ steps.version.outputs.base }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+          BASE: ${{ needs.build.outputs.base }}
+          ZIP_NAME: ${{ needs.build.outputs.zip }}
+        working-directory: release
         run: |
+          sha256sum "$ZIP_NAME" > "$ZIP_NAME.sha256"
           cat > "$RUNNER_TEMP/notes.md" <<NOTES
           Rolling development build of the AniTrack Chrome extension.
 
           - Version: \`$VERSION\`
           - Commit: [\`${GITHUB_SHA::7}\`]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA)
           - Base manifest version: \`$BASE\`
+          - SHA-256: \`$(cut -d ' ' -f 1 "$ZIP_NAME.sha256")\`
 
           **This tag is overwritten on every push to \`main\`.** For a stable build, use a \`extension-v*\` tagged release.
 
           ## Install
 
-          1. Download \`$ARTIFACT_NAME\` below and unzip.
+          1. Download \`$ZIP_NAME\` below and unzip.
           2. Open \`chrome://extensions\`, enable Developer mode, click "Load unpacked" and pick the unzipped folder.
           NOTES
           gh release delete extension-dev-latest --yes --cleanup-tag || true
-          gh release create extension-dev-latest "$ARTIFACT_PATH" \
+          gh release create extension-dev-latest "$ZIP_NAME" "$ZIP_NAME.sha256" \
             --target "$GITHUB_SHA" --prerelease --latest=false \
             --title "Chrome Extension (dev build $VERSION)" \
             --notes-file "$RUNNER_TEMP/notes.md"

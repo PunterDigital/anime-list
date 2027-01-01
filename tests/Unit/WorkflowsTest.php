@@ -56,6 +56,34 @@ class WorkflowsTest extends TestCase
         }
     }
 
+    /** Card 7124: a package must not run its own code on install, and nothing that runs packages can write. */
+    #[DataProvider('workflows')]
+    public function test_packages_are_installed_without_scripts_and_away_from_write_rights(string $name): void
+    {
+        foreach (Yaml::parseFile(self::FOLDER.$name)['jobs'] as $job) {
+            $script = implode("\n", array_column($job['steps'], 'run'));
+
+            $this->assertDoesNotMatchRegularExpression('/npm (ci|install|i)\b(?! --ignore-scripts)/', $script);
+            if (in_array('write', $job['permissions'] ?? [], true)) {
+                $this->assertDoesNotMatchRegularExpression('/\b(npm|npx|composer|php)\b/', $script);
+            }
+        }
+    }
+
+    /** Card 7124: updates wait a week, in every place that looks for them. */
+    public function test_updates_wait_seven_days(): void
+    {
+        $root = __DIR__.'/../../';
+
+        foreach (Yaml::parseFile($root.'.github/dependabot.yml')['updates'] as $update) {
+            $this->assertSame(7, $update['cooldown']['default-days'] ?? null, $update['package-ecosystem']);
+        }
+        foreach (['.npmrc', 'chrome-extension/.npmrc'] as $file) {
+            $this->assertSame(['ignore-scripts=true', 'min-release-age=7'], array_values(preg_grep('/^;/', file($root.$file, FILE_IGNORE_NEW_LINES), PREG_GREP_INVERT)));
+        }
+        $this->assertSame('7 days', json_decode(file_get_contents($root.'composer.json'), true)['config']['policy']['cooldown']['period']);
+    }
+
     /** zip and unzip take the value of these as options, so the archive ends up somewhere else. */
     #[DataProvider('workflows')]
     public function test_no_variable_has_a_name_that_zip_reads_as_options(string $name): void

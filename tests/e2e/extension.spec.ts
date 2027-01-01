@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import keys from '../../chrome-extension/keys.json' with { type: 'json' };
 
 // Card 7098: the built extension in a real Chromium. Runs with E2E_EXTENSION=1 only, after
-// `npm run build` in chrome-extension (extension-ci.yml): the headless shell of the other specs
+// `npm run build:dev` in chrome-extension (extension-ci.yml; a release build only talks to anitrack.app): the headless shell of the other specs
 // can't load extensions.
 const popup = `chrome-extension://${keys.stable.id}/src/popup/index.html`;
 
@@ -37,6 +37,16 @@ test('the extension is approved on the site, works, and is ended in Settings', a
     const page = await context.newPage();
     await page.goto(popup);
     await expect(page.locator('input[type="password"], input[type="email"]')).toHaveCount(0);
+
+    // Card 7170: plain http only to your own machine.
+    await page.getByRole('button', { name: 'Advanced settings' }).click();
+    await page.getByLabel('Server').fill('http://example.com');
+    await page.getByRole('button', { name: 'Sign in with AniTrack' }).click();
+    await expect(page.getByRole('alert')).toContainText('has to start with https://');
+    await page.getByRole('button', { name: 'Use anitrack.app' }).click();
+    await expect(page.getByLabel('Server')).toHaveValue('https://anitrack.app');
+    await expect(page.getByRole('button', { name: 'Use anitrack.app' })).toHaveCount(0);
+    await page.reload();
 
     // Signed out on the site: sign in first, then the question.
     const first = await pressSignIn(page, baseURL!);

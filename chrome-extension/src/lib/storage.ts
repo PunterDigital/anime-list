@@ -1,5 +1,6 @@
 import type { AuthenticatedUser } from '@/types/api';
-import { defaultApiBaseUrl } from './config';
+import { DEVELOPMENT, defaultApiBaseUrl } from './config';
+import { allowedServer } from './server';
 
 interface StoredAuth {
     token: string;
@@ -32,7 +33,8 @@ export async function getSettings(): Promise<StoredSettings> {
     const result = await chrome.storage.local.get(SETTINGS_KEY);
     const stored = result[SETTINGS_KEY] as Partial<StoredSettings> | undefined;
     return {
-        apiBaseUrl: stored?.apiBaseUrl ?? defaultApiBaseUrl(),
+        // Saved by an older version or a development build: not every address is used any more.
+        apiBaseUrl: allowedServer(stored?.apiBaseUrl ?? '', DEVELOPMENT) ?? defaultApiBaseUrl(),
     };
 }
 

@@ -14,6 +14,7 @@ use App\Models\Studio;
 use App\Models\User;
 use App\Models\UserAnimeList;
 use App\Services\FeatureFlagService;
+use Database\Seeders\Concerns\RefusesLiveSites;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -24,6 +25,8 @@ use Illuminate\Support\Facades\Hash;
  */
 class E2ESeeder extends Seeder
 {
+    use RefusesLiveSites;
+
     public const USER_EMAIL = 'e2e@example.com';
 
     public const USER_PASSWORD = 'e2e-password';
@@ -54,6 +57,8 @@ class E2ESeeder extends Seeder
 
     public function run(): void
     {
+        $this->refuseLiveSites();
+
         User::factory()->create([
             'name' => 'E2E User',
             'username' => 'e2e-user',

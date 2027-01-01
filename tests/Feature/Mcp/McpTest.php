@@ -113,6 +113,29 @@ class McpTest extends TestCase
         }
     }
 
+    public function test_the_question_cant_be_switched_off_in_the_body(): void
+    {
+        $client = $this->register();
+        $this->connect($client);
+        [, $url] = $this->authorizeUrl($client);
+
+        $this->actingAs($this->user)
+            ->json('GET', $url, ['prompt' => 'none'])
+            ->assertOk()
+            ->assertSee('ConnectAppPage');
+    }
+
+    public function test_only_s256_is_taken_for_pkce(): void
+    {
+        [, $url] = $this->authorizeUrl($this->register());
+        $this->actingAs($this->user);
+
+        $this->get(str_replace('code_challenge_method=S256', 'code_challenge_method=plain', $url))->assertBadRequest();
+        // Left out, it means "plain".
+        $this->get(str_replace('&code_challenge_method=S256', '', $url))->assertBadRequest();
+        $this->get($url)->assertOk();
+    }
+
     public function test_an_app_without_pkce_or_with_another_address_is_refused(): void
     {
         $client = $this->register();
@@ -177,6 +200,17 @@ class McpTest extends TestCase
 
         $this->assertSame([], ConnectedApps::for($this->user));
         $this->assertEnded($client, $tokens);
+    }
+
+    public function test_settings_names_every_place_an_app_can_send_you_back_to(): void
+    {
+        $client = $this->postJson('/oauth/register', [
+            'client_name' => 'Claude',
+            'redirect_uris' => [self::CALLBACK, 'http://localhost:4000/callback', 'http://127.0.0.1:4000/callback'],
+        ])->assertCreated()->json('client_id');
+        $this->connect($client);
+
+        $this->assertSame('an app on this computer, claude.ai', ConnectedApps::for($this->user)[0]['host']);
     }
 
     public function test_an_unused_connection_is_still_listed_after_its_hour(): void
@@ -284,6 +318,8 @@ class McpTest extends TestCase
 
         $done = $this->tool('save_to_list', ['anime_id' => $anime->id, 'list_status' => 'completed', 'score' => 9]);
         $this->assertSame('updated', $done['saved']);
+        $this->assertArrayNotHasKey('before', $added);
+        $this->assertSame(['watching', 3], [$done['before']['list_status'], $done['before']['episodes_watched']]);
         $this->assertSame(24, $done['entry']['episodes_watched']);
         $this->assertSame(9, $done['entry']['score']);
         $this->assertNotNull($done['entry']['finished_on']);
@@ -291,6 +327,14 @@ class McpTest extends TestCase
         $this->tool('save_to_list', ['anime_id' => $anime->id, 'score' => 0]);
         $entry = $this->user->animeList()->sole();
         $this->assertSame(['completed', 0, 24], [$entry->status, (int) $entry->score, $entry->progress]);
+    }
+
+    public function test_apps_are_told_that_saving_can_overwrite(): void
+    {
+        $token = $this->connect($this->register())['access_token'];
+        $tools = collect($this->rpc('tools/list', token: $token)->assertOk()->json('result.tools'))->keyBy('name');
+
+        $this->assertTrue($tools['save_to_list']['annotations']['destructiveHint']);
     }
 
     public function test_wrong_values_change_nothing(): void

@@ -35,7 +35,7 @@ class ConnectedApps
             ->map(fn ($token) => [
                 'id' => $token->client_id,
                 'name' => $token->client->name,
-                'host' => self::host($token->client->redirect_uris[0] ?? ''),
+                'host' => self::hosts($token->client->redirect_uris),
                 // A used connection gets a new token every hour, so this is at most an hour old.
                 'last_used_at' => $token->created_at?->toISOString(),
             ])
@@ -49,6 +49,21 @@ class ConnectedApps
         $host = (string) parse_url($redirectUri, PHP_URL_HOST);
 
         return in_array($host, ['localhost', '127.0.0.1', '[::1]'], true) ? self::LOCAL : $host;
+    }
+
+    /**
+     * Every place the app can send people back to, this computer first (card 7147).
+     *
+     * @param  array<int, string>  $redirectUris
+     */
+    private static function hosts(array $redirectUris): string
+    {
+        return collect($redirectUris)
+            ->map(fn (string $uri) => self::host($uri))
+            ->filter()
+            ->unique()
+            ->sortBy(fn (string $host) => $host === self::LOCAL ? 0 : 1)
+            ->implode(', ');
     }
 
     public static function disconnect(User $user, string $clientId): bool

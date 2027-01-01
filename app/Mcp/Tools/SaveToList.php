@@ -21,8 +21,8 @@ use Laravel\Mcp\Server\Tools\Annotations\IsIdempotent;
 /** The saving itself is the site's (UserListService), so "completed" fills in the episodes here too. */
 #[Name('save_to_list')]
 #[Title('Add or update a title on your list')]
-#[Description('Add an anime to the list of the person who is signed in, or change it when it is already there. Only what you send changes. Adding needs list_status. Someone who says they finished a title wants "completed", which fills in the episodes and the date.')]
-#[IsDestructive(false)]
+#[Description('Add an anime to the list of the person who is signed in, or change it when it is already there. Only what you send changes, and the old values are in "before" of the answer. Adding needs list_status. Someone who says they finished a title wants "completed", which fills in the episodes and the date.')]
+#[IsDestructive]
 #[IsIdempotent]
 class SaveToList extends Tool
 {
@@ -75,6 +75,9 @@ class SaveToList extends Tool
             return Response::error('Send what to change: list_status, score, episodes_watched or notes.');
         }
 
+        // Nothing keeps the old values, so the app gets them back (card 7147).
+        $before = $entry === null ? null : AnimeData::entry($entry->load('anime.genres'));
+
         $saved = $entry === null
             ? $this->lists->store($user, ['anime_id' => $anime->id, ...$changes])
             : $this->lists->update($entry, $changes);
@@ -82,6 +85,7 @@ class SaveToList extends Tool
         return Response::json([
             'saved' => $entry === null ? 'added' : 'updated',
             'entry' => AnimeData::entry($saved->load('anime.genres')),
+            ...($before === null ? [] : ['before' => $before]),
         ]);
     }
 }

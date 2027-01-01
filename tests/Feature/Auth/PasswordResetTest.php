@@ -245,7 +245,7 @@ class PasswordResetTest extends TestCase
     {
         config(['analytics.ga_id' => 'G-TEST']);
 
-        $this->get('/login')->assertSee('googletagmanager.com', false);
+        $this->get('/top')->assertSee('googletagmanager.com', false);
         $this->get('/reset-password/secret?email=sam@example.com')->assertOk()->assertDontSee('googletagmanager.com', false);
     }
 

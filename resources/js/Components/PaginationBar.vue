@@ -13,6 +13,7 @@ const props = defineProps<{
     currentPage: number
     lastPage: number
     total: number
+    headers?: Record<string, string>
 }>()
 
 const page = usePage()
@@ -42,13 +43,14 @@ const link = `${item} text-gray-400 hover:bg-gray-800`
 
 <template>
     <nav v-if="lastPage > 1" aria-label="Pages" class="flex flex-wrap items-center justify-center gap-1">
-        <Link v-if="currentPage > 1" :href="href(currentPage - 1)" preserve-state rel="prev" :class="link">Prev</Link>
+        <Link v-if="currentPage > 1" :href="href(currentPage - 1)" :headers="headers" preserve-state rel="prev" :class="link">Prev</Link>
         <span v-else aria-disabled="true" :class="item" class="text-gray-400 opacity-30">Prev</span>
         <template v-for="(number, index) in numbers" :key="number ?? `gap-${index}`">
             <span v-if="number === null" class="px-1 text-gray-400">&hellip;</span>
             <Link
                 v-else
                 :href="href(number)"
+                :headers="headers"
                 preserve-state
                 :aria-label="`Page ${number}`"
                 :aria-current="number === currentPage ? 'page' : undefined"
@@ -57,7 +59,7 @@ const link = `${item} text-gray-400 hover:bg-gray-800`
                 {{ number }}
             </Link>
         </template>
-        <Link v-if="currentPage < lastPage" :href="href(currentPage + 1)" preserve-state rel="next" :class="link">Next</Link>
+        <Link v-if="currentPage < lastPage" :href="href(currentPage + 1)" :headers="headers" preserve-state rel="next" :class="link">Next</Link>
         <span v-else aria-disabled="true" :class="item" class="text-gray-400 opacity-30">Next</span>
     </nav>
 </template>

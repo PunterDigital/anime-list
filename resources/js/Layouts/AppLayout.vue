@@ -17,7 +17,8 @@ useFlashToast()
 const ads = useFeature('ads')
 const banner = shallowRef<Component>()
 onMounted(() => watch(ads, (on) => {
-    if (on) import('@/Components/AdBanner.vue').then((part) => { banner.value = part.default }, () => {})
+    // Not on pages with passwords or tokens (card 7164, App\Support\OutsideScripts).
+    if (on && document.querySelector('meta[name="outside-scripts"]')) import('@/Components/AdBanner.vue').then((part) => { banner.value = part.default }, () => {})
 }, { immediate: true }))
 </script>
 
@@ -27,8 +28,7 @@ onMounted(() => watch(ads, (on) => {
         <main class="container mx-auto px-4 py-6">
             <slot />
         </main>
-        <!-- The reset page's address holds a one-time link: no outside script there (card 6669). -->
-        <component :is="banner" v-if="banner && page.component !== 'ResetPasswordPage'" />
+        <component :is="banner" v-if="banner" />
         <AppFooter />
         <AppToast />
     </div>

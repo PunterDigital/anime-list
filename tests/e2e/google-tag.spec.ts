@@ -54,6 +54,29 @@ test('Analytics counts each page once, without CSP violations or Google Ads', as
     expect(errors).toEqual([]);
 });
 
+// Card 7164: a script that is in a page stays there during in-site visits.
+test('pages with a password have no outside script, also when you get there from another page', async ({ page, baseURL }) => {
+    const { requests, errors, pageViews } = await watchGoogle(page, baseURL!);
+
+    await page.goto('/top');
+    await expect.poll(pageViews, { timeout: 15_000 }).toEqual(['/top']);
+
+    await page.getByRole('link', { name: 'Login', exact: true }).first().click();
+    await expect(page.locator('#password')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => 'dataLayer' in window)).toBe(false);
+    requests.length = 0;
+
+    // Signing in leads to a page that has the tag again.
+    await page.locator('#email').fill('e2e@example.com');
+    await page.locator('#password').fill('e2e-password');
+    await page.getByRole('button', { name: 'Login', exact: true }).click();
+    await expect(page).not.toHaveURL(/\/login/);
+    await expect.poll(() => page.evaluate(() => 'dataLayer' in window)).toBe(true);
+    await expect.poll(() => pageViews().length, { timeout: 15_000 }).toBeGreaterThan(0);
+    expect(pageViews()).not.toContain('/login');
+    expect(errors).toEqual([]);
+});
+
 // Card 6403: on slow 3G the tag held the page back for 1.5 s or more.
 test('the tag only downloads once the page can be used', async ({ page, baseURL }) => {
     const { requests } = await watchGoogle(page, baseURL!);

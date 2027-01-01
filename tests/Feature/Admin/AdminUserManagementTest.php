@@ -106,7 +106,7 @@ class AdminUserManagementTest extends TestCase
         User::factory()->create(['username' => 'alice_target']);
         User::factory()->create(['username' => 'bob_other']);
 
-        $response = $this->get('/admin/users?search=alice');
+        $response = $this->get('/admin/users', ['X-Search' => 'alice']);
 
         $response->assertOk();
         $response->assertSee('alice_target');
@@ -122,7 +122,7 @@ class AdminUserManagementTest extends TestCase
         User::factory()->create(['username' => 'alicia_beta', 'name' => 'Alicia Beta']);
         User::factory()->create(['username' => 'bob_other', 'name' => 'Bob Other', 'email' => 'bob@example.com']);
 
-        $response = $this->getJson('/admin/users/search?q=ali');
+        $response = $this->getJson('/admin/users/search', ['X-Search' => 'ali']);
 
         $response->assertOk();
         $response->assertJsonCount(2, 'data');
@@ -136,7 +136,7 @@ class AdminUserManagementTest extends TestCase
         $this->actingAsAdmin();
         User::factory()->create(['username' => 'target_user', 'name' => 'Zelda Hero']);
 
-        $response = $this->getJson('/admin/users/search?q=zelda');
+        $response = $this->getJson('/admin/users/search', ['X-Search' => 'zelda']);
 
         $response->assertOk();
         $response->assertJsonFragment(['username' => 'target_user']);
@@ -147,7 +147,7 @@ class AdminUserManagementTest extends TestCase
         $this->actingAsAdmin();
         User::factory()->count(3)->create();
 
-        $this->getJson('/admin/users/search?q=')->assertOk()->assertExactJson(['data' => []]);
+        $this->getJson('/admin/users/search', ['X-Search' => ''])->assertOk()->assertExactJson(['data' => []]);
         $this->getJson('/admin/users/search')->assertOk()->assertExactJson(['data' => []]);
     }
 
@@ -156,7 +156,7 @@ class AdminUserManagementTest extends TestCase
         $this->actingAsAdmin();
         User::factory()->count(12)->create(['name' => 'Common Name']);
 
-        $response = $this->getJson('/admin/users/search?q=Common');
+        $response = $this->getJson('/admin/users/search', ['X-Search' => 'Common']);
 
         $response->assertOk();
         $this->assertCount(10, $response->json('data'));
@@ -167,7 +167,7 @@ class AdminUserManagementTest extends TestCase
         $user = User::factory()->create(['is_admin' => false]);
 
         $this->actingAs($user)
-            ->getJson('/admin/users/search?q=a')
+            ->getJson('/admin/users/search', ['X-Search' => 'a'])
             ->assertForbidden();
     }
 }

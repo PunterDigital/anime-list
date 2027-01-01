@@ -85,7 +85,9 @@ test('an admin is told why not', async ({ page }) => {
 test('an account that an admin deletes can only be downloaded', async ({ page, browser }) => {
     const errors = collectErrors(page);
     await signIn(page, 'e2e-admin@example.com', 'e2e-password');
-    await page.goto('/admin/users?search=removed-e2e');
+    await page.goto('/admin/users');
+    await page.getByPlaceholder('Search by name').fill('removed-e2e');
+    await expect(page.getByRole('row')).toHaveCount(2);
     await page.getByRole('button', { name: 'Delete', exact: true }).click();
     await expect(page.locator('[data-test="delete-warning"]')).toContainText('is erased in 14 days');
     await page.getByRole('button', { name: 'Confirm', exact: true }).click();

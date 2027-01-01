@@ -180,6 +180,29 @@ class ContactFormTest extends TestCase
         });
     }
 
+    /** Card 7171. */
+    public function test_the_email_shows_what_was_typed_as_plain_text(): void
+    {
+        $message = ContactMessage::create([
+            'name' => '[Support](https://spam.example/name)',
+            'email' => 'ayaka@example.test',
+            'subject' => '**Bold** ![x](https://spam.example/x.png)',
+            'message' => "Hello,\r\n\r\n# A heading\n\n[Sign in here](https://spam.example/a)\n\n<https://spam.example/b>\n\n    code\n\n</div><a href=\"https://spam.example/c\">c</a>",
+        ]);
+        $mail = new ContactMessageReceived($message);
+
+        $html = $mail->render();
+        $this->assertStringContainsString('[Sign in here](https://spam.example/a)', $html);
+        $this->assertStringContainsString('# A heading', $html);
+        $this->assertStringContainsString('[Support](https://spam.example/name)', $html);
+        $this->assertStringContainsString('**Bold**', $html);
+        $this->assertDoesNotMatchRegularExpression('/<(a|img)[^>]+spam\.example/', $html);
+        $this->assertStringNotContainsString('<pre', $html);
+
+        $mail->assertSeeInText('[Sign in here](https://spam.example/a)');
+        $mail->assertDontSeeInText('<br');
+    }
+
     public function test_signed_in_users_skip_the_captcha_entirely(): void
     {
         $user = User::factory()->create();

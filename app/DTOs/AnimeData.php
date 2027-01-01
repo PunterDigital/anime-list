@@ -107,7 +107,7 @@ class AnimeData extends Data
             synopsis: AniListValue::text($media['description'] ?? null, 16000),
             cover_image_large: AniListValue::url($media['coverImage']['large'] ?? null),
             cover_image_medium: AniListValue::url($media['coverImage']['medium'] ?? null),
-            cover_image_color: AniListValue::text($media['coverImage']['color'] ?? null, 7),
+            cover_image_color: AniListValue::color($media['coverImage']['color'] ?? null),
             banner_image: AniListValue::url($media['bannerImage'] ?? null),
             trailer_url: AniListValue::url(self::buildTrailerUrl($media['trailer'] ?? null)),
             average_score: AniListValue::int($media['averageScore'] ?? null, 0, 100),

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\WebAddress;
 use App\Models\Concerns\SearchesNames;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -25,6 +26,7 @@ class Studio extends Model
     {
         return [
             'is_animation_studio' => 'boolean',
+            'website_url' => WebAddress::class,
         ];
     }
 

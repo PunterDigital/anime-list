@@ -26,10 +26,21 @@ final class AniListValue
         return mb_substr(mb_scrub($value, 'UTF-8'), 0, $max, 'UTF-8');
     }
 
-    /** An address is left out when it is too long: half of one leads nowhere. */
+    /**
+     * An http(s) address. It ends up in links, so nothing else will do (card 7156), and one that is
+     * too long is left out: half of one leads nowhere.
+     */
     public static function url(mixed $value, int $max = 255): ?string
     {
-        return is_string($value) && mb_strlen($value) <= $max ? self::text($value, $max) : null;
+        return is_string($value) && mb_strlen($value) <= $max && preg_match('~^https?://~i', $value) === 1
+            ? self::text($value, $max)
+            : null;
+    }
+
+    /** A colour as #rrggbb. It ends up in styles (card 7156). */
+    public static function color(mixed $value): ?string
+    {
+        return is_string($value) && preg_match('/^#[0-9a-f]{6}$/iD', $value) === 1 ? $value : null;
     }
 
     /** A name from AniList's lists (format, status, season): "TV_SHORT". */

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\WebAddress;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -21,6 +22,13 @@ class Character extends Model
         'gender',
         'site_url',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'site_url' => WebAddress::class,
+        ];
+    }
 
     public function anime(): BelongsToMany
     {

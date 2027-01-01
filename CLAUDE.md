@@ -604,7 +604,8 @@ as `php <that dir>/composer/composer.phar`.
   the live site), never the Host header. Pages with passwords, tokens or other people's details get no Google or ad
   script and no Google hosts in their policy (`App\Support\OutsideScripts` has the list; a new page like that goes on it, card 7164).
   `OwnDocument` makes a visit between the two kinds of page a full page load.
-  `App\Support\MailDelivery` tells visitors when a live site still has the `log` mailer. E2E: `forgot-password.spec.ts`
+  `App\Support\MailDelivery` tells visitors when a live site still has the `log` mailer, or one that can't be built, such as
+  `ses` without its package (card 9109). E2E: `forgot-password.spec.ts`
   (seeded token) and `account-forms.spec.ts`.
   One link at a time per address: another request is dropped without saying so until the first ends (`throttle` in `config/auth.php`, card 7157).
   A reset also deletes the account's passkeys (card 7109), because a passkey signs in without the password. A password change in Settings keeps them.

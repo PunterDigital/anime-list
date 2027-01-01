@@ -4,6 +4,7 @@ namespace Tests\Feature\Auth;
 
 use App\Jobs\SendPasswordResetLink;
 use App\Models\User;
+use App\Support\MailDelivery;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Auth;
@@ -221,6 +222,18 @@ class PasswordResetTest extends TestCase
 
         config(['mail.default' => 'smtp']);
         $this->get('/forgot-password')->assertInertia(fn (Assert $page) => $page->where('mailWorks', true));
+    }
+
+    /** Card 9109: the aws/aws-sdk-php package isn't installed. */
+    public function test_a_mailer_without_its_package_doesnt_count_as_mail(): void
+    {
+        $this->app['env'] = 'production';
+        config(['mail.mailers.both' => ['transport' => 'failover', 'mailers' => ['smtp', 'ses']]]);
+
+        foreach (['ses' => false, 'both' => false, 'no-such-mailer' => false, 'smtp' => true] as $mailer => $works) {
+            config(['mail.default' => $mailer]);
+            $this->assertSame($works, MailDelivery::isSetUp(), $mailer);
+        }
     }
 
     public function test_the_live_sites_link_is_https_and_ignores_the_host_header(): void

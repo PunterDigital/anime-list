@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\RecheckTitlesThatLeftStatus;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -27,6 +28,15 @@ Schedule::command('sync:anime --status=NOT_YET_RELEASED')
     ->onFailure(function () {
         Log::error('Scheduled NOT_YET_RELEASED anime sync failed');
     });
+
+// Titles on a break have no sync of their own, and few come back: ask for all of them by id, 50 per
+// request, so one that ended is finished here the same day (card 8328).
+Schedule::call(function (): void {
+    RecheckTitlesThatLeftStatus::dispatch('HIATUS', now()->timestamp)->onQueue('sync');
+})
+    ->name('recheck-titles-on-a-break')
+    ->dailyAt('04:20')
+    ->timezone('UTC');
 
 // Weekly incremental sync for everything else. It leaves FINISHED out (see the monthly job below), so
 // it never sees that a title has just finished: the targeted syncs above take care of that.

@@ -21,6 +21,8 @@ use Illuminate\Support\Facades\Log;
  * a complete sweep of that status didn't return. That is how a title that has
  * finished, was cancelled or went on a break gets its new status the same day.
  *
+ * Titles on a break have no sweep: the schedule asks for all of them every day (card 8328).
+ *
  * One request per batch, in id order. What AniList doesn't return is left
  * alone: the nightly stale refresh decides when a title is gone for good.
  */

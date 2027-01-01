@@ -56,6 +56,8 @@ function ico(pictures) {
 const small = await Promise.all([16, 32, 48].map(async (size) => ({ size, data: await draw(size, { round: true }) })))
 writeFileSync('public/favicon.ico', ico(small))
 writeFileSync(`public/icons/${name}-96.webp`, await draw(96, { type: 'image/webp' }))
+// For emails: Outlook on Windows shows no WebP (card 9112).
+writeFileSync(`public/icons/${name}-96.jpg`, await draw(96, { type: 'image/jpeg' }))
 writeFileSync(`public/icons/${name}-180.png`, await draw(180))
 writeFileSync(`public/icons/${name}-192.png`, await draw(192, { round: true }))
 writeFileSync(`public/icons/${name}-512.png`, await draw(512, { round: true }))

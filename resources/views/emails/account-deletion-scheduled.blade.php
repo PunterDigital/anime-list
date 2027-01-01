@@ -1,7 +1,8 @@
 <x-mail::message>
 # Your account will be deleted on {{ $erasedOn }}
 
-We have closed your AniTrack account ({{ $username }}). Your profile, list and playlists are no longer on the site, and the account can't be opened again.
+{{-- Inside an HTML block, so a name can't put a link or other markup in here. --}}
+<div>We have closed your AniTrack account ({{ $username }}). Your profile, list and playlists are no longer on the site, and the account can't be opened again.</div>
 
 On {{ $erasedOn }} we erase the account and everything in it: your list, scores, notes, playlists, passkeys and API tokens. Nobody can undo that.
 

@@ -609,6 +609,11 @@ as `php <that dir>/composer/composer.phar`.
   (seeded token) and `account-forms.spec.ts`.
   One link at a time per address: another request is dropped without saying so until the first ends (`throttle` in `config/auth.php`, card 7157).
   A reset also deletes the account's passkeys (card 7109), because a passkey signs in without the password. A password change in Settings keeps them.
+- Emails (card 9112): one look for all of them, Laravel's own included, in `resources/views/vendor/mail` (only the changed parts; the rest comes from
+  the framework). Dark in light mail apps too, like the site. Colours are written out in `html/themes/default.css`, because mail apps know no
+  variables. One picture, from our own site, and the mail reads the same without it: `public/icons/shiori-96.jpg` (Outlook shows no WebP). Mails link to it
+  for years, so keep that file when the mark changes. What people typed goes inside an HTML block such as `<div>`, where Markdown isn't read.
+  A new email goes in `MailLookTest`, which fails without it.
 - Confirming an email address (card 7150, flag `email-verification`, for everyone or nobody; never for one person, because signing up
   comes before there is an account): the rules are in `App\Support\EmailProof`. Only a sign-up made with the flag on has something to
   prove: `users.email_unverified_since`. Empty means fine, and it is for every account from before. Never ask `email_verified_at`:

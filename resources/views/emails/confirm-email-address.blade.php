@@ -1,7 +1,8 @@
 <x-mail::message>
 # Confirm your email address
 
-Someone used this address for the AniTrack account **{{ $username }}**. If that was you, open the link and sign in to that account.
+{{-- Inside an HTML block, so a name can't put a link or other markup in here. --}}
+<div>Someone used this address for the AniTrack account <strong>{{ $username }}</strong>. If that was you, open the link and sign in to that account.</div>
 
 <x-mail::button :url="$url">
 Confirm my email address

@@ -6,6 +6,7 @@ use App\Models\Anime;
 use App\Models\User;
 use App\Models\UserAnimeList;
 use App\Services\MalExportService;
+use App\Services\UserListService;
 use Tests\TestCase;
 
 class MalExportServiceTest extends TestCase
@@ -48,6 +49,19 @@ class MalExportServiceTest extends TestCase
 
         $this->assertStringNotContainsString('<anime>', $xml);
         $this->assertStringContainsString('<user_total_anime>0</user_total_anime>', $xml);
+    }
+
+    /** Card 7127: the library page says how many titles the export leaves out. */
+    public function test_the_list_page_counts_what_the_export_leaves_out(): void
+    {
+        $user = User::factory()->create();
+        foreach ([null, null, 77] as $malId) {
+            UserAnimeList::factory()->for($user)->for(Anime::factory()->create(['mal_id' => $malId]))->create();
+        }
+        UserAnimeList::factory()->for(Anime::factory()->create(['mal_id' => null]))->create();
+
+        $this->assertSame(2, app(UserListService::class)->getListForPage($user)['not_exported']);
+        $this->assertSame(1, substr_count($this->service->generate($user), '<anime>'));
     }
 
     public function test_generate_maps_status_constants_to_mal_status_strings(): void

@@ -2,6 +2,8 @@
 
 namespace App\DTOs;
 
+use App\Support\AirDates;
+use App\Support\AniListValue;
 use Carbon\Carbon;
 use Spatie\LaravelData\Data;
 
@@ -18,40 +20,33 @@ class PersonData extends Data
         public readonly ?string $site_url,
     ) {}
 
-    public static function fromAniList(array $node): self
+    /** Null without an id (card 7127). */
+    public static function fromAniList(array $node): ?self
     {
-        $name = $node['name'] ?? [];
-        $fullName = trim(
-            $name['full']
-                ?? trim(($name['first'] ?? '').' '.($name['middle'] ?? '').' '.($name['last'] ?? ''))
-        );
-
-        if ($fullName === '') {
-            $fullName = "Person #{$node['id']}";
-        }
-
-        return new self(
-            anilist_id: $node['id'],
-            name_full: $fullName,
-            name_native: $name['native'] ?? null,
-            image_large: $node['image']['large'] ?? null,
-            image_medium: $node['image']['medium'] ?? null,
-            gender: $node['gender'] ?? null,
-            birthdate: self::buildDate($node['dateOfBirth'] ?? null),
-            site_url: $node['siteUrl'] ?? null,
-        );
-    }
-
-    private static function buildDate(?array $date): ?Carbon
-    {
-        if (! $date || ! isset($date['year']) || $date['year'] === null) {
+        $id = AniListValue::id($node['id'] ?? null);
+        if ($id === null) {
             return null;
         }
 
-        return Carbon::create(
-            $date['year'],
-            $date['month'] ?? 1,
-            $date['day'] ?? 1,
+        $name = is_array($node['name'] ?? null) ? $node['name'] : [];
+        $fullName = trim(
+            AniListValue::text($name['full'] ?? null)
+                ?? trim(implode(' ', array_map(fn (string $part) => AniListValue::text($name[$part] ?? null) ?? '', ['first', 'middle', 'last'])))
+        );
+
+        if ($fullName === '') {
+            $fullName = "Person #{$id}";
+        }
+
+        return new self(
+            anilist_id: $id,
+            name_full: AniListValue::text($fullName),
+            name_native: AniListValue::text($name['native'] ?? null),
+            image_large: AniListValue::url($node['image']['large'] ?? null),
+            image_medium: AniListValue::url($node['image']['medium'] ?? null),
+            gender: AniListValue::text($node['gender'] ?? null),
+            birthdate: AirDates::firstDay(is_array($node['dateOfBirth'] ?? null) ? $node['dateOfBirth'] : null),
+            site_url: AniListValue::url($node['siteUrl'] ?? null),
         );
     }
 }

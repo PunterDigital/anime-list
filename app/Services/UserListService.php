@@ -25,6 +25,8 @@ class UserListService
         return [
             'entries' => ListPageEntryResource::collection($entries),
             'counts' => $counts,
+            // The export is made for MyAnimeList, so it can only hold titles MyAnimeList has (card 7127).
+            'not_exported' => $user->animeList()->whereHas('anime', fn ($anime) => $anime->whereNull('mal_id'))->count(),
         ];
     }
 

@@ -85,20 +85,47 @@ class AnimeRefreshPolicyTest extends TestCase
         $this->assertNull($this->policy->exclusionReasonFor($anime));
     }
 
-    public function test_apply_to_does_not_overwrite_an_existing_exclusion(): void
+    public function test_what_an_admin_took_out_stays_out(): void
     {
         $anime = Anime::factory()->create([
             'status' => 'FINISHED',
             'aired_to' => now()->subYears(3),
             'refresh_excluded_at' => now()->subMonth(),
-            'refresh_exclusion_reason' => AnimeRefreshPolicy::REASON_MISSING_UPSTREAM,
+            'refresh_exclusion_reason' => AnimeRefreshPolicy::REASON_MANUAL,
         ]);
 
         $this->assertSame(0, $this->policy->applyTo(collect([$anime])));
-        $this->assertSame(
-            AnimeRefreshPolicy::REASON_MISSING_UPSTREAM,
-            $anime->fresh()->refresh_exclusion_reason,
-        );
+        $this->assertSame(AnimeRefreshPolicy::REASON_MANUAL, $anime->fresh()->refresh_exclusion_reason);
+
+        $this->travel(2)->years();
+        $this->assertSame(0, Anime::query()->refreshable()->count());
+    }
+
+    /** Card 7127: an old title can change after all, so it gets another look twice a year. */
+    public function test_a_flagged_out_title_is_looked_at_again_after_half_a_year(): void
+    {
+        $settled = Anime::factory()->create([
+            'status' => 'FINISHED',
+            'aired_to' => now()->subYears(3),
+            'refresh_excluded_at' => now(),
+            'refresh_exclusion_reason' => AnimeRefreshPolicy::REASON_MISSING_UPSTREAM,
+        ]);
+        $running = Anime::factory()->create([
+            'status' => 'RELEASING',
+            'refresh_excluded_at' => now(),
+            'refresh_exclusion_reason' => AnimeRefreshPolicy::REASON_FINISHED,
+        ]);
+
+        $this->travel(179)->days();
+        $this->assertSame(0, Anime::query()->refreshable()->count());
+        $this->travel(2)->days();
+        $this->assertSame(2, Anime::query()->refreshable()->count());
+
+        $this->assertSame(0, $this->policy->applyTo(collect([$settled, $running])));
+
+        $this->assertTrue($settled->fresh()->refresh_excluded_at->isToday());
+        $this->assertSame(AnimeRefreshPolicy::REASON_FINISHED, $settled->fresh()->refresh_exclusion_reason);
+        $this->assertNull($running->fresh()->refresh_excluded_at);
     }
 
     public function test_include_puts_anime_back_into_the_sweep(): void

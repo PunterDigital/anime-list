@@ -34,7 +34,7 @@ class RefreshStaleAnimeCommand extends Command
             : (int) config('anilist.refresh.stale_after_days', 30);
 
         $batches = $this->option('batches') !== null ? (int) $this->option('batches') : null;
-        $batchSize = max(1, (int) config('anilist.refresh.batch_size', 50));
+        $batchSize = min(50, max(1, (int) config('anilist.refresh.batch_size', 50)));
 
         if ($this->option('include-excluded')) {
             $restored = $this->policy->include(

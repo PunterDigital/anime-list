@@ -55,6 +55,9 @@ class SyncRunTracker
      */
     public function advance(SyncRun $run, int $page, int $lastPage, int $totalItems, int $processedDelta = 0): void
     {
+        // It can have been replaced while the page was on its way (card 7127).
+        $run->refresh();
+
         $run->forceFill([
             // A page fetched out of order (a retry landing late) must not
             // rewind the progress bar.
@@ -62,10 +65,9 @@ class SyncRunTracker
             'last_page' => max($run->last_page, $lastPage),
             'total_items' => max($run->total_items, $totalItems),
             'processed_items' => $run->processed_items + max(0, $processedDelta),
-            // A page came back, so any earlier outage pause is over.
-            'status' => SyncRun::STATUS_RUNNING,
             'heartbeat_at' => now(),
-            'last_error' => null,
+            // A page came back, so any earlier outage pause is over. A run that is over stays over.
+            ...($run->isOver() ? [] : ['status' => SyncRun::STATUS_RUNNING, 'last_error' => null]),
         ])->save();
     }
 
@@ -74,6 +76,10 @@ class SyncRunTracker
      */
     public function pause(SyncRun $run, string $reason): void
     {
+        if ($this->wasReplaced($run)) {
+            return;
+        }
+
         $run->forceFill([
             'status' => SyncRun::STATUS_PAUSED,
             'heartbeat_at' => now(),
@@ -88,6 +94,10 @@ class SyncRunTracker
      */
     public function complete(SyncRun $run, ?string $notice = null): void
     {
+        if ($this->wasReplaced($run)) {
+            return;
+        }
+
         $run->forceFill([
             'status' => SyncRun::STATUS_COMPLETED,
             'heartbeat_at' => now(),
@@ -98,6 +108,10 @@ class SyncRunTracker
 
     public function fail(SyncRun $run, \Throwable|string $error): void
     {
+        if ($this->wasReplaced($run)) {
+            return;
+        }
+
         $message = $error instanceof \Throwable
             ? $error::class.': '.$error->getMessage()
             : $error;
@@ -128,6 +142,12 @@ class SyncRunTracker
             'label' => $run->label,
             'page' => $run->current_page,
         ]);
+    }
+
+    /** A newer run took over, also when this copy of the run doesn't know yet (card 7127). */
+    public function wasReplaced(SyncRun $run): bool
+    {
+        return $run->refresh()->status === SyncRun::STATUS_SUPERSEDED;
     }
 
     /**

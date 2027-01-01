@@ -2,6 +2,7 @@
 
 namespace App\DTOs;
 
+use App\Support\AniListValue;
 use Carbon\Carbon;
 use Spatie\LaravelData\Data;
 
@@ -14,13 +15,22 @@ class AiringScheduleData extends Data
         public readonly ?int $time_until_airing,
     ) {}
 
-    public static function fromAniList(array $node): self
+    /** Null when it has no id, no time or no possible episode number (card 7127). */
+    public static function fromAniList(array $node): ?self
     {
+        $id = AniListValue::id($node['id'] ?? null);
+        $episode = AniListValue::int($node['episode'] ?? null, 1, 65535);
+        $airsAt = AniListValue::time($node['airingAt'] ?? null);
+
+        if ($id === null || $episode === null || $airsAt === null) {
+            return null;
+        }
+
         return new self(
-            anilist_airing_id: $node['id'],
-            episode: $node['episode'],
-            airs_at: Carbon::createFromTimestamp($node['airingAt']),
-            time_until_airing: $node['timeUntilAiring'] ?? null,
+            anilist_airing_id: $id,
+            episode: $episode,
+            airs_at: $airsAt,
+            time_until_airing: AniListValue::int($node['timeUntilAiring'] ?? null, -2147483648, 2147483647),
         );
     }
 }

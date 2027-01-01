@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\AnimeRefreshPolicy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -76,6 +77,7 @@ class Anime extends Model
             'synopsis_word_count' => 'integer',
             'synopsis_rewritten_at' => 'datetime',
             'refresh_excluded_at' => 'datetime',
+            'refresh_tried_at' => 'datetime',
             'hidden_at' => 'datetime',
             'nsfw_at' => 'datetime',
         ];
@@ -469,7 +471,19 @@ class Anime extends Model
      */
     public function scopeRefreshable(Builder $query): Builder
     {
-        return $query->whereNull('refresh_excluded_at');
+        $again = now()->subDays((int) config('anilist.refresh.excluded_again_after_days', 180));
+
+        return $query
+            ->where(fn (Builder $q) => $q
+                ->whereNull('refresh_excluded_at')
+                // Long finished or gone: seldom, but not never. What an admin took out stays out.
+                ->orWhere(fn (Builder $excluded) => $excluded
+                    ->where('refresh_excluded_at', '<', $again)
+                    ->where('refresh_exclusion_reason', '!=', AnimeRefreshPolicy::REASON_MANUAL)))
+            // Asked for tonight already, and not refreshed by it.
+            ->where(fn (Builder $q) => $q
+                ->whereNull('refresh_tried_at')
+                ->orWhere('refresh_tried_at', '<', now()->subHours(20)));
     }
 
     public function scopeRefreshExcluded(Builder $query): Builder

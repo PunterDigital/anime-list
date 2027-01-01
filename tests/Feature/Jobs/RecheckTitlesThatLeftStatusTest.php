@@ -11,6 +11,7 @@ use App\Services\AniListClient;
 use App\Services\AniListQueryBuilder;
 use App\Services\AnimeRefreshPolicy;
 use App\Services\SyncRunTracker;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Queue\Job as QueueJobContract;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Redis;
@@ -60,6 +61,29 @@ class RecheckTitlesThatLeftStatusTest extends TestCase
     public static function statuses(): array
     {
         return ['airing' => ['RELEASING'], 'not released' => ['NOT_YET_RELEASED']];
+    }
+
+    /** Card 8328. */
+    public function test_a_title_that_ends_while_on_a_break_is_finished_here_within_a_day(): void
+    {
+        $ended = $this->title(22, 'HIATUS');
+        $still = $this->title(33, 'HIATUS');
+        $airing = $this->title(44, 'RELEASING');
+
+        $event = collect(app(Schedule::class)->events())->firstWhere('description', 'recheck-titles-on-a-break');
+        $this->assertNotNull($event);
+        $this->assertSame('20 4 * * *', $event->expression);
+
+        $this->fakeAniList([$this->media(22, 'FINISHED'), $this->media(33, 'HIATUS'), $this->media(44, 'FINISHED')]);
+        $this->travel(1)->minutes();
+        $event->run(app());
+        Queue::assertPushedOn('sync', RecheckTitlesThatLeftStatus::class);
+        $this->runQueued(RecheckTitlesThatLeftStatus::class);
+
+        $this->assertSame('FINISHED', $ended->fresh()->status);
+        $this->assertSame('HIATUS', $still->fresh()->status);
+        $this->assertSame('RELEASING', $airing->fresh()->status);
+        $this->assertSame([[22, 33]], $this->askedFor);
     }
 
     public function test_the_weekly_sync_leaves_finished_titles_out(): void

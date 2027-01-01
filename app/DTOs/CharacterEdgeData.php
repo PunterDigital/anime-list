@@ -2,6 +2,7 @@
 
 namespace App\DTOs;
 
+use App\Support\AniListValue;
 use Spatie\LaravelData\Data;
 
 class CharacterEdgeData extends Data
@@ -13,28 +14,26 @@ class CharacterEdgeData extends Data
         public readonly array $voice_actors,
     ) {}
 
-    public static function fromAniList(array $edge): self
+    /** Null when the character has no id (card 7127). */
+    public static function fromAniList(array $edge): ?self
     {
-        $jp = array_map(
-            fn (array $va) => new VoiceActorData(
-                person: PersonData::fromAniList($va),
-                language: 'JAPANESE',
-            ),
-            $edge['voiceActorsJp'] ?? [],
-        );
+        $character = CharacterData::fromAniList(is_array($edge['node'] ?? null) ? $edge['node'] : []);
 
-        $en = array_map(
-            fn (array $va) => new VoiceActorData(
-                person: PersonData::fromAniList($va),
-                language: 'ENGLISH',
-            ),
-            $edge['voiceActorsEn'] ?? [],
+        return $character === null ? null : new self(
+            character: $character,
+            role: AniListValue::word($edge['role'] ?? null, 32),
+            voice_actors: [
+                ...self::voiceActors($edge['voiceActorsJp'] ?? [], 'JAPANESE'),
+                ...self::voiceActors($edge['voiceActorsEn'] ?? [], 'ENGLISH'),
+            ],
         );
+    }
 
-        return new self(
-            character: CharacterData::fromAniList($edge['node'] ?? []),
-            role: $edge['role'] ?? null,
-            voice_actors: array_merge($jp, $en),
-        );
+    /** @return VoiceActorData[] */
+    private static function voiceActors(mixed $nodes, string $language): array
+    {
+        $people = array_filter(array_map(PersonData::fromAniList(...), AniListValue::rows($nodes)));
+
+        return array_map(fn (PersonData $person) => new VoiceActorData(person: $person, language: $language), array_values($people));
     }
 }

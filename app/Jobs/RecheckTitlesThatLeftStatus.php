@@ -21,6 +21,8 @@ use Illuminate\Support\Facades\Log;
  * a complete sweep of that status didn't return. That is how a title that has
  * finished, was cancelled or went on a break gets its new status the same day.
  *
+ * Titles on a break have no sweep: the schedule asks for all of them every day (card 8328).
+ *
  * One request per batch, in id order. What AniList doesn't return is left
  * alone: the nightly stale refresh decides when a title is gone for good.
  */
@@ -51,7 +53,7 @@ class RecheckTitlesThatLeftStatus implements ShouldQueue
 
     public function handle(AniListClient $client, AnimeDataPersistenceService $persistenceService): void
     {
-        $batchSize = max(1, (int) config('anilist.refresh.batch_size', 50));
+        $batchSize = min(50, max(1, (int) config('anilist.refresh.batch_size', 50)));
 
         $titles = Anime::query()
             ->where('status', $this->status)
@@ -91,7 +93,7 @@ class RecheckTitlesThatLeftStatus implements ShouldQueue
 
         $mediaItems = $data['Page']['media'] ?? [];
         if ($mediaItems !== []) {
-            $persistenceService->persistBatch($mediaItems);
+            $persistenceService->persistBatch($mediaItems, linksMatter: true);
         }
 
         Log::info('Rechecked titles that left a status', [

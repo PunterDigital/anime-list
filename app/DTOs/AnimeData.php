@@ -3,7 +3,9 @@
 namespace App\DTOs;
 
 use App\Support\AirDates;
+use App\Support\AniListValue;
 use Carbon\Carbon;
+use InvalidArgumentException;
 use Spatie\LaravelData\Data;
 
 class AnimeData extends Data
@@ -39,7 +41,8 @@ class AnimeData extends Data
         public readonly ?int $popularity,
         public readonly ?int $trending,
         public readonly ?int $favourites,
-        public readonly bool $is_adult,
+        /** Null when AniList didn't say. */
+        public readonly ?bool $is_adult,
         public readonly ?Carbon $anilist_updated_at,
         /** @var GenreData[] */
         public readonly array $genres,
@@ -59,91 +62,99 @@ class AnimeData extends Data
         public readonly array $recommendations,
     ) {}
 
+    /**
+     * Every value is checked against its column (card 7127): what doesn't fit is cut or left out.
+     *
+     * @throws InvalidArgumentException when it has no id, the one thing a title can't do without
+     */
     public static function fromAniList(array $media): self
     {
+        $id = AniListValue::id($media['id'] ?? null)
+            ?? throw new InvalidArgumentException('An AniList title without an id');
+
+        $titles = is_array($media['title'] ?? null) ? $media['title'] : [];
+        $romaji = AniListValue::text($titles['romaji'] ?? null);
+        $english = AniListValue::text($titles['english'] ?? null);
+        $native = AniListValue::text($titles['native'] ?? null);
+
+        $status = AniListValue::word($media['status'] ?? null, 20);
+        $episodes = AniListValue::int($media['episodes'] ?? null, 0, EpisodeData::MAX_EPISODE_NUMBER);
+        $duration = AniListValue::int($media['duration'] ?? null, 0, 65535);
+        $startDate = is_array($media['startDate'] ?? null) ? $media['startDate'] : null;
+        $endDate = is_array($media['endDate'] ?? null) ? $media['endDate'] : null;
+
         return new self(
-            anilist_id: $media['id'],
-            mal_id: $media['idMal'] ?? null,
-            title_romaji: $media['title']['romaji']
-                ?? $media['title']['english']
-                ?? $media['title']['native']
-                ?? "Unknown Title [AniList #{$media['id']}]",
-            title_english: $media['title']['english'] ?? null,
-            title_native: $media['title']['native'] ?? null,
-            title_synonyms: $media['synonyms'] ?? null,
-            format: $media['format'] ?? null,
-            status: $media['status'] ?? null,
-            season: $media['season'] ?? null,
-            season_year: $media['seasonYear'] ?? null,
-            source: $media['source'] ?? null,
-            episodes: $media['episodes'] ?? null,
-            duration: $media['duration'] ?? null,
-            episode_count_unknown: ($media['episodes'] ?? null) === null
-                && ($media['status'] ?? null) === 'RELEASING',
-            aired_from: AirDates::firstDay($media['startDate'] ?? null),
-            aired_to: AirDates::firstDay($media['endDate'] ?? null),
-            aired_from_precision: AirDates::precisionOf($media['startDate'] ?? null),
-            aired_to_precision: AirDates::precisionOf($media['endDate'] ?? null),
-            synopsis: $media['description'] ?? null,
-            cover_image_large: $media['coverImage']['large'] ?? null,
-            cover_image_medium: $media['coverImage']['medium'] ?? null,
-            cover_image_color: $media['coverImage']['color'] ?? null,
-            banner_image: $media['bannerImage'] ?? null,
-            trailer_url: self::buildTrailerUrl($media['trailer'] ?? null),
-            average_score: $media['averageScore'] ?? null,
-            mean_score: $media['meanScore'] ?? null,
-            popularity: $media['popularity'] ?? null,
-            trending: $media['trending'] ?? null,
-            favourites: $media['favourites'] ?? null,
-            is_adult: $media['isAdult'] ?? false,
-            anilist_updated_at: isset($media['updatedAt'])
-                ? Carbon::createFromTimestamp($media['updatedAt'])
+            anilist_id: $id,
+            mal_id: AniListValue::id($media['idMal'] ?? null),
+            title_romaji: $romaji ?? $english ?? $native ?? "Unknown Title [AniList #{$id}]",
+            title_english: $english,
+            title_native: $native,
+            title_synonyms: is_array($media['synonyms'] ?? null)
+                ? array_slice(array_values(array_filter(array_map(AniListValue::text(...), $media['synonyms']), is_string(...))), 0, 50)
                 : null,
-            genres: array_map(
-                fn (string $g) => GenreData::fromAniList($g),
-                $media['genres'] ?? [],
-            ),
-            studios: array_map(
-                fn (array $edge) => StudioEdgeData::fromAniList($edge),
-                $media['studios']['edges'] ?? [],
-            ),
-            relations: array_values(array_filter(
-                array_map(
-                    fn (array $edge) => ($edge['node']['type'] ?? null) === 'ANIME'
-                        ? AnimeRelationData::fromAniList($edge)
-                        : null,
-                    $media['relations']['edges'] ?? [],
-                ),
+            format: AniListValue::word($media['format'] ?? null, 20),
+            status: $status,
+            season: AniListValue::word($media['season'] ?? null, 10),
+            season_year: AniListValue::int($media['seasonYear'] ?? null, 1000, 9999),
+            source: AniListValue::word($media['source'] ?? null, 30),
+            episodes: $episodes,
+            duration: $duration,
+            episode_count_unknown: $episodes === null && $status === 'RELEASING',
+            aired_from: AirDates::firstDay($startDate),
+            aired_to: AirDates::firstDay($endDate),
+            aired_from_precision: AirDates::precisionOf($startDate),
+            aired_to_precision: AirDates::precisionOf($endDate),
+            synopsis: AniListValue::text($media['description'] ?? null, 16000),
+            cover_image_large: AniListValue::url($media['coverImage']['large'] ?? null),
+            cover_image_medium: AniListValue::url($media['coverImage']['medium'] ?? null),
+            cover_image_color: AniListValue::text($media['coverImage']['color'] ?? null, 7),
+            banner_image: AniListValue::url($media['bannerImage'] ?? null),
+            trailer_url: AniListValue::url(self::buildTrailerUrl($media['trailer'] ?? null)),
+            average_score: AniListValue::int($media['averageScore'] ?? null, 0, 100),
+            mean_score: AniListValue::int($media['meanScore'] ?? null, 0, 100),
+            popularity: AniListValue::int($media['popularity'] ?? null),
+            trending: AniListValue::int($media['trending'] ?? null),
+            favourites: AniListValue::int($media['favourites'] ?? null),
+            is_adult: is_bool($media['isAdult'] ?? null) ? $media['isAdult'] : null,
+            anilist_updated_at: AniListValue::time($media['updatedAt'] ?? null),
+            genres: array_values(array_map(
+                fn (string $genre) => GenreData::fromAniList(AniListValue::text($genre)),
+                array_filter(is_array($media['genres'] ?? null) ? $media['genres'] : [], is_string(...)),
             )),
-            external_links: array_map(
-                fn (array $link) => ExternalLinkData::fromAniList($link),
-                $media['externalLinks'] ?? [],
+            studios: self::each($media['studios']['edges'] ?? [], StudioEdgeData::fromAniList(...)),
+            relations: self::each(
+                $media['relations']['edges'] ?? [],
+                fn (array $edge) => ($edge['node']['type'] ?? null) === 'ANIME' ? AnimeRelationData::fromAniList($edge) : null,
             ),
-            airing_schedules: isset($media['nextAiringEpisode']['id'])
-                ? [AiringScheduleData::fromAniList($media['nextAiringEpisode'])]
-                : [],
-            characters: array_map(
-                fn (array $edge) => CharacterEdgeData::fromAniList($edge),
-                $media['characters']['edges'] ?? [],
-            ),
+            external_links: self::each($media['externalLinks'] ?? [], ExternalLinkData::fromAniList(...)),
+            airing_schedules: self::each([$media['nextAiringEpisode'] ?? null], AiringScheduleData::fromAniList(...)),
+            characters: self::each($media['characters']['edges'] ?? [], CharacterEdgeData::fromAniList(...)),
             episodes_data: EpisodeData::mergeFromAniList(
-                streaming: $media['streamingEpisodes'] ?? [],
-                schedule: $media['airingSchedule']['nodes'] ?? [],
-                totalEpisodes: $media['episodes'] ?? null,
-                defaultDuration: $media['duration'] ?? null,
+                streaming: AniListValue::rows($media['streamingEpisodes'] ?? []),
+                schedule: AniListValue::rows($media['airingSchedule']['nodes'] ?? []),
+                totalEpisodes: $episodes,
+                defaultDuration: $duration,
             ),
-            recommendations: array_values(array_filter(
-                array_map(
-                    fn (array $edge) => AnimeRecommendationData::fromAniList($edge),
-                    $media['recommendations']['edges'] ?? [],
-                ),
-            )),
+            recommendations: self::each($media['recommendations']['edges'] ?? [], AnimeRecommendationData::fromAniList(...)),
         );
     }
 
-    private static function buildTrailerUrl(?array $trailer): ?string
+    /**
+     * One object per entry, without the entries that can't be used.
+     *
+     * @template T of object
+     *
+     * @param  callable(array<string, mixed>): ?T  $make
+     * @return list<T>
+     */
+    private static function each(mixed $entries, callable $make): array
     {
-        if (! $trailer || ! isset($trailer['id'], $trailer['site'])) {
+        return array_values(array_filter(array_map($make, AniListValue::rows($entries))));
+    }
+
+    private static function buildTrailerUrl(mixed $trailer): ?string
+    {
+        if (! is_array($trailer) || ! is_string($trailer['id'] ?? null) || ! is_string($trailer['site'] ?? null)) {
             return null;
         }
 

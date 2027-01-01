@@ -102,6 +102,12 @@ class SyncRun extends Model
         return in_array($this->status, [self::STATUS_RUNNING, self::STATUS_PAUSED], true);
     }
 
+    /** Completed, failed or replaced: nothing more is to be done for it. */
+    public function isOver(): bool
+    {
+        return in_array($this->status, [self::STATUS_COMPLETED, self::STATUS_FAILED, self::STATUS_SUPERSEDED], true);
+    }
+
     /**
      * Wall-clock seconds the run has been going, or took.
      */

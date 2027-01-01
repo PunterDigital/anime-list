@@ -1,3 +1,9 @@
+- **Values from AniList (card 7127):** every value goes through `App\Support\AniListValue` in the DTOs (cut to its column, or null), so
+  a new field gets its column's length there. `persistBatch()` skips a title it can't store and logs it, but a lost connection or a
+  lock still fails the job. A missing `isAdult` is null, not false. A full sweep follows when an incremental one stops at the page
+  depth limit. The stale refresh calls a title gone after three nights, and looks at flagged-out titles again after 180 days.
+- **Links between titles (card 7135):** relations and recommendations wait in Redis (`sync:pending_*`, then `sync:waiting_*` by first
+  seen, 90 days) until both titles are here. `ResolvePendingLinks` takes one out only after it is stored. Tests use `FakeRedisLists`.
 # AniTrack - Project Conventions
 
 ## Feature Flags
@@ -295,7 +301,8 @@ as `php <that dir>/composer/composer.phar`.
   (`MIN_USERS`), so the page can't give a private list away: keep that for anything added there. Rewatches add no time.
 - Airing status (card 7773): AniList is asked for RELEASING titles every 6 hours and NOT_YET_RELEASED ones daily. A title that has just
   finished is in neither answer, and the weekly sync leaves finished titles out, so after each complete sync of a status
-  `RecheckTitlesThatLeftStatus` asks by id for the titles we still have in it. Tests: `RecheckTitlesThatLeftStatusTest`.
+  `RecheckTitlesThatLeftStatus` asks by id for the titles we still have in it. Titles on a break (HIATUS) have no sync: that job asks
+  for all of them daily (card 8328). Tests: `RecheckTitlesThatLeftStatusTest`.
 - PrimeVue is gone (card 4272): PrimeVue 5 became a commercial PrimeUI package that needs a
   licence key, so AniTrack moved to its own components. Don't add it back.
 - One style (cards 6706 and 6684): the accent is indigo, green only means completed, public or saved. `control-accent`

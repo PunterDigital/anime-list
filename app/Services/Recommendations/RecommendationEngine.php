@@ -101,7 +101,7 @@ class RecommendationEngine
             ->with(['genres:id,name', 'studios:id,name'])
             ->orderByDesc('bayesian_score')
             ->limit($poolSize)
-            ->get();
+            ->get(['id', 'bayesian_score', 'popularity']);
 
         $scores = collect();
 

@@ -194,6 +194,7 @@ class SyncRunTrackingTest extends TestCase
 
         $this->assertNull($job->syncRunId);
 
+        Queue::fake();
         $job->failed(new \RuntimeException('queued before the deploy'));
     }
 

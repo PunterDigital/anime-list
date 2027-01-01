@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\DTOs\AiringScheduleData;
 use App\Exceptions\AniListServiceUnavailableException;
 use App\Models\Anime;
 use App\Models\SyncRun;
@@ -10,7 +11,7 @@ use App\Services\AniListClient;
 use App\Services\AniListPageDepth;
 use App\Services\AniListQueryBuilder;
 use App\Services\SyncRunTracker;
-use Carbon\Carbon;
+use App\Support\AniListValue;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -71,6 +72,12 @@ class SyncAiringSchedulePage implements ShouldQueue
         $run = $tracker->find($this->syncRunId)
             ?? $tracker->start(SyncRun::MODE_SCHEDULE);
 
+        if ($run->isOver()) {
+            Log::info('SyncAiringSchedulePage stopped: its run is over', ['page' => $this->page, 'run_status' => $run->status]);
+
+            return;
+        }
+
         try {
             $data = $client->query(AniListQueryBuilder::airingSchedulePage(), [
                 'page' => $this->page,
@@ -91,7 +98,7 @@ class SyncAiringSchedulePage implements ShouldQueue
             $data,
         );
 
-        $schedules = $data['Page']['airingSchedules'] ?? [];
+        $schedules = AniListValue::rows($data['Page']['airingSchedules'] ?? []);
         $pageInfo = $data['Page']['pageInfo'] ?? [];
 
         Log::info('SyncAiringSchedulePage fetched', [
@@ -100,20 +107,26 @@ class SyncAiringSchedulePage implements ShouldQueue
         ]);
 
         // Batch-load anime ID map to avoid N+1
-        $anilistIds = collect($schedules)->pluck('media.id')->filter()->unique()->values();
+        $anilistIds = collect($schedules)->map(fn (array $node) => AniListValue::id($node['media']['id'] ?? null))->filter()->unique()->values();
         $animeMap = Anime::whereIn('anilist_id', $anilistIds)->pluck('id', 'anilist_id')->all();
 
         $rows = [];
         foreach ($schedules as $node) {
-            $animeAnilistId = $node['media']['id'] ?? null;
+            $animeAnilistId = AniListValue::id($node['media']['id'] ?? null);
             if (! $animeAnilistId) {
                 Log::warning('Airing schedule node missing media ID', ['node_id' => $node['id'] ?? 'unknown']);
 
                 continue;
             }
 
-            if (! isset($node['episode'], $node['airingAt'])) {
-                Log::warning('Airing schedule node missing required fields', ['node_id' => $node['id'] ?? 'unknown']);
+            // One row that can't be stored must not stop the page and the ones after it (card 7127).
+            $airing = AiringScheduleData::fromAniList($node);
+            if ($airing === null || ! $this->isInWindow($airing->airs_at->getTimestamp())) {
+                Log::warning('Skipped an airing with missing or impossible values', [
+                    'node_id' => $node['id'] ?? 'unknown',
+                    'episode' => $node['episode'] ?? null,
+                    'airing_at' => $node['airingAt'] ?? null,
+                ]);
 
                 continue;
             }
@@ -122,7 +135,7 @@ class SyncAiringSchedulePage implements ShouldQueue
             if (! $animeId) {
                 Log::debug('Skipping airing schedule for unknown anime', [
                     'anilist_id' => $animeAnilistId,
-                    'airing_id' => $node['id'],
+                    'airing_id' => $airing->anilist_airing_id,
                 ]);
 
                 continue;
@@ -130,10 +143,10 @@ class SyncAiringSchedulePage implements ShouldQueue
 
             $rows[] = [
                 'anime_id' => $animeId,
-                'anilist_airing_id' => $node['id'],
-                'episode' => $node['episode'],
-                'airs_at' => Carbon::createFromTimestamp($node['airingAt']),
-                'time_until_airing' => $node['timeUntilAiring'] ?? null,
+                'anilist_airing_id' => $airing->anilist_airing_id,
+                'episode' => $airing->episode,
+                'airs_at' => $airing->airs_at,
+                'time_until_airing' => $airing->time_until_airing,
             ];
         }
 
@@ -173,8 +186,11 @@ class SyncAiringSchedulePage implements ShouldQueue
         // exclusive and shows routinely share an airing time, so resuming at
         // the timestamp itself would drop the rest of that second. The overlap
         // re-fetches a handful of rows, which upsert absorbs.
-        $lastAiringAt = collect($schedules)->max('airingAt');
-        $nextWindowStart = $lastAiringAt === null ? null : (int) $lastAiringAt - 1;
+        $lastAiringAt = collect($schedules)
+            ->map(fn (array $node) => AniListValue::int($node['airingAt'] ?? null))
+            ->filter(fn (?int $airingAt) => $airingAt !== null && $this->isInWindow($airingAt))
+            ->max();
+        $nextWindowStart = $lastAiringAt === null ? null : $lastAiringAt - 1;
 
         if ($nextWindowStart === null || $nextWindowStart <= $this->airingAtGreater) {
             Log::warning('Airing schedule sync stopped at AniList page depth limit', [
@@ -202,6 +218,12 @@ class SyncAiringSchedulePage implements ShouldQueue
             $this->perPage,
             $run->id,
         )->onQueue('sync');
+    }
+
+    /** AniList was asked for this window only. */
+    private function isInWindow(int $airingAt): bool
+    {
+        return $airingAt >= $this->airingAtGreater && $airingAt <= $this->airingAtLesser;
     }
 
     private function finalize(SyncRunTracker $tracker, SyncRun $run, ?string $notice = null): void

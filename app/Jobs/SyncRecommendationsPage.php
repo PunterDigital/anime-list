@@ -2,12 +2,14 @@
 
 namespace App\Jobs;
 
+use App\DTOs\AnimeRecommendationData;
 use App\Exceptions\AniListServiceUnavailableException;
 use App\Models\SyncRun;
 use App\Services\AniListClient;
 use App\Services\AniListPageDepth;
 use App\Services\AniListQueryBuilder;
 use App\Services\SyncRunTracker;
+use App\Support\AniListValue;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -26,6 +28,9 @@ class SyncRecommendationsPage implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $timeout = 300;
+
+    /** 5,000 titles each. The catalogue needs five or so; more is a sweep that goes round (card 7127). */
+    private const MAX_WINDOWS = 20;
 
     /**
      * Attempts are bounded by retryUntil() rather than a fixed count: the job
@@ -88,6 +93,12 @@ class SyncRecommendationsPage implements ShouldQueue
         $run = $tracker->find($this->syncRunId)
             ?? $tracker->start(SyncRun::MODE_RECOMMENDATIONS);
 
+        if ($run->isOver()) {
+            Log::info('SyncRecommendationsPage stopped: its run is over', ['page' => $this->page, 'run_status' => $run->status]);
+
+            return;
+        }
+
         if (! AniListPageDepth::allows($this->page, $this->perPage)) {
             Log::warning('SyncRecommendationsPage skipped: page beyond AniList depth limit', [
                 'page' => $this->page,
@@ -121,28 +132,27 @@ class SyncRecommendationsPage implements ShouldQueue
             throw new \RuntimeException("AniList response missing 'Page' key on recommendations page {$this->page}");
         }
 
-        $mediaItems = $pageData['media'] ?? [];
+        $mediaItems = AniListValue::rows($pageData['media'] ?? []);
         $pageInfo = $pageData['pageInfo'] ?? [];
 
         $pending = [];
         foreach ($mediaItems as $media) {
-            $fromId = $media['id'] ?? null;
+            $fromId = AniListValue::id($media['id'] ?? null);
             if (! $fromId) {
                 continue;
             }
 
-            foreach ($media['recommendations']['edges'] ?? [] as $edge) {
-                $node = $edge['node'] ?? null;
-                $rec = $node['mediaRecommendation'] ?? null;
-                if (! $node || ! $rec || ($rec['type'] ?? null) !== 'ANIME' || ! isset($rec['id'])) {
+            foreach (AniListValue::rows($media['recommendations']['edges'] ?? []) as $edge) {
+                $recommendation = AnimeRecommendationData::fromAniList($edge);
+                if ($recommendation === null) {
                     continue;
                 }
 
                 $pending[] = json_encode([
-                    'from_anilist_id' => (int) $fromId,
-                    'to_anilist_id' => (int) $rec['id'],
-                    'anilist_recommendation_id' => (int) ($node['id'] ?? 0),
-                    'rating' => (int) ($node['rating'] ?? 0),
+                    'from_anilist_id' => $fromId,
+                    'to_anilist_id' => $recommendation->recommended_anilist_id,
+                    'anilist_recommendation_id' => $recommendation->anilist_recommendation_id,
+                    'rating' => $recommendation->rating,
                 ]);
             }
         }
@@ -173,6 +183,11 @@ class SyncRecommendationsPage implements ShouldQueue
             return;
         }
 
+        // Not only at the end: a sweep that breaks off halfway still leaves something (card 7135).
+        if ($absolutePage % 10 === 0) {
+            $this->storeWhatWeHave();
+        }
+
         if (AniListPageDepth::allows($this->page + 1, $this->perPage)) {
             self::dispatch(
                 page: $this->page + 1,
@@ -188,8 +203,15 @@ class SyncRecommendationsPage implements ShouldQueue
         // Window exhausted: reopen at page 1 beyond the last id seen.
         $nextWindowStart = $this->highestId($mediaItems);
 
-        if ($nextWindowStart === null) {
-            $this->finalize($tracker, $run);
+        if ($nextWindowStart === null
+            || $nextWindowStart <= ($this->idGreater ?? 0)
+            || $absolutePage >= self::MAX_WINDOWS * AniListPageDepth::maxPage($this->perPage)) {
+            Log::warning('Recommendations sweep stopped: it no longer moves forward', [
+                'pages_covered' => $absolutePage,
+                'id_greater' => $this->idGreater,
+                'highest_id' => $nextWindowStart,
+            ]);
+            $this->finalize($tracker, $run, 'Stopped early: AniList kept sending titles that were already covered.');
 
             return;
         }
@@ -208,17 +230,22 @@ class SyncRecommendationsPage implements ShouldQueue
         )->onQueue('sync');
     }
 
-    private function finalize(SyncRunTracker $tracker, SyncRun $run): void
+    private function finalize(SyncRunTracker $tracker, SyncRun $run, ?string $notice = null): void
     {
-        $tracker->complete($run);
+        $tracker->complete($run, $notice);
 
-        ResolveAnimeRecommendations::dispatch()
-            ->onQueue('import')
-            ->delay(now()->addSeconds(10));
+        $this->storeWhatWeHave();
 
         Log::info('SyncRecommendationsPage sweep complete', [
             'total_pages' => $this->pageOffset + $this->page,
         ]);
+    }
+
+    private function storeWhatWeHave(): void
+    {
+        ResolveAnimeRecommendations::dispatch()
+            ->onQueue('import')
+            ->delay(now()->addSeconds(10));
     }
 
     /**
@@ -227,7 +254,7 @@ class SyncRecommendationsPage implements ShouldQueue
     private function highestId(array $mediaItems): ?int
     {
         $ids = array_filter(array_map(
-            static fn ($item) => isset($item['id']) ? (int) $item['id'] : null,
+            static fn ($item) => AniListValue::id($item['id'] ?? null),
             $mediaItems,
         ));
 
@@ -259,5 +286,7 @@ class SyncRecommendationsPage implements ShouldQueue
             'page' => $this->page,
             'exception' => $e,
         ]);
+
+        $this->storeWhatWeHave();
     }
 }

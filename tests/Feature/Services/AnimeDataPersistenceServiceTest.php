@@ -5,6 +5,7 @@ namespace Tests\Feature\Services;
 use App\Models\Anime;
 use App\Models\Genre;
 use App\Services\AnimeDataPersistenceService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 use Mockery;
 use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
@@ -162,6 +163,89 @@ class AnimeDataPersistenceServiceTest extends TestCase
 
         $this->assertSame(['Romance'], $anime->fresh()->genres()->pluck('name')->all());
         $this->assertSame(1, Genre::count());
+    }
+
+    /** Card 7127: one bad title used to roll back the page and stop the sweep. */
+    public function test_a_title_that_cant_be_read_or_stored_doesnt_stop_the_others(): void
+    {
+        Redis::shouldReceive('rpush')->zeroOrMoreTimes();
+        DB::listen(function ($query): void {
+            if (str_contains(str_replace('`', '"', $query->sql), 'insert into "anime"') && in_array('Refused', $query->bindings, true)) {
+                throw new \RuntimeException('The database refuses this one');
+            }
+        });
+        $refused = $this->minimalMedia(2);
+        $refused['title']['romaji'] = 'Refused';
+
+        $stored = app(AnimeDataPersistenceService::class)->persistBatch([$this->minimalMedia(1), $refused, ['title' => null], 'nonsense', $this->minimalMedia(3)]);
+
+        $this->assertEqualsCanonicalizing([1, 3], $stored->keys()->all());
+        $this->assertEqualsCanonicalizing([1, 3], Anime::pluck('anilist_id')->all());
+    }
+
+    public function test_a_fault_that_hits_every_title_is_still_an_error(): void
+    {
+        Redis::shouldReceive('rpush')->zeroOrMoreTimes();
+        DB::listen(fn ($query) => str_contains(str_replace('`', '"', $query->sql), 'insert into "anime"') ? throw new \RuntimeException('No room left') : null);
+
+        $this->expectExceptionMessage('No room left');
+        app(AnimeDataPersistenceService::class)->persistBatch([$this->minimalMedia(1), $this->minimalMedia(2)]);
+    }
+
+    public function test_a_lost_connection_is_not_taken_for_bad_titles(): void
+    {
+        Redis::shouldReceive('rpush')->zeroOrMoreTimes();
+        $tries = 0;
+        DB::listen(function ($query) use (&$tries): void {
+            if (str_contains(str_replace('`', '"', $query->sql), 'insert into "anime"')) {
+                $tries++;
+                throw new \RuntimeException('MySQL server has gone away');
+            }
+        });
+
+        try {
+            app(AnimeDataPersistenceService::class)->persistBatch([$this->minimalMedia(1), $this->minimalMedia(2)]);
+            $this->fail('The job has to try the page again.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('MySQL server has gone away', $e->getMessage());
+        }
+        $this->assertSame(1, $tries);
+    }
+
+    public function test_only_the_title_with_a_taken_mal_id_goes_without(): void
+    {
+        Redis::shouldReceive('rpush')->zeroOrMoreTimes();
+        Anime::factory()->create(['anilist_id' => 50, 'mal_id' => 500]);
+        $media = fn (int $id, int $malId) => [...$this->minimalMedia($id), 'idMal' => $malId];
+
+        app(AnimeDataPersistenceService::class)->persistBatch([$media(1, 500), $media(2, 200), $media(3, 200), $media(4, 400)]);
+
+        $this->assertSame(
+            [1 => null, 2 => 200, 3 => null, 4 => 400, 50 => 500],
+            Anime::orderBy('anilist_id')->pluck('mal_id', 'anilist_id')->all(),
+        );
+    }
+
+    public function test_a_missing_adult_flag_keeps_what_we_know(): void
+    {
+        Redis::shouldReceive('rpush')->zeroOrMoreTimes();
+        Anime::factory()->create(['anilist_id' => 1, 'is_adult' => false]);
+        Anime::factory()->create(['anilist_id' => 2, 'is_adult' => true]);
+        $media = function (int $id): array {
+            $media = $this->minimalMedia($id);
+            unset($media['isAdult']);
+
+            return $media;
+        };
+
+        app(AnimeDataPersistenceService::class)->persistBatch([$media(1), $media(2), $media(3)]);
+        app(AnimeDataPersistenceService::class)->persistSingle($media(1));
+        app(AnimeDataPersistenceService::class)->persistSingle($media(4));
+
+        $this->assertSame(
+            [1 => false, 2 => true, 3 => true, 4 => true],
+            Anime::orderBy('anilist_id')->get()->pluck('is_adult', 'anilist_id')->all(),
+        );
     }
 
     /**

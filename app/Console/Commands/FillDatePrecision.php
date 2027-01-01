@@ -37,6 +37,13 @@ class FillDatePrecision extends Command
                 'ids' => $chunk->pluck('anilist_id')->values()->all(),
             ])['Page']['media'] ?? [])->keyBy('id');
 
+            // An empty answer is a fault, not 50 deleted titles: ask again next hour (card 7127).
+            if ($dates->isEmpty() && $chunk->count() > 1) {
+                $this->warn('AniList sent no dates for '.$chunk->count().' titles, they are asked for again next time.');
+
+                continue;
+            }
+
             foreach ($chunk as $anime) {
                 $media = $dates->get($anime->anilist_id);
 

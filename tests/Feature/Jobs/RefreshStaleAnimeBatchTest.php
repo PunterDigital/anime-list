@@ -93,7 +93,8 @@ class RefreshStaleAnimeBatchTest extends TestCase
         $this->assertNull($justFinished->fresh()->refresh_excluded_at);
     }
 
-    public function test_anime_missing_from_the_anilist_response_are_excluded(): void
+    /** Card 7127: one night's answer isn't enough to call a title gone. */
+    public function test_anime_missing_from_the_anilist_response_for_three_nights_are_excluded(): void
     {
         Queue::fake();
 
@@ -103,16 +104,65 @@ class RefreshStaleAnimeBatchTest extends TestCase
             'synced_at' => now()->subDays(90),
         ]);
 
-        $run = app(SyncRunTracker::class)->start(SyncRun::MODE_STALE_REFRESH);
+        foreach ([1, 2, 3] as $night) {
+            $this->assertNull($gone->fresh()->refresh_excluded_at);
+            $run = app(SyncRunTracker::class)->start(SyncRun::MODE_STALE_REFRESH);
 
-        // AniList returns nothing for the requested id — the row can never be
-        // refreshed, so it must leave the backlog instead of being reselected.
-        $this->runBatch($run, []);
+            // AniList returns nothing for the requested id: it must leave tonight's
+            // backlog instead of being reselected.
+            $this->runBatch($run, []);
+            $this->assertSame(0, Anime::query()->refreshable()->count());
+            $this->assertSame($night, $gone->fresh()->refresh_missing_count);
+            $this->travel(1)->days();
+        }
 
         $gone->refresh();
         $this->assertNotNull($gone->refresh_excluded_at);
         $this->assertSame(AnimeRefreshPolicy::REASON_MISSING_UPSTREAM, $gone->refresh_exclusion_reason);
         $this->assertSame(SyncRun::STATUS_COMPLETED, $run->fresh()->status);
+    }
+
+    public function test_a_title_that_comes_back_starts_counting_again(): void
+    {
+        Queue::fake();
+        $back = Anime::factory()->create(['anilist_id' => 504, 'status' => 'RELEASING', 'synced_at' => now()->subDays(90), 'refresh_missing_count' => 2]);
+
+        $this->runBatch(app(SyncRunTracker::class)->start(SyncRun::MODE_STALE_REFRESH), [$this->minimalMedia(504, status: 'RELEASING')]);
+
+        $this->assertSame(0, $back->fresh()->refresh_missing_count);
+    }
+
+    public function test_an_answer_without_most_of_the_titles_says_nothing_about_them(): void
+    {
+        Queue::fake();
+        Anime::factory()->count(10)->create(['status' => 'RELEASING', 'synced_at' => now()->subDays(90), 'refresh_missing_count' => 2]);
+
+        $run = app(SyncRunTracker::class)->start(SyncRun::MODE_STALE_REFRESH);
+        $this->runBatch($run, []);
+
+        $this->assertSame(0, Anime::whereNotNull('refresh_excluded_at')->count());
+        $this->assertSame(10, Anime::where('refresh_missing_count', 2)->count());
+        $this->assertSame(SyncRun::STATUS_COMPLETED, $run->fresh()->status, 'The same ten must not be asked for again and again.');
+    }
+
+    public function test_an_answer_without_a_list_is_an_error(): void
+    {
+        Queue::fake();
+        $anime = Anime::factory()->create(['status' => 'RELEASING', 'synced_at' => now()->subDays(90)]);
+
+        $client = Mockery::mock(AniListClient::class);
+        $client->shouldReceive('query')->once()->andReturn(['Page' => null]);
+        $client->shouldReceive('storeRawResponse')->zeroOrMoreTimes();
+        $this->instance(AniListClient::class, $client);
+
+        try {
+            app()->call([new RefreshStaleAnimeBatch, 'handle']);
+            $this->fail('The job must fail, so the queue tries it again.');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString("missing 'Page.media'", $e->getMessage());
+        }
+
+        $this->assertNull($anime->fresh()->refresh_tried_at);
     }
 
     public function test_progress_totals_stay_consistent_when_rows_are_dropped_as_missing(): void

@@ -78,18 +78,6 @@ test('a failed search or mood says so and can be tried again', async ({ page }) 
     await page.getByRole('button', { name: 'Try again' }).click();
     await expect(failed).toHaveCount(0);
     await expect(page.getByRole('heading', { name: /: \d+ match(es)?$/ })).toBeVisible();
-
-    await login(page, 'browse-e2e@example.com');
-    failing = true;
-    await page.goto('/welcome');
-    const box = page.getByPlaceholder(/^Search Frieren/);
-    await box.fill('bebop');
-    await expect(failed).toBeVisible();
-    failing = false;
-    await page.getByRole('button', { name: 'Try again' }).click();
-    await expect(page.getByRole('link', { name: /Cowboy Bebop/ })).toBeVisible();
-    await box.fill('zzzznothing');
-    await expect(page.getByText('No results found')).toBeVisible();
 });
 
 test('the voice actor and studio searches can be cleared when nothing matches', async ({ page }) => {

@@ -7,10 +7,12 @@ import AnimeCardSkeleton from '@/Components/AnimeCardSkeleton.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import CardRow from '@/Components/CardRow.vue'
 import CoverImage from '@/Components/CoverImage.vue'
-import ScoreBadge from '@/Components/ScoreBadge.vue'
 import SearchBar from '@/Components/SearchBar.vue'
 import ShioriBanner from '@/Components/ShioriBanner.vue'
+import FrontPageText from '@/Components/FrontPageText.vue'
 import TrackerIntro from '@/Components/TrackerIntro.vue'
+import TrendingRow from '@/Components/TrendingRow.vue'
+import { animeUrl, displayTitle } from '@/lib/animeLink'
 import { useCountdown } from '@/composables/useCountdown'
 import { useDiscoverMood, type DiscoverLength } from '@/composables/useDiscoverMood'
 import { useLazyPart } from '@/lib/lazyPart'
@@ -59,6 +61,8 @@ const props = defineProps<{
     lengths: LengthOption[]
     moreLikeIt: MoreLikeIt | null
     pickedForYou: PickedForYou | null
+    /** Only on the front page for visitors (card 8607, flag `one-front-page`). */
+    forVisitors?: boolean
 }>()
 
 // Card 8020: visitors, and so search engines, read what AniTrack is. Members know.
@@ -105,20 +109,6 @@ function toggleLength(value: DiscoverLength) {
     showMatches()
 }
 
-function displayTitle(anime: RowCard): string {
-    return anime.title_english || anime.title_romaji
-}
-
-function animeUrl(anime: RowCard): string {
-    if (anime.slug) {
-        return route('anime.show', { anime: anime.slug })
-    }
-    if (anime.anilist_id) {
-        return route('anime.show.anilist', { anilistId: anime.anilist_id })
-    }
-    return '#'
-}
-
 const { now } = useCountdown()
 
 function airedAgo(iso: string): string {
@@ -134,7 +124,7 @@ function airedAgo(iso: string): string {
 </script>
 
 <template>
-    <Head :title="visitor ? 'Free Anime Tracker' : 'Discover'">
+    <Head :title="visitor || forVisitors ? 'Free Anime Tracker' : 'Discover'">
         <meta name="description" content="AniTrack is a free anime tracker. Keep your watchlist, episodes and scores in one place, see when the next episode airs, and find what to watch next." />
         <link rel="canonical" :href="route('home')" />
     </Head>
@@ -143,15 +133,18 @@ function airedAgo(iso: string): string {
         <!-- Hero / Search -->
         <ShioriBanner :name="shiori" class="text-center md:min-h-96 md:text-left">
             <h1 class="text-4xl font-bold tracking-tight text-gray-100 sm:text-5xl">
-                AniTrack
+                {{ forVisitors ? 'Find your next anime' : 'AniTrack' }}
             </h1>
             <p class="mt-3 text-base text-gray-300 sm:text-lg">
-                {{ visitor ? 'Your free anime tracker: watchlist, episodes and scores in one place.' : 'Discover, track and manage your anime.' }}
+                {{ visitor || forVisitors ? 'Your free anime tracker: watchlist, episodes and scores in one place.' : 'Discover, track and manage your anime.' }}
             </p>
             <div class="mt-8">
                 <SearchBar />
             </div>
         </ShioriBanner>
+
+        <!-- Card 8607: for visitors, titles to click come first. -->
+        <TrendingRow v-if="forVisitors && trending.length" :items="trending" />
 
         <!-- Continue watching: the box has the row's height, so nothing moves when it arrives. -->
         <section v-if="continueWatching" data-test="continue-watching">
@@ -250,47 +243,7 @@ function airedAgo(iso: string): string {
             </div>
         </section>
 
-        <!-- Trending this week (horizontal scroller with rank) -->
-        <section v-if="trending.length">
-            <header class="mb-6 flex items-end justify-between gap-4 border-b border-gray-800 pb-4">
-                <div>
-                    <h2 class="text-2xl font-bold text-gray-100">Trending this week</h2>
-                    <p class="mt-1 text-sm text-gray-400">The top 10 right now.</p>
-                </div>
-                <Link :href="route('anime.index', { sort: '-trending' })" class="shrink-0 text-sm text-primary-400 transition hover:text-primary-300" aria-label="See all trending anime">See all</Link>
-            </header>
-
-            <CardRow label="Trending this week">
-                <Link
-                    v-for="(anime, index) in trending"
-                    :key="anime.id ?? anime.anilist_id"
-                    :href="animeUrl(anime)"
-                    class="group relative w-[40%] shrink-0 sm:w-44"
-                >
-                    <div class="relative aspect-[5/7] overflow-hidden rounded-lg bg-gray-800">
-                        <CoverImage
-                            v-if="anime.cover_image_large || anime.cover_image_medium"
-                            :src="anime.cover_image_large || anime.cover_image_medium"
-                            :alt="displayTitle(anime)"
-                            :color="anime.cover_image_color"
-                            img-class="transition-transform group-hover:scale-105"
-                        />
-                        <div
-                            class="absolute -bottom-2 -left-2 text-6xl font-black leading-none text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] sm:text-7xl"
-                            style="-webkit-text-stroke: 2px rgb(17 24 39);"
-                        >
-                            {{ index + 1 }}
-                        </div>
-                        <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-2 text-right">
-                            <ScoreBadge :score="anime.average_score" size="sm" />
-                        </div>
-                    </div>
-                    <h3 class="mt-1.5 line-clamp-2 text-sm font-medium text-gray-200 transition group-hover:text-primary-400">
-                        {{ displayTitle(anime) }}
-                    </h3>
-                </Link>
-            </CardRow>
-        </section>
+        <TrendingRow v-if="!forVisitors && trending.length" :items="trending" />
 
         <!-- Recently Updated -->
         <section v-if="recentlyUpdated.length">
@@ -398,6 +351,7 @@ function airedAgo(iso: string): string {
             </CardRow>
         </section>
 
-        <TrackerIntro v-if="visitor" />
+        <FrontPageText v-if="forVisitors" />
+        <TrackerIntro v-else-if="visitor" />
     </div>
 </template>

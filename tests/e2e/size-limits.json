@@ -3,7 +3,7 @@
         "limits": {
             "html": 9800,
             "css": 16700,
-            "js": 105000,
+            "js": 106000,
             "jsFiles": 12
         },
         "files": {

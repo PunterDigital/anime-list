@@ -290,6 +290,8 @@ class E2ESeeder extends Seeder
         app(FeatureFlagService::class)->setGlobalStatus('voice-actor-pages', 'everyone');
         app(FeatureFlagService::class)->setGlobalStatus('studio-pages', 'everyone');
         app(FeatureFlagService::class)->setGlobalStatus('landing-page', 'everyone');
+        // Card 8607: visitors get the new front page, and /welcome leads to it.
+        app(FeatureFlagService::class)->setGlobalStatus('one-front-page', 'everyone');
         $voice = Person::factory()->create([
             'name_full' => 'Voice E2E',
             'image_large' => null,

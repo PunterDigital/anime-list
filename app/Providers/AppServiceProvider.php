@@ -196,6 +196,8 @@ class AppServiceProvider extends ServiceProvider
         Feature::define('picked-for-you', fn ($user) => false);
         Feature::define('episodes-tab', fn ($user) => true);
         Feature::define('landing-page', fn ($user) => false);
+        // Card 8607: the front page for visitors starts with anime and has /welcome's text below it.
+        Feature::define('one-front-page', fn ($user) => false);
         Feature::define('ads', fn ($user) => false);
         Feature::define('company-pages', fn ($user) => false);
         Feature::define('error-pages', fn ($user) => false);

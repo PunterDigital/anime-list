@@ -75,7 +75,7 @@ test('the score can be set with a tap near the line, and cleared', async ({ page
 });
 
 test('no target under 24 px on My List and Settings, and no field an iPhone zooms in on', async ({ page }) => {
-    for (const path of ['/', '/anime', '/login', '/register', '/welcome', '/people']) {
+    for (const path of ['/', '/anime', '/login', '/register', '/people']) {
         await page.goto(path);
         await expect(page.locator('h1, main').first()).toBeVisible();
         expect(await smallFields(page), path).toEqual([]);

@@ -3,6 +3,11 @@
  * What AniTrack is, in words, at the end of the front page for visitors and search engines
  * (card 8020). Say only what the site does today: a feature behind a switch that is off stays out.
  */
+defineProps<{
+    /** Without the part that FrontPageText already says (card 8607). */
+    brief?: boolean
+}>()
+
 const questions = [
     {
         question: 'Is AniTrack free?',
@@ -38,7 +43,7 @@ const questions = [
             </p>
         </div>
 
-        <div class="grid gap-8 md:grid-cols-2">
+        <div v-if="!brief" class="grid gap-8 md:grid-cols-2">
             <div>
                 <h3 class="font-semibold text-gray-200">Your watchlist, episode by episode</h3>
                 <p class="mt-2 max-w-prose">

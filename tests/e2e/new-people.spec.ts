@@ -1,7 +1,7 @@
 import { devices, expect, test, type Page } from '@playwright/test';
 
 // Card 6688: a guest who signs in or up comes back to the page they were on, and an empty
-// list has a next step. Card 6692: /welcome only promises what is there.
+// list has a next step. Cards 6692 and 8607: the front page only promises what is there.
 
 function collectErrors(page: Page): string[] {
     const errors: string[] = [];
@@ -90,15 +90,20 @@ for (const [name, options] of Object.entries({
     });
 }
 
-test('/welcome only promises what is there, with sharp covers', async ({ page }) => {
+test('/welcome leads to the front page, which only promises what is there, with sharp covers', async ({ page }) => {
     const errors = collectErrors(page);
     await page.goto('/welcome');
+    await expect(page).toHaveURL(/:\d+\/$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Find your next anime' })).toBeVisible();
+    // Titles to click come before everything else, the words after them.
+    await expect(page.locator('main h2').first()).toHaveText('Trending this week');
     await expect(page.getByText('See when the next episode airs', { exact: false })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Share your list with friends' })).toBeVisible();
     await expect(page.getByText(/get notified|side-by-side|compare lists/i)).toHaveCount(0);
 
     // The only seeded title with a cover, and only a large one.
-    await page.getByPlaceholder('Search Frieren', { exact: false }).fill('Airing E2E');
+    await page.getByPlaceholder('Search anime...').fill('Airing E2E');
+    await page.keyboard.press('Enter');
     const cover = page.getByRole('img', { name: 'Airing E2E Show' });
     await expect(cover).toHaveAttribute('src', /shiori-192\.png\?cover/);
 

@@ -189,7 +189,7 @@ test('shared links have a title, text and picture in the first HTML', async ({ r
         'twitter:card': 'summary_large_image',
     };
 
-    expect(await share('/')).toMatchObject({ ...site, 'og:title': 'AniTrack: discover, track and manage your anime' });
+    expect(await share('/')).toMatchObject({ ...site, 'og:title': 'AniTrack: find anime and track what you watch' });
     expect(await share('/anime?page=2')).toMatchObject({
         ...site,
         'og:title': 'Browse & Search Anime - Page 2 — AniTrack',
@@ -209,13 +209,21 @@ test('shared links have a title, text and picture in the first HTML', async ({ r
     expect((await picture.body()).length).toBeLessThan(300_000);
 });
 
-// Card 8020: the front page says in words what AniTrack is, without any JavaScript.
+// Cards 8020 and 8607: the front page says in words what AniTrack is, without any JavaScript.
 test('the front page tells visitors what an anime tracker is', async ({ request }) => {
     const html = await (await request.get('/')).text();
     expect(html).toMatch(/<title[^>]*>Free Anime Tracker — AniTrack</);
     expect(html).toMatch(/<meta name="description" content="AniTrack is a free anime tracker\./);
 
-    const intro = appHtml(html).split('data-test="tracker-intro"')[1]!;
+    for (const once of [/<title/g, /<meta name="description"/g, /<link rel="canonical"/g, /<h1/g]) {
+        expect(html.match(once), String(once)).toHaveLength(1);
+    }
+    expect(html).toMatch(/<link rel="canonical" href="https?:\/\/[^/"]+\/?"/);
+    expect((await request.get('/welcome', { maxRedirects: 0 })).status()).toBe(301);
+
+    const [anime, intro] = appHtml(html).split('data-test="front-page-text"') as [string, string];
+    expect(anime).toMatch(/href="[^"]*\/anime\/[\w-]+"/);
+    expect(intro).toContain('Track every anime you watch, all in one place</h2>');
     expect(intro).toContain('What is an anime tracker?</h2>');
     for (const path of ['/schedule', '/seasonal', '/top', '/import', '/alternatives', '/register']) {
         expect(intro, path).toMatch(new RegExp(`href="[^"]*${path}"`));
@@ -229,12 +237,11 @@ test('the front page tells visitors what an anime tracker is', async ({ request 
 
 // Card 6722: one mark everywhere, and no icon file that is empty or missing.
 test('every icon the pages and the manifest name is a real picture', async ({ request }) => {
-    const html = await (await request.get('/welcome')).text();
+    const html = await (await request.get('/')).text();
     const links = [...html.matchAll(/<link rel="(?:icon|apple-touch-icon)"[^>]*href="([^"]+)"/g)].map((m) => m[1]!);
     expect(links).toEqual(['/favicon.ico', '/icons/shiori-192.png', '/icons/shiori-180.png']);
     expect(html).toContain('<meta name="theme-color" content="#030712">');
-    // Both headers and the import picture on /welcome use the same mark.
-    expect(appHtml(html).match(/src="\/icons\/shiori-96\.webp"/g)).toHaveLength(2);
+    expect(appHtml(html).match(/src="\/icons\/shiori-96\.webp"/g)).toHaveLength(1);
     expect(appHtml(await (await request.get('/anime')).text())).toContain('src="/icons/shiori-96.webp"');
 
     const manifest = await (await request.get(html.match(/<link rel="manifest" href="([^"]+)"/)![1]!)).json();

@@ -505,6 +505,10 @@ as `php <that dir>/composer/composer.phar`.
 - Sideways rows (card 8017) use `Components/CardRow.vue`: no scroll bar, arrows for a mouse, a fade where there is more. E2E: `card-rows.spec.ts`.
 - The front page's text (card 8020) is `TrackerIntro.vue`, for visitors only: every sentence says what the site does today, so change it with the
   feature. `/welcome` has no links to it, so text for search engines goes on `/`. E2E: `ssr.spec.ts`.
+- One front page (card 8607, flag `one-front-page`): visitors get `DiscoverPage` with `forVisitors`, which puts trending titles first and
+  `FrontPageText` (the words of /welcome, then `TrackerIntro` without its middle part) last. On for everyone: /welcome answers 301 to `/`. On for one
+  person: they see that page at /welcome, because signed-in people keep their own front page. Once it stays on, `WelcomePage`, its
+  controller's rest, the middle part of `TrackerIntro` and the flag `landing-page` can go, and the `js` limit of `/` back from 106000 to 105000. Tests: `FrontPageForVisitorsTest`, `ssr.spec.ts`, `new-people.spec.ts`.
 - Share previews (card 6716): the root view prints every `og:*` and `twitter:*` tag from `App\Support\ShareTags`; never write
   them in a page's `<Head>`. A page's own title, description and canonical link are picked up from the SSR head. Call `ShareTags::set()` in
   the controller when the page has a picture or a better text, never for something private. The site's picture comes from

@@ -11,6 +11,7 @@ class SyncScheduleCommand extends Command
 {
     protected $signature = 'sync:schedule
                             {--days=7 : Number of days ahead to sync}
+                            {--force : Start even if a schedule sync is already in progress}
                             {--watch : Watch progress after dispatching}';
 
     protected $description = 'Sync airing schedules from AniList for the next N days';
@@ -24,6 +25,13 @@ class SyncScheduleCommand extends Command
     {
         $days = (int) $this->option('days');
         $now = now();
+
+        if (! $this->option('force') && $this->tracker->hasRunInProgress(SyncRun::MODE_SCHEDULE)) {
+            // Not a failure: the last one is still going, or waits for AniList (card 7127).
+            $this->comment('A schedule sync is already in progress, skipping this run. Use --force to start another anyway.');
+
+            return self::SUCCESS;
+        }
 
         $this->info("Syncing airing schedules for the next {$days} days");
 

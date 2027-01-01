@@ -51,6 +51,11 @@ return [
         'max_batches_per_run' => (int) env('ANILIST_REFRESH_MAX_BATCHES', 200),
         // A finished or cancelled show whose last episode aired at least this
         // long ago is flagged out of future stale sweeps.
+        // Flagged-out titles are still asked for once in this many days: AniList
+        // can mark an old title as adult, or move its dates (card 7127).
+        'excluded_again_after_days' => (int) env('ANILIST_REFRESH_EXCLUDED_AGAIN_AFTER_DAYS', 180),
+        // A title AniList left out this many nights in a row is gone.
+        'missing_nights' => (int) env('ANILIST_REFRESH_MISSING_NIGHTS', 3),
         'exclude_finished_after_days' => (int) env('ANILIST_REFRESH_EXCLUDE_FINISHED_AFTER_DAYS', 180),
     ],
 ];

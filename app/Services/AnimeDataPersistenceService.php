@@ -10,6 +10,10 @@ use App\Models\ExternalId;
 use App\Models\Genre;
 use App\Models\Person;
 use App\Models\Studio;
+use Illuminate\Database\DetectsConcurrencyErrors;
+use Illuminate\Database\DetectsLostConnections;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -19,18 +23,112 @@ use Illuminate\Support\Facades\Redis;
 
 class AnimeDataPersistenceService
 {
+    use DetectsConcurrencyErrors, DetectsLostConnections;
+
+    /** Rows per INSERT: MySQL takes 65,535 values in one statement. */
+    private const ROWS_PER_WRITE = 500;
+
     public function __construct(private readonly AiringScheduleStore $airings) {}
 
     /**
      * Persist a batch of raw AniList media items in a single transaction.
      *
-     * @param  array<int, array>  $mediaItems  Raw AniList media arrays
-     * @return Collection<int, Anime>
+     * A title that can't be stored is left out and logged, so it doesn't hold up the 49 others
+     * and the pages after it (card 7127).
+     *
+     * @param  array<int, mixed>  $mediaItems  Raw AniList media arrays
+     * @return Collection<int, Anime> the stored titles, by AniList id
      */
     public function persistBatch(array $mediaItems): Collection
     {
-        $dtos = array_map(fn (array $media) => AnimeData::fromAniList($media), $mediaItems);
+        $dtos = $this->readable($mediaItems);
 
+        if ($dtos === []) {
+            return new EloquentCollection;
+        }
+
+        try {
+            return $this->persistTogether($dtos);
+        } catch (\Throwable $e) {
+            if ($this->isPassing($e)) {
+                throw $e;
+            }
+
+            Log::warning('A batch of titles could not be stored together, trying them one by one', [
+                'count' => count($dtos),
+                'error' => $e->getMessage(),
+            ]);
+
+            return $this->persistOneByOne($dtos, $e);
+        }
+    }
+
+    /**
+     * @param  array<int, mixed>  $mediaItems
+     * @return list<AnimeData>
+     */
+    private function readable(array $mediaItems): array
+    {
+        $dtos = [];
+
+        foreach ($mediaItems as $media) {
+            try {
+                $dto = AnimeData::fromAniList(is_array($media) ? $media : []);
+                $dtos[$dto->anilist_id] = $dto;
+            } catch (\Throwable $e) {
+                Log::error('Skipped a title from AniList that could not be read', [
+                    'anilist_id' => is_array($media) ? ($media['id'] ?? null) : null,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        return array_values($dtos);
+    }
+
+    /**
+     * @param  list<AnimeData>  $dtos
+     * @return Collection<int, Anime>
+     */
+    private function persistOneByOne(array $dtos, \Throwable $reason): Collection
+    {
+        $stored = new EloquentCollection;
+
+        foreach ($dtos as $dto) {
+            try {
+                $stored->put($dto->anilist_id, $this->persistDto($dto));
+            } catch (\Throwable $e) {
+                if ($this->isPassing($e)) {
+                    throw $e;
+                }
+
+                Log::error('Skipped a title from AniList that could not be stored', [
+                    'anilist_id' => $dto->anilist_id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        // Not one of several: that is a fault here, not in the data.
+        if ($stored->isEmpty() && count($dtos) > 1) {
+            throw $reason;
+        }
+
+        return $stored;
+    }
+
+    /** A lost connection or a lock: the same titles can be stored in a moment. */
+    private function isPassing(\Throwable $e): bool
+    {
+        return $this->causedByLostConnection($e) || $this->causedByConcurrencyError($e);
+    }
+
+    /**
+     * @param  list<AnimeData>  $dtos
+     * @return Collection<int, Anime>
+     */
+    private function persistTogether(array $dtos): Collection
+    {
         return DB::transaction(function () use ($dtos) {
             $animeModels = $this->upsertAnimeBatch($dtos);
             $animeMap = $animeModels->pluck('id', 'anilist_id');
@@ -54,8 +152,11 @@ class AnimeDataPersistenceService
      */
     public function persistSingle(array $mediaData): Anime
     {
-        $dto = AnimeData::fromAniList($mediaData);
+        return $this->persistDto(AnimeData::fromAniList($mediaData));
+    }
 
+    private function persistDto(AnimeData $dto): Anime
+    {
         $anime = DB::transaction(function () use ($dto) {
             $anime = $this->upsertSingleAnime($dto);
 
@@ -97,6 +198,9 @@ class AnimeDataPersistenceService
             $rows[] = $this->animeAttributes($dto);
         }
 
+        $rows = $this->withoutTakenMalIds($rows);
+        $rows = $this->withKnownAdultFlag($rows);
+
         // Preserve admin-rewritten synopses: keep the existing DB value
         // for any anime whose synopsis_rewritten_at is set.
         $anilistIds = array_column($rows, 'anilist_id');
@@ -114,24 +218,7 @@ class AnimeDataPersistenceService
             unset($row);
         }
 
-        // Handle mal_id duplicates: first attempt with mal_ids, retry without on conflict
-        try {
-            Anime::upsert($rows, ['anilist_id'], array_keys($rows[0]));
-        } catch (UniqueConstraintViolationException $e) {
-            if (str_contains($e->getMessage(), 'mal_id')) {
-                Log::warning('Batch upsert mal_id conflict, retrying with null mal_ids', [
-                    'count' => count($rows),
-                ]);
-                $rows = array_map(function ($row) {
-                    $row['mal_id'] = null;
-
-                    return $row;
-                }, $rows);
-                Anime::upsert($rows, ['anilist_id'], array_keys($rows[0]));
-            } else {
-                throw $e;
-            }
-        }
+        Anime::upsert($rows, ['anilist_id'], array_keys($rows[0]));
 
         $anilistIds = array_column($rows, 'anilist_id');
 
@@ -147,6 +234,83 @@ class AnimeDataPersistenceService
         });
 
         return $models;
+    }
+
+    /**
+     * A MyAnimeList id belongs to one title. When AniList gives it to two, the one that has it
+     * keeps it, and only the other goes without (card 7127). Checked before the write: MySQL
+     * would take the row with the same MyAnimeList id for the one to update.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array<string, mixed>>
+     */
+    private function withoutTakenMalIds(array $rows): array
+    {
+        $wanted = array_column($rows, 'mal_id');
+        $owners = Anime::whereIn('mal_id', array_values(array_filter($wanted)))->pluck('anilist_id', 'mal_id')->all();
+
+        foreach ($rows as &$row) {
+            if ($row['mal_id'] === null) {
+                continue;
+            }
+
+            $owner = $owners[$row['mal_id']] ??= $row['anilist_id'];
+            if ($owner !== $row['anilist_id']) {
+                Log::warning('Duplicate mal_id detected, set to null', [
+                    'anilist_id' => $row['anilist_id'],
+                    'mal_id' => $row['mal_id'],
+                    'belongs_to_anilist_id' => $owner,
+                ]);
+                $row['mal_id'] = null;
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * When AniList doesn't say if a title is for adults, what we know stays. A title we don't
+     * have counts as one until it does (card 7127).
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array<string, mixed>>
+     */
+    private function withKnownAdultFlag(array $rows): array
+    {
+        $unknown = array_column(array_filter($rows, fn (array $row) => $row['is_adult'] === null), 'anilist_id');
+        if ($unknown === []) {
+            return $rows;
+        }
+
+        $known = Anime::whereIn('anilist_id', $unknown)->pluck('is_adult', 'anilist_id');
+
+        return array_map(fn (array $row) => [
+            ...$row,
+            'is_adult' => $row['is_adult'] ?? (bool) $known->get($row['anilist_id'], true),
+        ], $rows);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $rows
+     */
+    private function insertRows(string $table, array $rows): void
+    {
+        foreach (array_chunk($rows, self::ROWS_PER_WRITE) as $chunk) {
+            DB::table($table)->insert($chunk);
+        }
+    }
+
+    /**
+     * @param  class-string<Model>  $model
+     * @param  list<array<string, mixed>>  $rows
+     * @param  list<string>  $uniqueBy
+     * @param  list<string>  $update
+     */
+    private function upsertRows(string $model, array $rows, array $uniqueBy, array $update): void
+    {
+        foreach (array_chunk($rows, self::ROWS_PER_WRITE) as $chunk) {
+            $model::upsert($chunk, $uniqueBy, $update);
+        }
     }
 
     /**
@@ -191,7 +355,7 @@ class AnimeDataPersistenceService
             // Delete existing and re-insert for the batch
             $affectedAnimeIds = array_unique(array_column($pivotRows, 'anime_id'));
             DB::table('anime_genre')->whereIn('anime_id', $affectedAnimeIds)->delete();
-            DB::table('anime_genre')->insert($pivotRows);
+            $this->insertRows('anime_genre', $pivotRows);
         }
     }
 
@@ -268,7 +432,7 @@ class AnimeDataPersistenceService
 
             $affectedAnimeIds = array_unique(array_column($pivotRows, 'anime_id'));
             DB::table('anime_studio')->whereIn('anime_id', $affectedAnimeIds)->delete();
-            DB::table('anime_studio')->insert($pivotRows);
+            $this->insertRows('anime_studio', $pivotRows);
         }
     }
 
@@ -310,7 +474,8 @@ class AnimeDataPersistenceService
                 'updated_at' => now(),
             ], array_values($characters));
 
-            Character::upsert(
+            $this->upsertRows(
+                Character::class,
                 $characterRows,
                 ['anilist_id'],
                 ['name_full', 'name_native', 'image_large', 'image_medium', 'description', 'gender', 'site_url', 'updated_at'],
@@ -336,7 +501,8 @@ class AnimeDataPersistenceService
                 'updated_at' => now(),
             ], array_values($people));
 
-            Person::upsert(
+            $this->upsertRows(
+                Person::class,
                 $personRows,
                 ['anilist_id'],
                 ['name_full', 'name_native', 'image_large', 'image_medium', 'gender', 'birthdate', 'site_url', 'updated_at'],
@@ -406,12 +572,8 @@ class AnimeDataPersistenceService
             DB::table('character_voice_actor')->whereIn('anime_id', $ids)->delete();
         }
 
-        if (! empty($animeCharacterRows)) {
-            DB::table('anime_character')->insert(array_values($animeCharacterRows));
-        }
-        if (! empty($voiceActorRows)) {
-            DB::table('character_voice_actor')->insert(array_values($voiceActorRows));
-        }
+        $this->insertRows('anime_character', array_values($animeCharacterRows));
+        $this->insertRows('character_voice_actor', array_values($voiceActorRows));
     }
 
     /**
@@ -473,13 +635,12 @@ class AnimeDataPersistenceService
             }
         }
 
-        if (! empty($rows)) {
-            Episode::upsert(
-                $rows,
-                ['anime_id', 'number'],
-                ['title', 'thumbnail_url', 'air_date', 'runtime_minutes', 'anilist_airing_id', 'site_url', 'source_site', 'updated_at'],
-            );
-        }
+        $this->upsertRows(
+            Episode::class,
+            $rows,
+            ['anime_id', 'number'],
+            ['title', 'thumbnail_url', 'air_date', 'runtime_minutes', 'anilist_airing_id', 'site_url', 'source_site', 'updated_at'],
+        );
     }
 
     /**
@@ -507,13 +668,7 @@ class AnimeDataPersistenceService
             }
         }
 
-        if (! empty($rows)) {
-            ExternalId::upsert(
-                $rows,
-                ['anime_id', 'platform'],
-                ['url', 'updated_at'],
-            );
-        }
+        $this->upsertRows(ExternalId::class, $rows, ['anime_id', 'platform'], ['url', 'updated_at']);
     }
 
     /**
@@ -599,7 +754,7 @@ class AnimeDataPersistenceService
 
     private function upsertSingleAnime(AnimeData $dto): Anime
     {
-        $attributes = $this->animeAttributes($dto);
+        [$attributes] = $this->withKnownAdultFlag([$this->animeAttributes($dto)]);
         unset($attributes['anilist_id']);
 
         // Preserve admin-rewritten synopses on re-sync.
@@ -768,12 +923,8 @@ class AnimeDataPersistenceService
         DB::table('anime_character')->where('anime_id', $anime->id)->delete();
         DB::table('character_voice_actor')->where('anime_id', $anime->id)->delete();
 
-        if (! empty($animeCharacterRows)) {
-            DB::table('anime_character')->insert(array_values($animeCharacterRows));
-        }
-        if (! empty($voiceActorRows)) {
-            DB::table('character_voice_actor')->insert(array_values($voiceActorRows));
-        }
+        $this->insertRows('anime_character', array_values($animeCharacterRows));
+        $this->insertRows('character_voice_actor', array_values($voiceActorRows));
     }
 
     private function upsertAiringSchedulesForAnime(Anime $anime, AnimeData $dto): void
@@ -809,7 +960,8 @@ class AnimeDataPersistenceService
             'updated_at' => now(),
         ], $dto->episodes_data);
 
-        Episode::upsert(
+        $this->upsertRows(
+            Episode::class,
             $rows,
             ['anime_id', 'number'],
             ['title', 'thumbnail_url', 'air_date', 'runtime_minutes', 'anilist_airing_id', 'site_url', 'source_site', 'updated_at'],

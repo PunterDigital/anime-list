@@ -2,6 +2,7 @@
 
 namespace App\DTOs;
 
+use App\Support\AniListValue;
 use Spatie\LaravelData\Data;
 
 class StudioEdgeData extends Data
@@ -11,16 +12,20 @@ class StudioEdgeData extends Data
         public readonly bool $is_main,
     ) {}
 
-    public static function fromAniList(array $edge): self
+    /** Null without an id or a name (card 7127). */
+    public static function fromAniList(array $edge): ?self
     {
-        return new self(
+        $id = AniListValue::id($edge['node']['id'] ?? null);
+        $name = trim(AniListValue::text($edge['node']['name'] ?? null) ?? '');
+
+        return $id === null || $name === '' ? null : new self(
             studio: new StudioData(
-                anilist_id: $edge['node']['id'],
-                name: $edge['node']['name'],
-                is_animation_studio: $edge['node']['isAnimationStudio'] ?? false,
-                website_url: $edge['node']['siteUrl'] ?? null,
+                anilist_id: $id,
+                name: $name,
+                is_animation_studio: ($edge['node']['isAnimationStudio'] ?? false) === true,
+                website_url: AniListValue::url($edge['node']['siteUrl'] ?? null),
             ),
-            is_main: $edge['isMain'] ?? false,
+            is_main: ($edge['isMain'] ?? false) === true,
         );
     }
 }

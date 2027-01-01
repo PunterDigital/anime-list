@@ -24,10 +24,12 @@ final class AirDates
      */
     public static function precisionOf(?array $date): ?string
     {
+        [$year, $month, $day] = self::parts($date);
+
         return match (true) {
-            ! isset($date['year']) => null,
-            ! isset($date['month']) => self::YEAR,
-            ! isset($date['day']) => self::MONTH,
+            $year === null => null,
+            $month === null => self::YEAR,
+            $day === null => self::MONTH,
             default => self::DAY,
         };
     }
@@ -39,9 +41,24 @@ final class AirDates
      */
     public static function firstDay(?array $date): ?Carbon
     {
-        return isset($date['year'])
-            ? Carbon::create($date['year'], $date['month'] ?? 1, $date['day'] ?? 1)
-            : null;
+        [$year, $month, $day] = self::parts($date);
+
+        return $year === null ? null : Carbon::create($year, $month ?? 1, $day ?? 1);
+    }
+
+    /**
+     * The parts that make a real date (card 7127). February 30th is some day in February.
+     *
+     * @param  array<string, mixed>|null  $date
+     * @return array{?int, ?int, ?int} year, month, day
+     */
+    private static function parts(?array $date): array
+    {
+        $year = AniListValue::int($date['year'] ?? null, 1000, 9999);
+        $month = $year === null ? null : AniListValue::int($date['month'] ?? null, 1, 12);
+        $day = $month === null ? null : AniListValue::int($date['day'] ?? null, 1, 31);
+
+        return [$year, $month, $day !== null && checkdate($month, $day, $year) ? $day : null];
     }
 
     /**

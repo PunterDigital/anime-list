@@ -19,6 +19,8 @@ defineOptions({ layout: AppLayout })
 
 const props = defineProps<{
     entries: ListEntryResource[]
+    /** Titles the export leaves out */
+    not_exported: number
 }>()
 
 const { addEpisode, offerUndo } = useListEntries(openEdit)
@@ -120,6 +122,9 @@ function onDeleted() {
                 </AppButton>
                 <a v-if="!isEmpty" :href="route('list.export')" class="text-sm text-gray-400 transition hover:text-gray-200">Export XML</a>
                 <Link v-if="!isEmpty" :href="route('import')" class="text-sm text-gray-400 transition hover:text-gray-200">Import</Link>
+                <p v-if="not_exported > 0" class="w-full text-xs text-gray-400" data-test="not-exported">
+                    The export is for MyAnimeList and leaves out {{ not_exported }} {{ not_exported === 1 ? 'title' : 'titles' }} it doesn't have.
+                </p>
             </div>
             <dl v-if="!isEmpty" class="flex w-full flex-wrap gap-x-2.5 gap-y-0.5 text-sm text-gray-400 sm:gap-x-5" data-test="list-stats">
                 <div v-for="stat in stats" :key="stat.label" class="flex gap-1 max-sm:text-xs" :title="stat.title">

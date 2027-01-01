@@ -76,11 +76,31 @@ class SyncPageDepthTest extends TestCase
         );
         app()->call([$job, 'handle']);
 
-        Queue::assertNotPushed(SyncAnimePage::class);
-
         $run->refresh();
         $this->assertSame(SyncRun::STATUS_COMPLETED, $run->status);
         $this->assertStringContainsString('page depth limit', $run->last_error);
+
+        // What is past the limit is covered by one full sweep (card 7127).
+        $full = SyncRun::where('mode', SyncRun::MODE_FULL)->sole();
+        Queue::assertPushed(SyncAnimePage::class, 1);
+        Queue::assertPushedOn('sync', SyncAnimePage::class, fn (SyncAnimePage $next) => $next->mode === SyncRun::MODE_FULL
+            && $next->page === 1
+            && $next->syncRunId === $full->id);
+    }
+
+    public function test_the_depth_limit_starts_no_second_full_sweep(): void
+    {
+        Queue::fake();
+        $run = app(SyncRunTracker::class)->start(SyncRun::MODE_INCREMENTAL);
+        app(SyncRunTracker::class)->start(SyncRun::MODE_FULL);
+        $this->fakeClient(
+            ['hasNextPage' => true, 'currentPage' => 10, 'lastPage' => 11, 'total' => 105],
+            [['id' => 1, 'updatedAt' => now()->timestamp]],
+        );
+
+        app()->call([new SyncAnimePage(page: 10, perPage: 10, mode: SyncRun::MODE_INCREMENTAL, updatedAtGreater: now()->subDay()->timestamp, syncRunId: $run->id), 'handle']);
+
+        Queue::assertNotPushed(SyncAnimePage::class);
     }
 
     public function test_a_page_within_the_depth_limit_still_chains_normally(): void

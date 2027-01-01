@@ -9,6 +9,7 @@ use App\Services\AniListPageDepth;
 use App\Services\AniListQueryBuilder;
 use App\Services\AnimeDataPersistenceService;
 use App\Services\SyncRunTracker;
+use App\Support\AniListValue;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -92,6 +93,12 @@ class SyncAnimePage implements ShouldQueue
     ): void {
         $run = $this->resolveRun($tracker);
 
+        if ($run->status === SyncRun::STATUS_SUPERSEDED) {
+            Log::info('SyncAnimePage stopped: a newer run took over', ['page' => $this->page, 'mode' => $this->mode]);
+
+            return;
+        }
+
         // A page past the depth limit is a 400 from AniList, not an empty
         // page. Nothing should dispatch one, but a payload queued before this
         // guard existed can still be retried from the failed table.
@@ -103,6 +110,7 @@ class SyncAnimePage implements ShouldQueue
             ]);
 
             $this->finalize($tracker, $run, $this->depthNotice());
+            $this->coverTheRest($tracker);
 
             return;
         }
@@ -158,7 +166,7 @@ class SyncAnimePage implements ShouldQueue
             throw new \RuntimeException("AniList response missing 'Page' key on page {$this->page}");
         }
 
-        $mediaItems = $pageData['media'] ?? [];
+        $mediaItems = AniListValue::rows($pageData['media'] ?? []);
         $pageInfo = $pageData['pageInfo'] ?? [];
 
         if (empty($mediaItems) && $this->page === 1) {
@@ -231,7 +239,7 @@ class SyncAnimePage implements ShouldQueue
         // AniList for a page it refuses to serve.
         $nextWindowStart = $this->mode === 'full' ? $this->highestId($mediaItems) : null;
 
-        if ($nextWindowStart !== null) {
+        if ($nextWindowStart !== null && $nextWindowStart > ($this->idGreater ?? 0)) {
             Log::info('Sync full sweep re-windowing at page depth limit', [
                 'pages_covered' => $absolutePage,
                 'id_greater' => $nextWindowStart,
@@ -255,6 +263,24 @@ class SyncAnimePage implements ShouldQueue
         ]);
 
         $this->finalize($tracker, $run, $this->depthNotice());
+        $this->coverTheRest($tracker);
+    }
+
+    /**
+     * Entries past the limit would stay unseen: the next run only looks at newer ones, and a long
+     * finished title is asked for twice a year by the stale refresh (card 7127). The full sweep has
+     * no such limit, so it goes over everything once.
+     */
+    private function coverTheRest(SyncRunTracker $tracker): void
+    {
+        if (! in_array($this->mode, [SyncRun::MODE_INCREMENTAL, SyncRun::MODE_FINISHED_INCREMENTAL], true)
+            || $tracker->hasRunInProgress(SyncRun::MODE_FULL)) {
+            return;
+        }
+
+        $run = $tracker->start(SyncRun::MODE_FULL);
+
+        self::dispatch(page: 1, perPage: $this->perPage, mode: SyncRun::MODE_FULL, syncRunId: $run->id)->onQueue('sync');
     }
 
     /**
@@ -330,7 +356,7 @@ class SyncAnimePage implements ShouldQueue
     private function highestId(array $mediaItems): ?int
     {
         $ids = array_filter(array_map(
-            static fn ($item) => isset($item['id']) ? (int) $item['id'] : null,
+            static fn ($item) => AniListValue::id($item['id'] ?? null),
             $mediaItems,
         ));
 
@@ -340,8 +366,9 @@ class SyncAnimePage implements ShouldQueue
     private function depthNotice(): string
     {
         return sprintf(
-            'Stopped at the AniList page depth limit (%d entries): the remaining, least recently updated entries are left to the stale-refresh sweep.',
+            'Stopped at the AniList page depth limit (%d entries): the remaining, least recently updated entries are left to the %s.',
             AniListPageDepth::limit(),
+            $this->mode === SyncRun::MODE_TARGETED ? 'stale-refresh sweep' : 'full sweep that follows',
         );
     }
 

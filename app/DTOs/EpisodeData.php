@@ -2,6 +2,7 @@
 
 namespace App\DTOs;
 
+use App\Support\AniListValue;
 use Carbon\Carbon;
 use Spatie\LaravelData\Data;
 
@@ -9,11 +10,11 @@ class EpisodeData extends Data
 {
     /**
      * Upper bound on episode numbers we will persist. Comfortably above the
-     * longest-running anime (Sazae-san sits in the thousands) while rejecting
+     * longest-running anime (Sazae-san has under 9,000 segments) while rejecting
      * the bogus values AniList occasionally returns, and capping the gap-fill
      * loop so a garbage `Media.episodes` count can't explode the insert.
      */
-    private const MAX_EPISODE_NUMBER = 50000;
+    public const MAX_EPISODE_NUMBER = 10000;
 
     public function __construct(
         public readonly int $number,
@@ -60,10 +61,8 @@ class EpisodeData extends Data
                 'number' => $num,
                 'title' => null,
                 'thumbnail_url' => null,
-                'air_date' => isset($node['airingAt'])
-                    ? Carbon::createFromTimestamp($node['airingAt'])
-                    : null,
-                'anilist_airing_id' => isset($node['id']) ? (int) $node['id'] : null,
+                'air_date' => AniListValue::time($node['airingAt'] ?? null),
+                'anilist_airing_id' => AniListValue::id($node['id'] ?? null),
                 'site_url' => null,
                 'source_site' => null,
             ];
@@ -71,7 +70,8 @@ class EpisodeData extends Data
 
         // Second pass: streaming episodes contribute title/thumbnail/url
         foreach ($streaming as $index => $ep) {
-            $num = self::parseEpisodeNumber($ep['title'] ?? null) ?? ($index + 1);
+            $title = AniListValue::text($ep['title'] ?? null, 500);
+            $num = self::parseEpisodeNumber($title) ?? ($index + 1);
             if (! self::isValidEpisodeNumber($num)) {
                 continue;
             }
@@ -86,10 +86,10 @@ class EpisodeData extends Data
                     'source_site' => null,
                 ];
             }
-            $byNumber[$num]['title'] = self::stripLeadingEpisodeLabel($ep['title'] ?? null);
-            $byNumber[$num]['thumbnail_url'] = $ep['thumbnail'] ?? null;
-            $byNumber[$num]['site_url'] = $ep['url'] ?? null;
-            $byNumber[$num]['source_site'] = $ep['site'] ?? null;
+            $byNumber[$num]['title'] = self::stripLeadingEpisodeLabel($title);
+            $byNumber[$num]['thumbnail_url'] = AniListValue::url($ep['thumbnail'] ?? null, 1024);
+            $byNumber[$num]['site_url'] = AniListValue::url($ep['url'] ?? null, 1024);
+            $byNumber[$num]['source_site'] = AniListValue::text($ep['site'] ?? null, 50);
         }
 
         // Third pass: fill gaps up to $totalEpisodes with unknown-air-date rows

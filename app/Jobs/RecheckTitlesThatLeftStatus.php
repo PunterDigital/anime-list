@@ -53,7 +53,7 @@ class RecheckTitlesThatLeftStatus implements ShouldQueue
 
     public function handle(AniListClient $client, AnimeDataPersistenceService $persistenceService): void
     {
-        $batchSize = max(1, (int) config('anilist.refresh.batch_size', 50));
+        $batchSize = min(50, max(1, (int) config('anilist.refresh.batch_size', 50)));
 
         $titles = Anime::query()
             ->where('status', $this->status)

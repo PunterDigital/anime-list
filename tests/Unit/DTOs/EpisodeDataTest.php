@@ -69,8 +69,8 @@ class EpisodeDataTest extends TestCase
             defaultDuration: null,
         );
 
-        $this->assertCount(50000, $episodes);
+        $this->assertCount(10000, $episodes);
         $this->assertSame(1, $episodes[0]->number);
-        $this->assertSame(50000, $episodes[count($episodes) - 1]->number);
+        $this->assertSame(10000, $episodes[count($episodes) - 1]->number);
     }
 }

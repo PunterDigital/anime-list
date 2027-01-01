@@ -10,6 +10,7 @@ use App\Services\AniListQueryBuilder;
 use App\Services\AnimeDataPersistenceService;
 use App\Services\AnimeRefreshPolicy;
 use App\Services\SyncRunTracker;
+use App\Support\AniListValue;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -71,8 +72,14 @@ class RefreshStaleAnimeBatch implements ShouldQueue
         $run = $tracker->find($this->syncRunId)
             ?? $tracker->start(SyncRun::MODE_STALE_REFRESH);
 
+        if ($run->status === SyncRun::STATUS_SUPERSEDED) {
+            Log::info('RefreshStaleAnimeBatch stopped: a newer run took over', ['batch' => $this->batchNumber]);
+
+            return;
+        }
+
         $staleDays = $this->staleDays ?? (int) config('anilist.refresh.stale_after_days', 30);
-        $batchSize = max(1, (int) config('anilist.refresh.batch_size', 50));
+        $batchSize = min(50, max(1, (int) config('anilist.refresh.batch_size', 50)));
         $maxBatches = max(1, $this->maxBatches ?? (int) config('anilist.refresh.max_batches_per_run', 200));
 
         $candidates = Anime::query()
@@ -82,7 +89,7 @@ class RefreshStaleAnimeBatch implements ShouldQueue
             ->orderByRaw('synced_at is null desc')
             ->orderBy('synced_at')
             ->limit($batchSize)
-            ->get(['id', 'anilist_id']);
+            ->get(['id', 'anilist_id', 'refresh_exclusion_reason']);
 
         if ($candidates->isEmpty()) {
             $tracker->complete($run);
@@ -121,23 +128,25 @@ class RefreshStaleAnimeBatch implements ShouldQueue
             $data,
         );
 
-        $mediaItems = $data['Page']['media'] ?? [];
-
-        $refreshed = collect();
-        if (! empty($mediaItems)) {
-            $refreshed = $persistenceService->persistBatch($mediaItems);
+        // An answer without a list says nothing about the titles (card 7127).
+        if (! is_array($data['Page']['media'] ?? null)) {
+            throw new \RuntimeException("AniList response missing 'Page.media' in stale refresh batch {$this->batchNumber}");
         }
 
-        // Anything AniList did not return no longer exists upstream, so no
-        // amount of re-fetching will ever update it. Flag those rows out of
-        // the sweep, otherwise the same batch is selected forever.
-        $returnedIds = collect($mediaItems)->pluck('id')->filter()->all();
-        $missingIds = $candidates
-            ->whereNotIn('anilist_id', $returnedIds)
-            ->pluck('id')
-            ->all();
+        $mediaItems = AniListValue::rows($data['Page']['media']);
+        $refreshed = $persistenceService->persistBatch($mediaItems);
 
-        $missingCount = $policy->exclude($missingIds, AnimeRefreshPolicy::REASON_MISSING_UPSTREAM);
+        // Whatever came back, these had their turn tonight: a title that is missing or can't be
+        // stored must not be picked again by the next batch, and the one after it.
+        Anime::whereIn('id', $candidates->pluck('id'))->toBase()->update(['refresh_tried_at' => now()]);
+
+        $returnedIds = collect($mediaItems)->pluck('id')->filter()->all();
+        Anime::whereIn('anilist_id', $returnedIds)->where('refresh_missing_count', '>', 0)->toBase()->update(['refresh_missing_count' => 0]);
+
+        // Anything AniList leaves out night after night no longer exists upstream, so no
+        // amount of re-fetching will ever update it. Those rows are flagged out of the sweep.
+        $missing = $candidates->whereNotIn('anilist_id', $returnedIds);
+        $missingCount = $policy->noteMissing($missing, $candidates->count());
         $settledCount = $policy->applyTo($refreshed);
 
         $remaining = Anime::query()->refreshable()->stale($staleDays)->count();
@@ -148,10 +157,10 @@ class RefreshStaleAnimeBatch implements ShouldQueue
             $this->batchNumber + (int) ceil($remaining / $batchSize),
         );
 
-        // Rows excluded as missing upstream count as handled: they left the
+        // Rows that didn't come back count as handled: they left tonight's
         // backlog too, and leaving them out would make processed + remaining
         // shrink over the run, so the progress readout would never reach 100%.
-        $handled = count($mediaItems) + $missingCount;
+        $handled = $candidates->count();
 
         $tracker->advance(
             run: $run,
@@ -164,7 +173,8 @@ class RefreshStaleAnimeBatch implements ShouldQueue
         Log::info('RefreshStaleAnimeBatch processed', [
             'batch' => $this->batchNumber,
             'requested' => $requestedIds->count(),
-            'refreshed' => count($mediaItems),
+            'refreshed' => $refreshed->count(),
+            'missing' => $missing->count(),
             'excluded_missing' => $missingCount,
             'excluded_settled' => $settledCount,
             'remaining' => $remaining,

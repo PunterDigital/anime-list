@@ -2,6 +2,7 @@
 
 namespace App\DTOs;
 
+use App\Support\AniListValue;
 use Spatie\LaravelData\Data;
 
 class ExternalLinkData extends Data
@@ -11,11 +12,14 @@ class ExternalLinkData extends Data
         public readonly ?string $url,
     ) {}
 
-    public static function fromAniList(array $link): self
+    /** Null when nothing says where it leads (card 7127). */
+    public static function fromAniList(array $link): ?self
     {
-        return new self(
-            platform: $link['site'] ?? 'Unknown',
-            url: $link['url'] ?? null,
+        $platform = trim(AniListValue::text($link['site'] ?? null, 30) ?? '');
+
+        return $platform === '' ? null : new self(
+            platform: $platform,
+            url: AniListValue::url($link['url'] ?? null),
         );
     }
 }

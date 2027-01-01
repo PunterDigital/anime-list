@@ -7,6 +7,7 @@ use App\Models\Anime;
 use App\Models\Studio;
 use App\Services\FeatureFlagService;
 use App\Support\LastPage;
+use App\Support\QueryText;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -67,7 +68,7 @@ class StudioController extends Controller
     private function renderIndex(Request $request, string $kind): Response
     {
         $isAnimationStudio = $kind === 'studio';
-        $search = trim((string) $request->query('search', ''));
+        $search = QueryText::from($request, 'search');
 
         $query = Studio::query()
             ->where('is_animation_studio', $isAnimationStudio)

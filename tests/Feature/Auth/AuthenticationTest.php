@@ -176,4 +176,19 @@ class AuthenticationTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->defaultCookies = [];
     }
+
+    /** Card 7140: what the browser keeps in its history. */
+    public function test_pages_of_a_signed_in_person_are_encrypted_in_the_history_until_they_sign_out(): void
+    {
+        $this->assertArrayNotHasKey('encryptHistory', $this->get('/terms')->viewData('page'));
+
+        $this->actingAs(User::factory()->create());
+        $this->assertTrue($this->get('/terms')->viewData('page')['encryptHistory']);
+
+        $this->post('/logout')->assertRedirect('/');
+        $page = $this->get('/terms')->viewData('page');
+        $this->assertTrue($page['clearHistory']);
+        $this->assertArrayNotHasKey('encryptHistory', $page);
+        $this->assertArrayNotHasKey('clearHistory', $this->get('/terms')->viewData('page'));
+    }
 }

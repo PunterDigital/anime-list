@@ -38,6 +38,9 @@ class AccountDeletionService
                 'closed_by_admin' => $byAdmin,
                 ...$this->endOtherSessions($user, $password),
             ])->save();
+            // Nothing that had access has it again when the account comes back (card 7121).
+            $user->tokens()->delete();
+            ConnectedApps::disconnectAll($user);
 
             $user->delete();
         });

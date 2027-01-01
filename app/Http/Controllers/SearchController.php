@@ -31,7 +31,7 @@ class SearchController extends Controller
 
     public function __invoke(Request $request): JsonResponse
     {
-        $query = trim($request->string('q'));
+        $query = is_string($request->input('q')) ? trim($request->input('q')) : '';
 
         if (mb_strlen($query) < 2 || mb_strlen($query) > 200) {
             return response()->json(['data' => [], 'query' => $query, 'total' => 0]);

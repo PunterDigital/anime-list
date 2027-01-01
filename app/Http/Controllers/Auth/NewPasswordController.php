@@ -9,6 +9,7 @@ use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
@@ -46,18 +47,22 @@ class NewPasswordController extends Controller
         $status = Password::reset(
             [...$data, 'email' => Str::lower($data['email'])],
             function (User $user, string $password) use (&$hadPasskeys): void {
-                $user->forceFill([
-                    'password' => $password,
-                    'remember_token' => Str::random(60),
-                ])->save();
+                // All of it or nothing (card 7121): after an error the link can be used again.
+                $hadPasskeys = DB::transaction(function () use ($user, $password): bool {
+                    $user->forceFill([
+                        'password' => $password,
+                        'remember_token' => Str::random(60),
+                    ])->save();
 
-                // Signed-in browsers end through AuthenticateSession (the
-                // password hash changed); API tokens are revoked here (card 5529).
-                $user->tokens()->delete();
-                // A passkey signs in without the password, so one that someone else added
-                // would survive the reset (card 7109).
-                $hadPasskeys = $user->passkeys()->delete() > 0;
-                ConnectedApps::disconnectAll($user);
+                    // Signed-in browsers end through AuthenticateSession (the
+                    // password hash changed); API tokens are revoked here (card 5529).
+                    $user->tokens()->delete();
+                    ConnectedApps::disconnectAll($user);
+
+                    // A passkey signs in without the password, so one that someone else added
+                    // would survive the reset (card 7109).
+                    return $user->passkeys()->delete() > 0;
+                });
 
                 event(new PasswordReset($user));
             }
@@ -73,6 +78,7 @@ class NewPasswordController extends Controller
         // The link also works in a browser that is still signed in: start clean there.
         Auth::guard('web')->logout();
         $request->session()->invalidate();
+        Inertia::clearHistory();
         $request->session()->regenerateToken();
 
         return redirect()->route('login')

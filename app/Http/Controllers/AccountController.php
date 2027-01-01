@@ -32,7 +32,7 @@ class AccountController extends Controller
     public function close(Request $request): RedirectResponse
     {
         $user = $this->closableUser($request);
-        $request->validate(['password' => ['required', 'string', 'current_password']]);
+        $request->validate(['password' => ['bail', 'required', 'string', 'current_password']]);
 
         $this->closeAndSignOut($request, $user, $request->string('password')->toString());
 
@@ -132,6 +132,7 @@ class AccountController extends Controller
         $this->accounts->close($user, $password);
 
         $request->session()->invalidate();
+        Inertia::clearHistory();
         $request->session()->regenerateToken();
         $request->session()->flash('status', 'success');
         $request->session()->flash(

@@ -43,7 +43,7 @@ class ReadList extends Tool
             'title' => ['nullable', 'string', 'max:200'],
             'airing_status' => ['nullable', 'string', Rule::in(self::AIRING)],
             'max_episodes' => ['nullable', 'integer', 'min:1'],
-            'page' => ['nullable', 'integer', 'min:1'],
+            'page' => ['nullable', 'integer', 'min:1', 'max:100000'],
         ]);
 
         /** @var User $user */

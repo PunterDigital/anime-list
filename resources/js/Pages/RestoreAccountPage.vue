@@ -37,7 +37,7 @@ const { throttle } = useFormErrors(form)
             <strong>{{ erased_on }}</strong>.
         </p>
         <p class="text-gray-300">
-            Bringing it back restores your list, scores, notes, playlists, passkeys and API tokens. If your list was public, it is public again.
+            Bringing it back restores your list, scores, notes, playlists and passkeys. If your list was public, it is public again. API tokens, the Chrome extension and connected AI apps have to be set up again.
         </p>
         <p v-if="throttle" role="alert" class="text-red-400 text-sm">{{ throttle }}</p>
         <div class="flex flex-wrap gap-3">

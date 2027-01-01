@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Person;
 use App\Services\FeatureFlagService;
 use App\Support\LastPage;
+use App\Support\QueryText;
 use App\Support\ShareTags;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -27,7 +28,7 @@ class PeopleController extends Controller
     {
         $this->ensureFeatureEnabled($request);
 
-        $search = trim((string) $request->query('search', ''));
+        $search = QueryText::from($request, 'search');
 
         // Card 5717: role_count (roles on listable anime) is stored and
         // refreshed hourly by people:refresh-role-counts; counting it here

@@ -25,6 +25,10 @@ class HandleInertiaRequests extends Middleware
 
     public function share(Request $request): array
     {
+        // The browser keeps the pages of someone signed in encrypted in its history (card 7140).
+        // Signing out throws the key away (Inertia::clearHistory()), so Back can't show them to the next person.
+        Inertia::encryptHistory($request->user() !== null || config('inertia.history.encrypt', false));
+
         return [
             ...parent::share($request),
             'auth' => [
@@ -49,7 +53,6 @@ class HandleInertiaRequests extends Middleware
             'flash' => Inertia::always([
                 'message' => $request->hasSession() ? $request->session()->get('message') : null,
                 'status' => $request->hasSession() ? $request->session()->get('status') : null,
-                'newApiToken' => $request->hasSession() ? $request->session()->get('newApiToken') : null,
             ]),
             // Only the ones that are on: useFeature() reads a missing one as off.
             'features' => fn () => array_filter(app(FeatureFlagService::class)->allForUser($request->user())),

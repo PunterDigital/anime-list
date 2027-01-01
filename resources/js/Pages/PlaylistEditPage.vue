@@ -12,6 +12,7 @@ import AppToggleSwitch from '@/Components/ui/AppToggleSwitch.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import { useAnimeSearch } from '@/composables/useAnimeSearch'
 import { useToast } from '@/composables/useToast'
+import { isHttpError } from '@/lib/http'
 
 defineOptions({ layout: AppLayout })
 
@@ -40,8 +41,10 @@ function displayTitle(anime: { title_english: string | null; title_romaji: strin
 
 const toast = useToast()
 
-function failed(detail: string) {
-    toast.add({ severity: 'error', summary: "Couldn't save", detail, life: 6000, key: 'playlist-error' })
+/** `detail`, or what the server says is wrong with it, such as a full playlist (card 7112). */
+function failed(detail: string, error?: unknown) {
+    const refused = isHttpError(error) && error.response.status === 422 ? error.response.data?.message : null
+    toast.add({ severity: 'error', summary: "Couldn't save", detail: refused || detail, life: 6000, key: 'playlist-error' })
 }
 
 // Title, description and Public need the Save button; everything below it saves by itself
@@ -77,8 +80,8 @@ async function savePlaylist() {
             savedDetails.value = sent
             detailsSaved.value = true
         }
-    } catch {
-        failed(isNew.value ? "The playlist wasn't created. Try again." : 'Your changes are still here. Try again.')
+    } catch (error) {
+        failed(isNew.value ? "The playlist wasn't created. Try again." : 'Your changes are still here. Try again.', error)
     } finally {
         saving.value = false
     }
@@ -141,8 +144,8 @@ async function addAnime(anime: AnimeCard) {
         // Added again by hand: Undo would be refused as a double.
         if (undo.value?.item.anime.id === anime.id) undo.value = null
         searchQuery.value = ''
-    } catch {
-        failed(`${displayTitle(anime)} wasn't added. Try again.`)
+    } catch (error) {
+        failed(`${displayTitle(anime)} wasn't added. Try again.`, error)
     } finally {
         adding.value = null
     }

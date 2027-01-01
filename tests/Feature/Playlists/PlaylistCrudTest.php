@@ -194,4 +194,43 @@ class PlaylistCrudTest extends TestCase
 
         $this->actingAs($other)->get("/playlist/{$playlist->slug}")->assertForbidden();
     }
+
+    /** Card 7112. */
+    public function test_an_account_and_a_playlist_can_be_full(): void
+    {
+        $user = User::factory()->create();
+        $playlist = Playlist::factory()->for($user)->create();
+        Playlist::insert(array_map(fn (int $n) => ['user_id' => $user->id, 'title' => "P {$n}", 'slug' => "p-{$n}", 'is_public' => false], range(2, Playlist::MAX_PER_USER)));
+        $this->actingAs($user);
+
+        $this->postJson('/api/playlists', ['title' => 'One too many'])->assertJsonValidationErrors(['title' => 'Delete one to make room']);
+        Playlist::where('slug', 'p-2')->firstOrFail()->delete();
+        $this->postJson('/api/playlists', ['title' => 'Fits now'])->assertCreated();
+
+        $anime = Anime::factory()->create();
+        Anime::insert(array_map(fn (int $n) => ['anilist_id' => 900000 + $n, 'title_romaji' => "A {$n}", 'slug' => "a-{$n}"], range(1, Playlist::MAX_ITEMS)));
+        $ids = Anime::where('anilist_id', '>', 900000)->pluck('id');
+        $playlist->items()->insert($ids->map(fn (int $id, int $i) => ['playlist_id' => $playlist->id, 'anime_id' => $id, 'position' => $i + 1])->all());
+
+        $this->postJson("/api/playlists/{$playlist->id}/items", ['anime_id' => $anime->id])->assertJsonValidationErrors(['anime_id' => 'the most it can hold']);
+    }
+
+    public function test_the_overview_has_pages_and_reads_only_the_covers_it_shows(): void
+    {
+        $user = User::factory()->create();
+        Playlist::factory()->for($user)->count(25)->create(['created_at' => now()->subDay()]);
+        $newest = Playlist::factory()->for($user)->create();
+        foreach (range(1, 5) as $position) {
+            $newest->items()->create(['anime_id' => Anime::factory()->create(['cover_image_medium' => "https://img.test/{$position}.jpg"])->id, 'position' => $position]);
+        }
+        $this->actingAs($user);
+
+        $this->get('/playlists')->assertInertia(fn ($page) => $page
+            ->has('playlists.data', 24)
+            ->where('playlists.data.0.item_count', 5)
+            ->where('playlists.data.0.cover_images', ['https://img.test/1.jpg', 'https://img.test/2.jpg', 'https://img.test/3.jpg'])
+            ->where('playlists.meta.total', 26));
+        $this->get('/playlists?page=2')->assertInertia(fn ($page) => $page->has('playlists.data', 2));
+        $this->get('/playlists?page=3')->assertRedirect(url('/playlists?page=2'));
+    }
 }

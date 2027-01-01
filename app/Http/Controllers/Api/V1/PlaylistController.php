@@ -30,7 +30,6 @@ class PlaylistController extends Controller
         $request->validate($this->pageRules());
 
         $page = $this->playlists->ownedBy($request->user())
-            ->orderByDesc('id')
             ->paginate($this->perPage($request));
 
         return response()->json($this->pageOf($page, PlaylistCardResource::collection($page->items())->resolve($request)));

@@ -183,11 +183,14 @@ as `php <that dir>/composer/composer.phar`.
   when the default guard isn't the session guard: `/api/v1` is in the web group and
   `auth:sanctum` makes Sanctum's RequestGuard the default, where the base class 500s on
   `viaRemember()`) signs other browsers out after a password change or reset; both also revoke
-  every API token. A new email address needs `current_password`; adding a passkey needs a
+  every API token, in one transaction with the new password (card 7121), and so does closing an account. A new email address needs `current_password`; adding a passkey needs a
   password confirmed in the last 3 h (`POST /settings/confirm-password`, then the
   `password.recent` middleware answers 423 without it). Tokens unused for 180 days are refused
   (`App\Support\ApiTokenLifetime`, Sanctum's `authenticateAccessTokensUsing`) and deleted daily
-  (`api-tokens:prune-unused`). On-demand AniList fetches (`/anime/al/{id}` for a title not in
+  (`api-tokens:prune-unused`). A new token is only in the JSON answer that makes it, never in the session or a page prop, and
+  Inertia's history is encrypted for signed-in pages (`HandleInertiaRequests`): whatever signs someone out calls
+  `Inertia::clearHistory()` after `session()->invalidate()`, and code that reads `window.history.state.page` finds an
+  `ArrayBuffer` (card 7140). On-demand AniList fetches (`/anime/al/{id}` for a title not in
   the DB) are capped at 10 a minute per IP and 30 for the site. MAL imports (card 7120) are refused over
   25 MB unzipped, 20,000 titles, any encoding but UTF-8 or any DOCTYPE (checked before text is read); one import asks AniList for
   1,000 titles at most, 10 uploads and 10 imports per person in 10 minutes, one preview kept. Import logs hold counts, never titles. `app.blade.php` sends a Consent Mode default
@@ -414,7 +417,7 @@ as `php <that dir>/composer/composer.phar`.
   detail cover. E2E: `lighter-pages.spec.ts` on the seeded `kumo-e2e-show` (Kumo Genre/Studio).
 - Big lists (card 5718): My List and the public list draw 120 entries at a time with a "Show
   more" button (`composables/useRenderLimit.ts`; SSR renders the first slice). The tabs, filters,
-  sort and stats still use every entry, so the page still gets the whole list, as
+  sort and stats still use every entry, so My List still gets the whole list (the public one: card 7112), as
   `ListPageEntryResource` (only the anime fields those pages use). `/api/v1/list` pages only when
   asked (`page`/`per_page`, max 500, default 100, with `meta`); without them it returns the whole
   list with the full card, as older extension versions expect. A 2,000-entry public list went
@@ -526,6 +529,10 @@ as `php <that dir>/composer/composer.phar`.
   and other pictures are in the control repo, `ops/anitrack-mascot/`. Her pictures on the site are in `public/shiori/` (card 7082, no flag, Shay's choice):
   the 404 page, and `ShioriBanner.vue` on home (by date) and /seasonal (by season). `App\Support\ShioriPicture` picks the name. A new
   picture gets a new file name.
+- Text from the address goes through `App\Support\QueryText` (an array counts as nothing typed), and `InputTypesTest` has a table of
+  odd input for every page and form: add yours (card 7112). `current_password` needs `bail`, or an array reaches the hasher. Limits: 200
+  playlists an account, 500 titles a playlist (`Playlist::MAX_*`). A public list sends 500 titles and the page fetches the rest
+  (`/user/{name}/list/entries`); `/api/v1/list` without paging stays whole for the extension.
 - Playlists (card 6675): the slug is made once, so a rename keeps the address. Title, description and Public need Save; the items
   save by themselves, one request after the other (`saveItems` in `PlaylistEditPage.vue`), since a new order has to match the items.
   E2E: `playlists.spec.ts` as `playlist-e2e`.

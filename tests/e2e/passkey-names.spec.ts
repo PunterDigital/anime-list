@@ -126,11 +126,21 @@ test('copying a new API token says so', async ({ page, context }) => {
     await page.goto('/settings');
     await page.getByPlaceholder('e.g. Chrome Extension — Work Laptop').fill('Copy test');
     await page.getByRole('button', { name: 'Create Token' }).click();
-    const token = await page.locator('code').textContent();
-    await page.getByRole('button', { name: 'Copy', exact: true }).click();
+    const token = await page.locator('code').filter({ hasText: /^\d+\|/ }).textContent();
+    // The second one copies the address for AI apps.
+    await page.getByRole('button', { name: 'Copy', exact: true }).first().click();
     await expect(page.getByRole('button', { name: 'Copied', exact: true })).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(token);
-    await expect(page.getByRole('button', { name: 'Copy', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Copy', exact: true })).toHaveCount(2);
+    await expect(page.getByText('Copy test')).toHaveCount(2);
+
+    // Card 7140: what the browser remembers of this page can't be read, and Back after signing out asks for the login.
+    expect(await page.evaluate(() => window.history.state.page instanceof ArrayBuffer)).toBe(true);
+    await page.getByRole('link', { name: 'developer docs' }).click();
+    await expect(page).toHaveURL(/\/developers$/);
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'API Tokens' })).toBeVisible();
+    await expect(page.getByText(token!)).toHaveCount(0);
 
     expect(errors).toEqual([]);
 });

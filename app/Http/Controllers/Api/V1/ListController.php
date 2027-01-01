@@ -32,7 +32,7 @@ class ListController extends Controller
             'status' => ['nullable', 'string', Rule::in(UserAnimeList::STATUSES)],
             // Card 5718: optional paging. Without page/per_page the whole list
             // comes back as before, so older extension versions keep working.
-            'page' => ['nullable', 'integer', 'min:1'],
+            'page' => ['nullable', 'integer', 'min:1', 'max:100000'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:'.self::MAX_PER_PAGE],
         ]);
 

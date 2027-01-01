@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\UserAnimeList;
 use App\Services\UserListService;
 use App\Support\ShareTags;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -92,5 +93,15 @@ class ProfileController extends Controller
             'is_public' => true,
             ...$data,
         ]);
+    }
+
+    /** The rest of a long public list (card 7112), which the page asks for after it opened. */
+    public function listEntries(Request $request, User $user, UserListService $listService): JsonResponse
+    {
+        abort_unless($user->list_is_public, 404);
+
+        $page = (int) $request->validate(['page' => ['required', 'integer', 'min:1', 'max:1000']])['page'];
+
+        return response()->json(['entries' => $listService->publicListPage($user, $request->user(), $page)->resolve($request)]);
     }
 }

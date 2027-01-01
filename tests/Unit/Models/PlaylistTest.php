@@ -6,6 +6,7 @@ use App\Models\Anime;
 use App\Models\Playlist;
 use App\Models\PlaylistItem;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class PlaylistTest extends TestCase
@@ -82,5 +83,22 @@ class PlaylistTest extends TestCase
         $playlist->delete();
 
         $this->assertSoftDeleted('playlists', ['id' => $playlist->id]);
+    }
+
+    /** Card 7112: a title that many playlists have, and one that doesn't fit the column as a slug. */
+    public function test_a_slug_takes_one_query_and_always_fits(): void
+    {
+        $user = User::factory()->create();
+        Playlist::factory()->for($user)->count(10)->create(['title' => 'Favourites']);
+        $this->assertDatabaseHas('playlists', ['slug' => 'favourites-10']);
+
+        DB::enableQueryLog();
+        $next = Playlist::factory()->for($user)->create(['title' => 'Favourites']);
+        $this->assertCount(2, DB::getQueryLog());
+        $this->assertMatchesRegularExpression('/^favourites-[a-z0-9]{8}$/', $next->slug);
+
+        $long = Playlist::factory()->for($user)->count(2)->create(['title' => str_repeat('ß', 255)]);
+        $this->assertSame(240, strlen($long[0]->slug));
+        $this->assertSame($long[0]->slug.'-2', $long[1]->slug);
     }
 }

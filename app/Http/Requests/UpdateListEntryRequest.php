@@ -30,8 +30,9 @@ class UpdateListEntryRequest extends FormRequest
             'notes' => ['nullable', 'string', 'max:2000'],
             'is_private' => ['boolean'],
             'is_rewatching' => ['boolean'],
-            'rewatch_count' => ['nullable', 'integer', 'min:0'],
-            'tags' => ['nullable', 'array'],
+            // The most the column holds (card 7112).
+            'rewatch_count' => ['nullable', 'integer', 'min:0', 'max:65535'],
+            'tags' => ['nullable', 'array', 'max:20'],
             'tags.*' => ['string', 'max:50'],
         ];
     }

@@ -45,3 +45,31 @@ test('a long public list draws one slice, shows more on request, and filters and
     await expect(page.getByRole('link', { name: 'Shelf E2E 125' })).toHaveCount(0);
     expect(errors).toEqual([]);
 });
+
+// Card 7112: a list of more than 500 titles comes in parts. Here the server's 125 are cut in two.
+test('the rest of a very long list loads after the page, and can be tried again', async ({ page }) => {
+    let rest: unknown[] = [];
+    await page.route('**/user/shelf-e2e/list', async (route) => {
+        if (!route.request().headers()['x-inertia']) return route.continue();
+        const response = await route.fetch();
+        const body = await response.json();
+        rest = body.props.entries.splice(100);
+        await route.fulfill({ response, json: body });
+    });
+    let working = false;
+    await page.route('**/user/shelf-e2e/list/entries?page=2', (route) =>
+        working ? route.fulfill({ json: { entries: rest } }) : route.fulfill({ status: 503, json: {} }));
+
+    await page.goto('/user/shelf-e2e');
+    await page.locator('a[href$="/user/shelf-e2e/list"]').first().click();
+    await expect(page.getByText("The rest of the list didn't load.")).toBeVisible();
+    await expect(rows(page)).toHaveCount(100);
+    await expect(page.getByRole('button', { name: /^All/ })).toContainText('125');
+
+    working = true;
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(rows(page)).toHaveCount(120);
+    await expect(page.getByText("The rest of the list didn't load.")).toHaveCount(0);
+    await page.getByRole('combobox', { name: 'Sort' }).selectOption('title');
+    await expect(rows(page).first()).toContainText('Shelf E2E 001');
+});

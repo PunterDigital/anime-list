@@ -44,6 +44,7 @@ class UpdateProfileRequest extends FormRequest
             ],
             // A new email address needs the current password (card 5529).
             'current_password' => [
+                'bail',
                 Rule::requiredIf(fn () => $this->changesEmail()),
                 'nullable',
                 'string',
@@ -64,6 +65,9 @@ class UpdateProfileRequest extends FormRequest
 
     private function changesEmail(): bool
     {
-        return mb_strtolower(trim((string) $this->input('email'))) !== mb_strtolower((string) $this->user()->email);
+        // Anything but text is refused by the rules for the email itself.
+        $email = $this->input('email');
+
+        return mb_strtolower(trim(is_string($email) ? $email : '')) !== mb_strtolower((string) $this->user()->email);
     }
 }

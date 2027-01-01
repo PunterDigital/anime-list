@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -85,22 +86,26 @@ class SettingsController extends Controller
     {
         $user = $request->user();
 
-        $user->forceFill([
-            'password' => $request->validated('password'),
-            // Ends "Keep me signed in" in every browser (card 6689), and a reset link
-            // that is still open.
-            'remember_token' => Str::random(60),
-        ])->save();
-        Password::deleteToken($user);
+        // All of it or nothing (card 7121): a new password with an old token still working would
+        // look like everything else was signed out.
+        $revoked = DB::transaction(function () use ($user, $request): int {
+            $user->forceFill([
+                'password' => $request->validated('password'),
+                // Ends "Keep me signed in" in every browser (card 6689), and a reset link
+                // that is still open.
+                'remember_token' => Str::random(60),
+            ])->save();
+            Password::deleteToken($user);
+            ConnectedApps::disconnectAll($user);
+
+            return $user->tokens()->delete();
+        });
         app(AuditTrail::class)->account('password.changed', $user->id);
 
         // This browser keeps the choice it made: its cookie holds the old password's hash.
         if ($request->hasCookie(Auth::guard('web')->getRecallerName())) {
             Auth::guard('web')->login($user, remember: true);
         }
-
-        $revoked = $user->tokens()->delete();
-        ConnectedApps::disconnectAll($user);
 
         $message = 'Password updated. You were signed out on your other devices';
 
@@ -114,7 +119,7 @@ class SettingsController extends Controller
     public function confirmPassword(Request $request): JsonResponse
     {
         $request->validate([
-            'password' => ['required', 'string', 'current_password'],
+            'password' => ['bail', 'required', 'string', 'current_password'],
         ]);
 
         $request->session()->passwordConfirmed();
@@ -124,10 +129,11 @@ class SettingsController extends Controller
 
     /**
      * Mint a new Sanctum personal access token for the authenticated user.
-     * The plain-text token is flashed to the session so the UI can display
-     * it once — it's unrecoverable afterwards.
+     * The plain-text token is only in this answer (card 7140): it isn't kept in
+     * the session, and the page doesn't get it as a prop, which the browser would
+     * keep in its history.
      */
-    public function createApiToken(CreateApiTokenRequest $request): RedirectResponse
+    public function createApiToken(CreateApiTokenRequest $request): JsonResponse
     {
         abort_unless($this->flags->active('public-api', $request->user()), 403);
 
@@ -138,13 +144,10 @@ class SettingsController extends Controller
             'last_used_user_agent' => mb_substr((string) $request->userAgent(), 0, 500),
         ])->saveQuietly();
 
-        return back()
-            ->with('message', 'API token created.')
-            ->with('newApiToken', [
-                'id' => $new->accessToken->id,
-                'name' => $new->accessToken->name,
-                'plain_text' => $new->plainTextToken,
-            ]);
+        return response()->json([
+            'name' => $new->accessToken->name,
+            'plain_text' => $new->plainTextToken,
+        ], 201, ['Cache-Control' => 'no-store, private']);
     }
 
     public function destroyApiToken(Request $request, int $token): RedirectResponse

@@ -155,7 +155,8 @@ class AccountDeletionTest extends TestCase
     public function test_signing_in_within_the_14_days_offers_to_bring_everything_back(): void
     {
         $user = $this->fullAccount('regretful');
-        $before = $this->rowsOf($user);
+        // Everything but the API tokens (card 7121).
+        $before = [...$this->rowsOf($user), 'personal_access_tokens' => 0];
         $this->travelTo('2026-12-25 12:00:00');
         app(AccountDeletionService::class)->close($user, 'password');
 
@@ -464,4 +465,18 @@ class AccountDeletionTest extends TestCase
 
     /** @var array<int, list<int>> */
     private array $playlistIds = [];
+
+    /** Card 7121: what had access doesn't have it again after coming back. */
+    public function test_closing_ends_the_api_tokens_and_connected_apps_for_good(): void
+    {
+        $user = $this->fullAccount('connected');
+        $accounts = app(AccountDeletionService::class);
+
+        $accounts->close($user);
+        $this->assertSame(0, $user->tokens()->count());
+        $this->assertSame(0, DB::table('oauth_access_tokens')->where('user_id', $user->id)->where('revoked', false)->count());
+
+        $this->assertNotNull($accounts->restore($user->id));
+        $this->assertSame(0, $user->tokens()->count());
+    }
 }

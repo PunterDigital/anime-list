@@ -9,10 +9,13 @@ use App\Models\UserAnimeList;
 use App\Services\AniListClient;
 use App\Services\MalImportService;
 use App\Support\ApiTokenLifetime;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Pennant\Feature;
 use Mockery;
+use RuntimeException;
 use Tests\TestCase;
 
 /**
@@ -256,5 +259,54 @@ class SecurityHardeningTest extends TestCase
         $this->assertSame('alex@example.com', $second->fresh()->email);
 
         $this->patch(route('settings.profile'), ['username' => 'alex_one'] + $profile)->assertSessionHasErrors('username');
+    }
+
+    /** Card 7121: with the tokens still there, the old password stays too. */
+    public function test_a_new_password_and_the_revoked_tokens_are_saved_together(): void
+    {
+        $user = User::factory()->create();
+        $user->createToken('Extension');
+        $old = $user->getAuthPassword();
+        $this->failWhenTokensAreDeleted();
+
+        $this->actingAs($user)->patch(route('settings.password'), [
+            'current_password' => 'password',
+            'password' => 'a-new-password',
+            'password_confirmation' => 'a-new-password',
+        ])->assertServerError();
+
+        $this->assertSame($old, $user->fresh()->getAuthPassword());
+        $this->assertSame(1, $user->tokens()->count());
+    }
+
+    public function test_a_reset_that_fails_changes_nothing_and_the_link_works_again(): void
+    {
+        $user = User::factory()->create();
+        $user->createToken('Extension');
+        $old = $user->getAuthPassword();
+        $link = Password::createToken($user);
+        $reset = ['token' => $link, 'email' => $user->email, 'password' => 'a-new-password', 'password_confirmation' => 'a-new-password'];
+        $fails = $this->failWhenTokensAreDeleted();
+
+        $this->post('/reset-password', $reset)->assertServerError();
+        $this->assertSame($old, $user->fresh()->getAuthPassword());
+        $this->assertSame(1, $user->tokens()->count());
+
+        $fails->on = false;
+        $this->post('/reset-password', $reset)->assertRedirect(route('login'));
+        $this->assertNotSame($old, $user->fresh()->getAuthPassword());
+        $this->assertSame(0, $user->tokens()->count());
+    }
+
+    private function failWhenTokensAreDeleted(): object
+    {
+        $state = (object) ['on' => true];
+        DB::listen(function ($query) use ($state): void {
+            if ($state->on && preg_match('/^delete from .?personal_access_tokens/', $query->sql)) {
+                throw new RuntimeException('The database went away.');
+            }
+        });
+
+        return $state;
     }
 }

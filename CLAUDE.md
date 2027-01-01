@@ -183,7 +183,7 @@ as `php <that dir>/composer/composer.phar`.
   when the default guard isn't the session guard: `/api/v1` is in the web group and
   `auth:sanctum` makes Sanctum's RequestGuard the default, where the base class 500s on
   `viaRemember()`) signs other browsers out after a password change or reset; both also revoke
-  every API token. A new email address needs `current_password`; adding a passkey needs a
+  every API token, in one transaction with the new password (card 7121), and so does closing an account. A new email address needs `current_password`; adding a passkey needs a
   password confirmed in the last 3 h (`POST /settings/confirm-password`, then the
   `password.recent` middleware answers 423 without it). Tokens unused for 180 days are refused
   (`App\Support\ApiTokenLifetime`, Sanctum's `authenticateAccessTokensUsing`) and deleted daily

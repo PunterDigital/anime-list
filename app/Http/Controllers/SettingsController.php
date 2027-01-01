@@ -11,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -84,21 +85,25 @@ class SettingsController extends Controller
     {
         $user = $request->user();
 
-        $user->forceFill([
-            'password' => $request->validated('password'),
-            // Ends "Keep me signed in" in every browser (card 6689), and a reset link
-            // that is still open.
-            'remember_token' => Str::random(60),
-        ])->save();
-        Password::deleteToken($user);
+        // All of it or nothing (card 7121): a new password with an old token still working would
+        // look like everything else was signed out.
+        $revoked = DB::transaction(function () use ($user, $request): int {
+            $user->forceFill([
+                'password' => $request->validated('password'),
+                // Ends "Keep me signed in" in every browser (card 6689), and a reset link
+                // that is still open.
+                'remember_token' => Str::random(60),
+            ])->save();
+            Password::deleteToken($user);
+            ConnectedApps::disconnectAll($user);
+
+            return $user->tokens()->delete();
+        });
 
         // This browser keeps the choice it made: its cookie holds the old password's hash.
         if ($request->hasCookie(Auth::guard('web')->getRecallerName())) {
             Auth::guard('web')->login($user, remember: true);
         }
-
-        $revoked = $user->tokens()->delete();
-        ConnectedApps::disconnectAll($user);
 
         $message = 'Password updated. You were signed out on your other devices';
 

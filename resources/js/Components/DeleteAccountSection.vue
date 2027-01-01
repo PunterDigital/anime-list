@@ -80,7 +80,7 @@ async function closeWithPasskey() {
                 <div>
                     <p class="font-medium text-gray-100">What happens now</p>
                     <ul class="mt-1 list-disc space-y-1 pl-5">
-                        <li>You are signed out everywhere, and your API tokens and the Chrome extension stop working.</li>
+                        <li>You are signed out everywhere, and your API tokens, the Chrome extension and connected AI apps stop working. You set those up again if you come back.</li>
                         <li>Your profile, list and playlists are no longer on the site, and your scores no longer count.</li>
                     </ul>
                 </div>
@@ -89,7 +89,7 @@ async function closeWithPasskey() {
                     <ul class="mt-1 list-disc space-y-1 pl-5">
                         <li>Your account and profile. Your username and email address can then be used again.</li>
                         <li>Your list, with every score, date and note.</li>
-                        <li>Your playlists, passkeys, API tokens and recommendations.</li>
+                        <li>Your playlists, passkeys and recommendations.</li>
                     </ul>
                     <p class="mt-2">Messages you sent through the contact form stay with us, without a link to the account.</p>
                 </div>

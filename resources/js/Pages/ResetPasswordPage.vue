@@ -71,7 +71,7 @@ function submit() {
             <AppButton type="submit" :loading="form.processing" class="w-full" label="Change password" />
         </form>
         <p class="text-gray-400 text-sm mt-6">
-            This signs you out on every device and revokes your API tokens. Your passkeys keep working.
+            This signs you out on every device and revokes your API tokens. Your passkeys are removed too: add them again in Settings.
         </p>
     </div>
 </template>

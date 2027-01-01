@@ -185,7 +185,7 @@ class SyncAnimePage implements ShouldQueue
 
         // Bulk-persist all media items in a single transaction
         if (! empty($mediaItems)) {
-            $persistenceService->persistBatch($mediaItems);
+            $persistenceService->persistBatch($mediaItems, linksMatter: true);
         }
 
         $absolutePage = $this->pageOffset + $this->page;

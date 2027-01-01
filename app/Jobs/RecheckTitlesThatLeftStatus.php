@@ -93,7 +93,7 @@ class RecheckTitlesThatLeftStatus implements ShouldQueue
 
         $mediaItems = $data['Page']['media'] ?? [];
         if ($mediaItems !== []) {
-            $persistenceService->persistBatch($mediaItems);
+            $persistenceService->persistBatch($mediaItems, linksMatter: true);
         }
 
         Log::info('Rechecked titles that left a status', [

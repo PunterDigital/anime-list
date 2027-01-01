@@ -183,6 +183,11 @@ class SyncRecommendationsPage implements ShouldQueue
             return;
         }
 
+        // Not only at the end: a sweep that breaks off halfway still leaves something (card 7135).
+        if ($absolutePage % 10 === 0) {
+            $this->storeWhatWeHave();
+        }
+
         if (AniListPageDepth::allows($this->page + 1, $this->perPage)) {
             self::dispatch(
                 page: $this->page + 1,
@@ -229,13 +234,18 @@ class SyncRecommendationsPage implements ShouldQueue
     {
         $tracker->complete($run, $notice);
 
-        ResolveAnimeRecommendations::dispatch()
-            ->onQueue('import')
-            ->delay(now()->addSeconds(10));
+        $this->storeWhatWeHave();
 
         Log::info('SyncRecommendationsPage sweep complete', [
             'total_pages' => $this->pageOffset + $this->page,
         ]);
+    }
+
+    private function storeWhatWeHave(): void
+    {
+        ResolveAnimeRecommendations::dispatch()
+            ->onQueue('import')
+            ->delay(now()->addSeconds(10));
     }
 
     /**
@@ -276,5 +286,7 @@ class SyncRecommendationsPage implements ShouldQueue
             'page' => $this->page,
             'exception' => $e,
         ]);
+
+        $this->storeWhatWeHave();
     }
 }

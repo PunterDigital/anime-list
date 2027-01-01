@@ -37,9 +37,11 @@ class AnimeDataPersistenceService
      * and the pages after it (card 7127).
      *
      * @param  array<int, mixed>  $mediaItems  Raw AniList media arrays
+     * @param  bool  $linksMatter  fail when the links between titles can't be kept for later, so a
+     *                             sync job tries the page again (card 7135)
      * @return Collection<int, Anime> the stored titles, by AniList id
      */
-    public function persistBatch(array $mediaItems): Collection
+    public function persistBatch(array $mediaItems, bool $linksMatter = false): Collection
     {
         $dtos = $this->readable($mediaItems);
 
@@ -47,6 +49,20 @@ class AnimeDataPersistenceService
             return new EloquentCollection;
         }
 
+        $stored = $this->persistAll($dtos);
+
+        // After the commit: a link must not go out for a title that was rolled back.
+        $this->pushLinks(array_values(array_filter($dtos, fn (AnimeData $dto) => $stored->has($dto->anilist_id))), $linksMatter);
+
+        return $stored;
+    }
+
+    /**
+     * @param  list<AnimeData>  $dtos
+     * @return Collection<int, Anime>
+     */
+    private function persistAll(array $dtos): Collection
+    {
         try {
             return $this->persistTogether($dtos);
         } catch (\Throwable $e) {
@@ -139,8 +155,6 @@ class AnimeDataPersistenceService
             $this->upsertAiringSchedulesBatch($dtos, $animeMap);
             $this->upsertEpisodesBatch($dtos, $animeMap);
             $this->upsertExternalIdsBatch($dtos, $animeMap);
-            $this->pushPendingRelations($dtos);
-            $this->pushPendingRecommendations($dtos);
             $this->invalidateCaches($dtos, $animeMap);
 
             return $animeModels;
@@ -152,7 +166,11 @@ class AnimeDataPersistenceService
      */
     public function persistSingle(array $mediaData): Anime
     {
-        return $this->persistDto(AnimeData::fromAniList($mediaData));
+        $dto = AnimeData::fromAniList($mediaData);
+        $anime = $this->persistDto($dto);
+        $this->pushLinks([$dto], false);
+
+        return $anime;
     }
 
     private function persistDto(AnimeData $dto): Anime
@@ -169,14 +187,6 @@ class AnimeDataPersistenceService
 
             return $anime;
         });
-
-        if (! empty($dto->relations)) {
-            $this->pushPendingRelations([$dto]);
-        }
-
-        if (! empty($dto->recommendations)) {
-            $this->pushPendingRecommendations([$dto]);
-        }
 
         Cache::forget(Anime::pageCacheKey($anime->id));
         if ($dto->season && $dto->season_year) {
@@ -672,6 +682,23 @@ class AnimeDataPersistenceService
     }
 
     /**
+     * @param  list<AnimeData>  $dtos
+     */
+    private function pushLinks(array $dtos, bool $matter): void
+    {
+        try {
+            $this->pushPendingRelations($dtos);
+            $this->pushPendingRecommendations($dtos);
+        } catch (\Throwable $e) {
+            Log::error('Could not keep the links between titles for later', ['titles' => count($dtos), 'error' => $e->getMessage()]);
+
+            if ($matter) {
+                throw $e;
+            }
+        }
+    }
+
+    /**
      * @param  AnimeData[]  $dtos
      */
     private function pushPendingRelations(array $dtos): void
@@ -688,14 +715,7 @@ class AnimeDataPersistenceService
         }
 
         if (! empty($pendingRelations)) {
-            try {
-                Redis::rpush('sync:pending_relations', ...$pendingRelations);
-            } catch (\Throwable $e) {
-                Log::error('Failed to push pending relations to Redis', [
-                    'count' => count($pendingRelations),
-                    'error' => $e->getMessage(),
-                ]);
-            }
+            Redis::rpush('sync:pending_relations', ...$pendingRelations);
         }
     }
 
@@ -722,14 +742,7 @@ class AnimeDataPersistenceService
         }
 
         if (! empty($pending)) {
-            try {
-                Redis::rpush('sync:pending_recommendations', ...$pending);
-            } catch (\Throwable $e) {
-                Log::error('Failed to push pending recommendations to Redis', [
-                    'count' => count($pending),
-                    'error' => $e->getMessage(),
-                ]);
-            }
+            Redis::rpush('sync:pending_recommendations', ...$pending);
         }
     }
 

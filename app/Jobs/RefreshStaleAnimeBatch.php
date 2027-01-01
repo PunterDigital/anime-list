@@ -134,7 +134,7 @@ class RefreshStaleAnimeBatch implements ShouldQueue
         }
 
         $mediaItems = AniListValue::rows($data['Page']['media']);
-        $refreshed = $persistenceService->persistBatch($mediaItems);
+        $refreshed = $persistenceService->persistBatch($mediaItems, linksMatter: true);
 
         // Whatever came back, these had their turn tonight: a title that is missing or can't be
         // stored must not be picked again by the next batch, and the one after it.

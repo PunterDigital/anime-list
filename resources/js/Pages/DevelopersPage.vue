@@ -64,7 +64,7 @@ const sections: Section[] = [
                 title: 'Issue a token',
                 auth: 'credentials',
                 description:
-                    'Exchange an AniTrack email and password for a bearer token. Returns the plain-text token once — store it securely. Subject to the strict auth rate limit (5 requests / minute / IP + email).',
+                    'Exchange an AniTrack email and password for a bearer token. Returns the plain-text token once — store it securely. Subject to the strict auth rate limit (5 requests / minute / IP).',
                 params: [
                     { name: 'email', in: 'body', type: 'string', required: true },
                     { name: 'password', in: 'body', type: 'string', required: true },
@@ -714,8 +714,7 @@ const methodBadge: Record<Endpoint['method'], string> = {
                 <p class="text-gray-400 leading-relaxed">
                     Authenticated endpoints are capped at <strong>60 requests / minute</strong> per
                     account. The token-issuance endpoint is capped at
-                    <strong>5 requests / minute</strong> per email and per IP to deter credential
-                    stuffing. Exceeding these limits returns <code class="rounded bg-gray-900 px-1.5 py-0.5">429 Too Many Requests</code>.
+                    <strong>5 requests / minute</strong> per IP to deter credential stuffing. Exceeding these limits returns <code class="rounded bg-gray-900 px-1.5 py-0.5">429 Too Many Requests</code>.
                 </p>
             </section>
 

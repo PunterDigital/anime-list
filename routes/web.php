@@ -279,7 +279,7 @@ Route::prefix('api/v1')->name('api.v1.')->middleware('throttle:api')->group(func
 
     // All remaining endpoints require a Sanctum bearer token AND the feature
     // flag to be active for the authenticated user.
-    Route::middleware(['auth:sanctum', 'public-api', 'track-token-usage'])->group(function () {
+    Route::middleware(['throttle.failed:failed-api', 'auth:sanctum', 'public-api', 'track-token-usage'])->group(function () {
         // Token management
         Route::get('/auth/tokens', [ApiAuthController::class, 'listTokens'])->name('auth.tokens.index');
         Route::delete('/auth/token', [ApiAuthController::class, 'revokeCurrentToken'])->name('auth.token.revoke');

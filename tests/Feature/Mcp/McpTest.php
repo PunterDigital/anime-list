@@ -181,6 +181,23 @@ class McpTest extends TestCase
         $this->actingAs($this->user, 'web')->rpc('ping')->assertUnauthorized();
     }
 
+    public function test_registering_apps_has_its_own_limit_and_so_do_wrong_tokens(): void
+    {
+        for ($i = 1; $i <= 60; $i++) {
+            $client = $this->register();
+        }
+        $this->postJson('/oauth/register', ['redirect_uris' => [self::CALLBACK]])->assertTooManyRequests();
+        // Signing in goes on.
+        $token = $this->connect($client)['access_token'];
+
+        for ($i = 1; $i <= 600; $i++) {
+            $this->assertSame(401, $this->rpc('ping', token: 'wrong')->status());
+        }
+        $this->rpc('ping', token: 'wrong')->assertTooManyRequests();
+        $this->travel(61)->seconds();
+        $this->rpc('ping', token: $token)->assertOk();
+    }
+
     // ---- ending it ----
 
     public function test_settings_lists_the_app_and_disconnecting_ends_it_at_once(): void
@@ -270,6 +287,22 @@ class McpTest extends TestCase
         // The old app is gone, the one that has just registered isn't.
         $this->assertNotContains($client, Passport::client()->newQuery()->pluck('id')->all());
         $this->assertSame(1, Passport::client()->newQuery()->count());
+    }
+
+    public function test_an_app_that_never_connected_is_gone_after_a_day(): void
+    {
+        $never = $this->register();
+        $connected = $this->register();
+        $this->connect($connected);
+
+        $this->travel(23)->hours();
+        $this->artisan('mcp:prune')->assertSuccessful();
+        $this->assertSame(2, Passport::client()->newQuery()->count());
+
+        $this->travel(2)->hours();
+        $this->artisan('mcp:prune')->assertSuccessful();
+        $this->assertSame([$connected], Passport::client()->newQuery()->pluck('id')->all());
+        $this->assertNotSame($never, $connected);
     }
 
     // ---- the tools ----

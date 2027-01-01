@@ -169,28 +169,37 @@ class PasswordResetTest extends TestCase
         $this->assertSame(1, $user->passkeys()->count());
     }
 
-    public function test_asking_is_limited_per_ip_and_per_address_and_apart_from_signing_in(): void
+    public function test_asking_is_limited_per_ip_and_apart_from_signing_in(): void
     {
         Queue::fake();
 
         for ($i = 1; $i <= 5; $i++) {
             $this->post('/login', ['email' => 'sam@example.com', 'password' => 'wrong']);
         }
-        // Per address: five an hour, from anywhere.
-        for ($i = 1; $i <= 5; $i++) {
-            $this->withServerVariables(['REMOTE_ADDR' => "10.0.0.{$i}"])
-                ->post('/forgot-password', ['email' => 'sam@example.com'])->assertSessionHasNoErrors();
-        }
-        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.6'])
-            ->post('/forgot-password', ['email' => 'SAM@example.com'])->assertSessionHasErrors('throttle');
-        Queue::assertPushed(SendPasswordResetLink::class, 5);
-
-        // Per IP: five a minute, whatever the address.
+        // Five a minute, whatever the address.
         $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.7']);
         for ($i = 1; $i <= 5; $i++) {
             $this->post('/forgot-password', ['email' => "user{$i}@example.com"])->assertSessionHasNoErrors();
         }
         $this->post('/forgot-password', ['email' => 'user6@example.com'])->assertSessionHasErrors('throttle');
+    }
+
+    public function test_an_address_gets_one_link_at_a_time_and_is_never_refused(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create(['email' => 'sam@example.com']);
+        $ask = fn (int $i) => $this->withServerVariables(['REMOTE_ADDR' => "10.0.0.{$i}"])
+            ->post('/forgot-password', ['email' => 'sam@example.com'])->assertSessionHasNoErrors();
+
+        for ($i = 1; $i <= 10; $i++) {
+            $ask($i);
+            $this->travel(5)->minutes();
+        }
+        Notification::assertSentToTimes($user, ResetPassword::class, 1);
+
+        $this->travel(11)->minutes();
+        $ask(11);
+        Notification::assertSentToTimes($user, ResetPassword::class, 2);
     }
 
     public function test_a_live_site_without_mail_says_so_to_everyone(): void

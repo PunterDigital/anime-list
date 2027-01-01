@@ -24,8 +24,10 @@ class PruneConnectedApps extends Command
         Passport::refreshToken()->newQuery()->where('expires_at', '<', now()->subDay())->delete();
         $tokens = Passport::token()->newQuery()->where('created_at', '<', $ended)->delete();
         $apps = Passport::client()->newQuery()
-            ->where('created_at', '<', $ended)
+            // Connecting takes minutes, so an app that has nothing after a day never will (card 7157).
+            ->where('created_at', '<', now()->subDay())
             ->whereNotIn('id', Passport::token()->newQuery()->select('client_id'))
+            ->whereNotIn('id', Passport::authCode()->newQuery()->select('client_id'))
             ->delete();
 
         $this->info("Deleted {$tokens} ended connection(s) and {$apps} app(s).");

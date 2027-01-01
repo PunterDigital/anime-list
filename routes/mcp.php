@@ -34,5 +34,5 @@ Route::middleware(['web', AskBeforeConnecting::class])->group(function () {
 });
 
 Mcp::web('/mcp', AniTrackServer::class)
-    ->middleware(['auth:mcp', UseMcpAccount::class, 'throttle:mcp'])
+    ->middleware(['throttle.failed:failed-mcp', 'auth:mcp', UseMcpAccount::class, 'throttle:mcp'])
     ->name('mcp');

@@ -108,7 +108,7 @@ as `php <that dir>/composer/composer.phar`.
 - Seed data lives in `database/seeders/E2ESeeder.php` (three anime + `e2e@example.com`).
 - Specs fail on any browser console error. The production CSP is active in E2E (`APP_ENV=e2e`),
   so a CSP violation shows up as a failure: seed images must be `null` or on an allowed host.
-- `throttle:auth` allows 5 auth requests a minute per IP and per email in production
+- `throttle:auth` allows 5 auth requests a minute per IP, and 30 failed ones per email (card 7157), in production
   (`config/auth.php` `throttle_per_minute`). The E2E servers set `AUTH_THROTTLE_PER_MINUTE=60`:
   with the blog spec's admin login the suite went past 5 and smoke's signup got a 429
   (card 4479). Pest's `AuthenticationTest` checks the production limit.
@@ -171,6 +171,8 @@ as `php <that dir>/composer/composer.phar`.
   so don't widen it to `*`. `AskBeforeConnecting` forces the consent page every time. `ConnectedApps` lists and ends connections;
   whatever revokes API tokens must call it too. Access tokens last 1 h, an unused connection 60 days; `mcp:prune` cleans up,
   never `passport:purge` (it deletes rows Settings needs). Production needs `php artisan passport:keys` once.
+  Requests without a working token count per address *before* auth (`throttle.failed`, card 7157; `/api/v1` too): Claude and ChatGPT share
+  a few addresses, so don't lower those limits or the one of `/oauth/register` without thinking of them.
   Tests: `McpTest` (real HTTP flow), `mcp.spec.ts`.
 - Security headers (card 5533): `SecurityHeaders` (web group) sends HSTS (`max-age=31536000`, no
   includeSubDomains/preload yet), nosniff, Referrer-Policy, Permissions-Policy and the CSP
@@ -596,6 +598,7 @@ as `php <that dir>/composer/composer.phar`.
   the live site), never the Host header. `ResetPasswordPage` gets no Google or ad script: its address holds the link.
   `App\Support\MailDelivery` tells visitors when a live site still has the `log` mailer. E2E: `forgot-password.spec.ts`
   (seeded token) and `account-forms.spec.ts`.
+  One link at a time per address: another request is dropped without saying so until the first ends (`throttle` in `config/auth.php`, card 7157).
   A reset also deletes the account's passkeys (card 7109), because a passkey signs in without the password. A password change in Settings keeps them.
 - Sentry (card 7114): `App\Support\SentryScrubber` takes reset tokens, query strings, bodies, cookies, function arguments and
   SQL values out of every event. `SentryScrubberTest` runs the real SDK with a transport that keeps the events. Only Forge has a DSN.

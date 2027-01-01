@@ -14,6 +14,7 @@ use App\Http\Middleware\TrackSanctumTokenUsage;
 use App\Http\Middleware\VisitorAddressFromCloudflare;
 use App\Support\ErrorPageProps;
 use App\Support\PageStyles;
+use App\Support\SiteHosts;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -22,7 +23,9 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Vite;
 use Inertia\Inertia;
 use Sentry\Laravel\Integration;
+use Symfony\Component\HttpFoundation\Exception\SuspiciousOperationException;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -35,6 +38,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Cloudflare's ranges are in config/trustedproxy.php (card 5703). Only the
         // client IP and scheme are taken from it; Cloudflare passes X-Forwarded-Host through.
         $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
+
+        // Only our own names, so no link is built with another one (card 7158).
+        $middleware->trustHosts(at: fn () => SiteHosts::patterns(request()), subdomains: false);
 
         // Before TrustProxies: the visitor's address comes from the header that
         // Cloudflare sets itself (card 8379).
@@ -75,6 +81,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // Apps talk to these, whatever they say they accept (card 7046).
         $forApps = fn (Request $request) => $request->is('mcp', 'oauth/token', 'oauth/register', '.well-known/oauth-*', 'extension/token');
         $exceptions->shouldRenderJsonWhen(fn (Request $request) => $forApps($request) || $request->expectsJson());
+
+        // Somebody else's name (card 7158): a plain answer, since a page of ours would be full of links.
+        $exceptions->render(fn (HttpExceptionInterface $e) => $e->getPrevious() instanceof SuspiciousOperationException
+            ? response('This site has another address.', 400, ['Content-Type' => 'text/plain'])
+            : null);
 
         $exceptions->respond(function (Response $response, Throwable $exception, Request $request) use ($forApps) {
             if (! in_array($response->getStatusCode(), [403, 404, 419, 451, 500, 503])) {

@@ -48,6 +48,9 @@ const appEnv = {
     ADSENSE_CLIENT: 'ca-pub-0000000000000000',
     ADSENSE_SLOT: '0000000000',
     GOOGLE_ANALYTICS_ID: '',
+    // Cloudflare's published test keys: the captcha always passes (card 7134).
+    TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
+    TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
     LOG_CHANNEL: 'single',
     PASSPORT_PRIVATE_KEY: mcpKeys.privateKey,
     PASSPORT_PUBLIC_KEY: mcpKeys.publicKey,

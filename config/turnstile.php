@@ -10,15 +10,16 @@ return [
     | The site key is public (it ships in the page markup); the secret key is
     | only ever used server-side to verify a token.
     |
-    | Cloudflare publishes test key pairs for local development. The pair
-    | below always passes, so the form works out of the box in dev. Both
-    | values must be replaced with real keys in production.
+    | Without both keys the form is closed for signed-out visitors. Cloudflare
+    | publishes test key pairs for local development (.env.example has the one
+    | that always passes); App\Services\TurnstileVerifier doesn't accept those
+    | in production (cards 7134 and 7763).
     |
     */
 
-    'site_key' => env('TURNSTILE_SITE_KEY', '1x00000000000000000000AA'),
+    'site_key' => env('TURNSTILE_SITE_KEY', ''),
 
-    'secret_key' => env('TURNSTILE_SECRET_KEY', '1x0000000000000000000000000000000AA'),
+    'secret_key' => env('TURNSTILE_SECRET_KEY', ''),
 
     'verify_url' => 'https://challenges.cloudflare.com/turnstile/v0/siteverify',
 ];

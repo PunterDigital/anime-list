@@ -3,13 +3,28 @@
 namespace App\Http\Requests;
 
 use App\Rules\ValidTurnstileToken;
+use App\Services\TurnstileVerifier;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class StoreContactMessageRequest extends FormRequest
 {
     public function authorize(): bool
     {
         return true;
+    }
+
+    /** Without a working captcha, signed-out visitors can't send anything (card 7134). */
+    protected function prepareForValidation(): void
+    {
+        if ($this->requiresCaptcha() && ! app(TurnstileVerifier::class)->isConfigured()) {
+            Log::error('The contact form is closed for signed-out visitors: the Turnstile keys are missing, or they are the test keys.');
+
+            throw ValidationException::withMessages([
+                'turnstile_token' => 'The contact form is closed for signed-out visitors right now. Please sign in to send a message.',
+            ]);
+        }
     }
 
     public function rules(): array

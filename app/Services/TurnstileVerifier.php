@@ -17,8 +17,14 @@ class TurnstileVerifier
 {
     public function isConfigured(): bool
     {
-        return (string) config('turnstile.site_key') !== ''
-            && (string) config('turnstile.secret_key') !== '';
+        return $this->isUsable((string) config('turnstile.site_key'))
+            && $this->isUsable((string) config('turnstile.secret_key'));
+    }
+
+    /** Cloudflare's published test keys (1x…, 2x…, 3x…) check nothing, so they don't count in production. */
+    private function isUsable(string $key): bool
+    {
+        return $key !== '' && ! (app()->isProduction() && preg_match('/^[123]x0{8}/', $key) === 1);
     }
 
     public function verify(?string $token, ?string $ip = null): bool

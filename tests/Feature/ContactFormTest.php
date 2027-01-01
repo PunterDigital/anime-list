@@ -6,8 +6,12 @@ use App\Mail\ContactMessageReceived;
 use App\Models\ContactMessage;
 use App\Models\User;
 use App\Services\FeatureFlagService;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Mockery;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class ContactFormTest extends TestCase
@@ -82,6 +86,48 @@ class ContactFormTest extends TestCase
                 ->where('requiresCaptcha', true)
                 ->where('turnstileSiteKey', null)
             );
+    }
+
+    /** Cards 7134 and 7763. */
+    #[DataProvider('keysThatCheckNothing')]
+    public function test_the_form_is_closed_for_guests_in_production_without_real_keys(string $site, string $secret): void
+    {
+        $this->app['env'] = 'production';
+        $this->withoutMiddleware(PreventRequestForgery::class); // only skipped by itself in "testing"
+        config(['turnstile.site_key' => $site, 'turnstile.secret_key' => $secret]);
+        Log::shouldReceive('error')->once()->with(Mockery::pattern('/Turnstile keys/'));
+
+        $this->get('/contact')->assertInertia(fn ($page) => $page->where('turnstileSiteKey', null));
+
+        $this->from('/contact')
+            ->post('/contact', $this->payload(['turnstile_token' => 'any-token']))
+            ->assertRedirect('/contact')
+            ->assertSessionHasErrors(['turnstile_token' => 'The contact form is closed for signed-out visitors right now. Please sign in to send a message.']);
+
+        $this->assertDatabaseCount('contact_messages', 0);
+    }
+
+    /** @return array<string, array{string, string}> */
+    public static function keysThatCheckNothing(): array
+    {
+        return [
+            'none' => ['', ''],
+            'the test pair that always passes' => ['1x00000000000000000000AA', '1x0000000000000000000000000000000AA'],
+            'a real site key with a test secret' => ['0x4AAAAAAAexample', '1x0000000000000000000000000000000AA'],
+            'a test site key with a real secret' => ['3x00000000000000000000FF', '0x4AAAAAAAexample-secret'],
+        ];
+    }
+
+    public function test_the_test_keys_work_outside_production(): void
+    {
+        config(['turnstile.site_key' => '1x00000000000000000000AA', 'turnstile.secret_key' => '1x0000000000000000000000000000000AA']);
+
+        $this->get('/contact')->assertInertia(fn ($page) => $page->where('turnstileSiteKey', '1x00000000000000000000AA'));
+    }
+
+    public function test_no_keys_are_built_in(): void
+    {
+        $this->assertStringNotContainsString('1x0', file_get_contents(config_path('turnstile.php')));
     }
 
     public function test_guest_submission_without_a_captcha_token_is_rejected(): void

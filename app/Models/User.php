@@ -29,7 +29,6 @@ class User extends Authenticatable implements PasskeyUser
         'timezone',
         'mal_id',
         'mal_username',
-        'is_admin',
         'list_is_public',
     ];
 

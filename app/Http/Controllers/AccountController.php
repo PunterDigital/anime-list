@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Services\AccountDataExportService;
 use App\Services\AccountDeletionService;
+use App\Services\AuditTrail;
 use App\Services\FeatureFlagService;
 use App\Support\ClosedAccountSession;
 use Illuminate\Http\JsonResponse;
@@ -82,6 +83,8 @@ class AccountController extends Controller
         if ($user === null) {
             return redirect()->route('login');
         }
+
+        app(AuditTrail::class)->account('data.downloaded', $user->id);
 
         return response()->json(
             $export->forUser($user),

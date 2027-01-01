@@ -4,6 +4,7 @@ namespace Tests\Feature\Settings;
 
 use App\Mail\AccountDeletionScheduled;
 use App\Models\Anime;
+use App\Models\AuditEvent;
 use App\Models\BlogPost;
 use App\Models\ContactMessage;
 use App\Models\Playlist;
@@ -421,6 +422,7 @@ class AccountDeletionTest extends TestCase
         $user->roles()->attach(Role::query()->firstOrFail());
         $this->registerPasskey($user);
         $user->createToken('Extension');
+        AuditEvent::create(['user_id' => $user->id, 'event' => 'sign-in']);
         // A connected AI app (card 7046).
         foreach (['oauth_access_tokens', 'oauth_auth_codes'] as $table) {
             DB::table($table)->insert(['id' => "{$table}-{$name}", 'user_id' => $user->id, 'client_id' => Str::uuid(), 'revoked' => false, 'expires_at' => now()->addYear()]);

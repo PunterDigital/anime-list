@@ -241,7 +241,6 @@ class AdminAnimeController extends Controller
             'top:v2:popular:100',
             'welcome:v2:featured_anime',
             'welcome:total_anime',
-            'discover:v2:trending:top10',
         ] as $key) {
             Cache::forget($key);
         }
@@ -254,7 +253,7 @@ class AdminAnimeController extends Controller
             UserAnimeRecommendation::where('anime_id', $anime->id)->delete();
         }
 
-        DiscoverService::forgetMoodCaches();
+        DiscoverService::forgetLists();
         SiteStatsService::forget();
     }
 

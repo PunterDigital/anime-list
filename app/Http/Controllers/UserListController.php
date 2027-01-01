@@ -6,6 +6,7 @@ use App\Http\Requests\StoreListEntryRequest;
 use App\Http\Requests\UpdateListEntryRequest;
 use App\Http\Resources\ListEntryResource;
 use App\Models\UserAnimeList;
+use App\Services\AuditTrail;
 use App\Services\MalExportService;
 use App\Services\UserListService;
 use Illuminate\Http\JsonResponse;
@@ -68,6 +69,7 @@ class UserListController extends Controller
     public function export(Request $request, MalExportService $exportService): StreamedResponse
     {
         $xml = $exportService->generate($request->user());
+        app(AuditTrail::class)->account('list.exported', $request->user()->id);
 
         return response()->streamDownload(function () use ($xml) {
             echo $xml;

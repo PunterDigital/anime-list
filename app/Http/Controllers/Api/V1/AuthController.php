@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\IssueTokenRequest;
 use App\Models\User;
+use App\Services\AuditTrail;
 use App\Services\FeatureFlagService;
 use App\Support\IssuedToken;
+use Illuminate\Auth\Events\Failed;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -29,6 +31,8 @@ class AuthController extends Controller
         $user = User::where('email', $request->string('email')->lower()->toString())->first();
 
         if (! $user || ! Hash::check($request->string('password'), $user->password)) {
+            event(new Failed('api', $user, []));
+
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials are incorrect.'],
             ]);
@@ -82,6 +86,7 @@ class AuthController extends Controller
         if ($deleted === 0) {
             return response()->json(['message' => 'Token not found.'], 404);
         }
+        app(AuditTrail::class)->account('token.revoked', $request->user()->id, ['token' => $tokenId]);
 
         return response()->json(null, 204);
     }

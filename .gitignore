@@ -1,8 +1,10 @@
 *.log
 .DS_Store
 .env
-.env.backup
-.env.production
+.env.*
+!.env.example
+*.pem
+*.crx
 .phpactor.json
 .phpunit.result.cache
 /.fleet
@@ -32,6 +34,7 @@ Thumbs.db
 /docker/volumes
 
 # Compass / Claude artifacts
+/.claude/settings.local.json
 compass_artifact_*
 
 # Built by `npm run build` (the Forge deploy runs it too)

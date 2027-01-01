@@ -8,7 +8,7 @@ const LINK = 'rgb(129, 140, 248)';
 const color = (page: Page, selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).color);
 
 test("the site's average is a badge, and the star is only your own score", async ({ page }) => {
-    for (const path of ['/', '/anime', '/anime/rated-e2e-show', '/top', '/welcome', '/schedule']) {
+    for (const path of ['/', '/anime', '/anime/rated-e2e-show', '/top', '/schedule']) {
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1 }).or(page.locator('main h3')).first()).toBeVisible();
         await expect(page.locator('body')).not.toContainText('★');

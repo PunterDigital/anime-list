@@ -108,7 +108,7 @@ test('a keyboard user can use the account menu, choose an import file and log ou
     for (let i = 0; i < 3; i++) await page.keyboard.press('Tab');
     await expect(page.getByRole('button', { name: 'Logout' })).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('link', { name: 'Sign Up' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Sign Up', exact: true })).toBeVisible();
     expect(errors).toEqual([]);
 });
 

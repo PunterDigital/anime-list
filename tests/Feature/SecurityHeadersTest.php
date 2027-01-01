@@ -48,4 +48,31 @@ class SecurityHeadersTest extends TestCase
             ->assertOk()
             ->assertHeader('Strict-Transport-Security', 'max-age=31536000');
     }
+
+    /** Card 7164. */
+    public function test_forms_base_addresses_and_plugins_are_limited(): void
+    {
+        $csp = $this->get('/')->headers->get('Content-Security-Policy');
+
+        $this->assertStringContainsString("; form-action 'self'; base-uri 'self'; object-src 'none'; ", $csp);
+    }
+
+    public function test_the_page_that_connects_an_app_may_send_people_on(): void
+    {
+        $csp = $this->get('/extension/connect')->headers->get('Content-Security-Policy');
+
+        $this->assertStringNotContainsString('form-action', $csp);
+        $this->assertStringContainsString("base-uri 'self'", $csp);
+    }
+
+    public function test_horizon_gets_the_headers_and_only_horizon_the_small_policy(): void
+    {
+        $this->actingAs(User::factory()->create(['is_admin' => true]))->get('/horizon')
+            ->assertOk()
+            ->assertHeader('Strict-Transport-Security', 'max-age=31536000')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Content-Security-Policy', "base-uri 'self'; object-src 'none'; frame-ancestors 'none'");
+
+        $this->assertStringContainsString('script-src', $this->get('/horizons')->headers->get('Content-Security-Policy'));
+    }
 }

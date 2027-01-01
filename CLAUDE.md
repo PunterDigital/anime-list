@@ -600,7 +600,9 @@ as `php <that dir>/composer/composer.phar`.
   not other links (`features.scope`, tokens, reset tokens). Admins can't close their own account.
 - Forgot password (card 6669): the request only queues `SendPasswordResetLink`, so known and unknown addresses get the same
   answer in the same time; `/reset-password` has one message for every failure. The link is built from `APP_URL` (https on
-  the live site), never the Host header. `ResetPasswordPage` gets no Google or ad script: its address holds the link.
+  the live site), never the Host header. Pages with passwords, tokens or other people's details get no Google or ad
+  script and no Google hosts in their policy (`App\Support\OutsideScripts` has the list; a new page like that goes on it, card 7164).
+  `OwnDocument` makes a visit between the two kinds of page a full page load.
   `App\Support\MailDelivery` tells visitors when a live site still has the `log` mailer. E2E: `forgot-password.spec.ts`
   (seeded token) and `account-forms.spec.ts`.
   One link at a time per address: another request is dropped without saying so until the first ends (`throttle` in `config/auth.php`, card 7157).

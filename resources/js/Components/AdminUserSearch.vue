@@ -41,7 +41,7 @@ watch(debouncedQuery, async (value) => {
     loading.value = true
     try {
         const { data } = await http.get<{ data: SearchUser[] }>(route('admin.users.search'), {
-            params: { q: term },
+            headers: { 'X-Search': encodeURIComponent(term) },
         })
         results.value = data.data.filter(u => !props.excludeIds.includes(u.id))
         activeIndex.value = results.value.length > 0 ? 0 : -1

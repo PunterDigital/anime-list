@@ -69,6 +69,7 @@ const sections: Section[] = [
                     { name: 'email', in: 'body', type: 'string', required: true },
                     { name: 'password', in: 'body', type: 'string', required: true },
                     { name: 'device_name', in: 'body', type: 'string', required: true, notes: 'Shown on your settings page so you can identify the client. Max 120 chars.' },
+                    { name: 'abilities', in: 'body', type: 'array', notes: '"list:read", "list:write" or both. Default: both.' },
                 ],
                 example: `curl -X POST {BASE}/auth/token \\
   -H "Content-Type: application/json" \\
@@ -80,7 +81,7 @@ const sections: Section[] = [
                 path: '/auth/tokens',
                 title: 'List tokens',
                 auth: 'bearer',
-                description: 'List your active API tokens (same data shown in the settings page).',
+                description: 'List your active API tokens (same data shown in the settings page). Needs list:write.',
                 example: `curl {BASE}/auth/tokens \\
   -H "Authorization: Bearer YOUR_TOKEN"`,
             },
@@ -100,7 +101,7 @@ const sections: Section[] = [
                 path: '/auth/tokens/{id}',
                 title: 'Revoke a specific token',
                 auth: 'bearer',
-                description: 'Revoke another token belonging to your account.',
+                description: 'Revoke another token belonging to your account. Needs list:write.',
                 params: [
                     { name: 'id', in: 'path', type: 'integer', required: true },
                 ],
@@ -677,9 +678,15 @@ const methodBadge: Record<Endpoint['method'], string> = {
                         sign-in flow.
                     </li>
                 </ol>
+                <p class="text-gray-400 leading-relaxed">
+                    A token has one or both of these abilities: <code>list:read</code> to look at the list and the
+                    playlists, and <code>list:write</code> to change them. The catalogue and
+                    <code>GET /user</code> need neither. A token ends after 12 months, or after 180 days without
+                    use. Tokens made before January 2027 can do both and have no fixed end.
+                </p>
                 <div class="rounded-lg border border-amber-800/50 bg-amber-950/30 p-3 text-sm text-amber-200">
-                    Treat tokens like passwords. Anyone with a token can read and modify that user's
-                    list. Revoke unused tokens from the settings page.
+                    Treat tokens like passwords. Anyone with a token can do with that user's list what the
+                    token allows. Revoke unused tokens from the settings page.
                 </div>
             </section>
 
@@ -729,7 +736,7 @@ const methodBadge: Record<Endpoint['method'], string> = {
                 <CodeBlock label="An error answer" :code="ERROR_EXAMPLE" />
                 <p class="text-sm text-gray-500">
                     Common codes: <code>401</code> missing / invalid token, <code>403</code> feature
-                    not enabled for this account, <code>404</code> resource not found, <code>422</code>
+                    not enabled for this account, or the token lacks the ability, <code>404</code> resource not found, <code>422</code>
                     validation failed, <code>429</code> rate-limited.
                 </p>
             </section>

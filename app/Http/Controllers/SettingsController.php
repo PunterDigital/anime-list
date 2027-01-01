@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateProfileRequest;
 use App\Services\AuditTrail;
 use App\Services\FeatureFlagService;
 use App\Support\ConnectedApps;
+use App\Support\NewApiToken;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -137,7 +138,7 @@ class SettingsController extends Controller
     {
         abort_unless($this->flags->active('public-api', $request->user()), 403);
 
-        $new = $request->user()->createToken($request->validated('name'));
+        $new = NewApiToken::make($request->user(), $request->validated('name'), $request->validated('abilities'));
 
         $new->accessToken->forceFill([
             'last_used_ip' => $request->ip(),
@@ -206,6 +207,10 @@ class SettingsController extends Controller
                 'last_used_ip' => $token->last_used_ip,
                 'last_used_user_agent' => $token->last_used_user_agent,
                 'created_at' => $token->created_at->toISOString(),
+                'can_read' => $token->can(NewApiToken::READ),
+                'can_write' => $token->can(NewApiToken::WRITE),
+                // null: made before card 7145, so it ends only when it isn't used.
+                'expires_at' => $token->expires_at?->toISOString(),
             ])
             ->values()
             ->all();

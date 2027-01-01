@@ -244,14 +244,14 @@ Route::middleware('auth')->group(function () {
     Route::post('/settings/confirm-password', [SettingsController::class, 'confirmPassword'])
         ->middleware('throttle:current-password')
         ->name('settings.confirm-password');
-    Route::post('/settings/api-tokens', [SettingsController::class, 'createApiToken'])->name('settings.api-tokens.store');
     Route::delete('/settings/api-tokens/{token}', [SettingsController::class, 'destroyApiToken'])->whereNumber('token')->name('settings.api-tokens.destroy');
 
     // An AI app that was connected at /oauth/authorize (card 7046).
     Route::delete('/settings/connected-apps/{client}', [SettingsController::class, 'disconnectApp'])->whereUuid('client')->name('settings.connected-apps.destroy');
 
-    // Adding a passkey needs a recently confirmed password (card 5529).
+    // Adding a passkey needs a recently confirmed password (card 5529), and so does an API token (card 7145).
     Route::middleware('password.recent')->group(function () {
+        Route::post('/settings/api-tokens', [SettingsController::class, 'createApiToken'])->name('settings.api-tokens.store');
         Route::get('/settings/passkeys/options', [PasskeyController::class, 'registerOptions'])->name('settings.passkeys.options');
         Route::post('/settings/passkeys', [PasskeyController::class, 'register'])->name('settings.passkeys.store');
     });
@@ -281,10 +281,12 @@ Route::prefix('api/v1')->name('api.v1.')->middleware('throttle:api')->group(func
     // flag to be active for the authenticated user.
     Route::middleware(['throttle.failed:failed-api', 'auth:sanctum', 'public-api', 'track-token-usage'])->group(function () {
         // Token management
-        Route::get('/auth/tokens', [ApiAuthController::class, 'listTokens'])->name('auth.tokens.index');
+        // The other tokens are for one that may change things; any token can end itself (card 7145).
+        Route::get('/auth/tokens', [ApiAuthController::class, 'listTokens'])->middleware('token.can:list:write')->name('auth.tokens.index');
         Route::delete('/auth/token', [ApiAuthController::class, 'revokeCurrentToken'])->name('auth.token.revoke');
         Route::delete('/auth/tokens/{token}', [ApiAuthController::class, 'revokeToken'])
             ->whereNumber('token')
+            ->middleware('token.can:list:write')
             ->name('auth.tokens.revoke');
 
         // Current user
@@ -314,7 +316,7 @@ Route::prefix('api/v1')->name('api.v1.')->middleware('throttle:api')->group(func
         Route::get('/anime/{anime:slug}', [ApiAnimeController::class, 'show'])->name('anime.show');
 
         // Playlists (card 7057)
-        Route::middleware('feature:playlists')->prefix('playlists')->name('playlists.')->group(function () {
+        Route::middleware(['feature:playlists', 'token.can'])->prefix('playlists')->name('playlists.')->group(function () {
             Route::get('/', [ApiPlaylistController::class, 'index'])->name('index');
             Route::post('/', [ApiPlaylistController::class, 'store'])->name('store');
             Route::get('/{playlist:slug}', [ApiPlaylistController::class, 'show'])->name('show');
@@ -327,11 +329,13 @@ Route::prefix('api/v1')->name('api.v1.')->middleware('throttle:api')->group(func
         });
 
         // List CRUD
-        Route::get('/list', [ApiListController::class, 'index'])->name('list.index');
-        Route::get('/list/anime/{anime:id}', [ApiListController::class, 'showByAnime'])->name('list.show-anime');
-        Route::post('/list', [ApiListController::class, 'store'])->name('list.store');
-        Route::patch('/list/{entry}', [ApiListController::class, 'update'])->name('list.update');
-        Route::delete('/list/{entry}', [ApiListController::class, 'destroy'])->name('list.destroy');
+        Route::middleware('token.can')->group(function () {
+            Route::get('/list', [ApiListController::class, 'index'])->name('list.index');
+            Route::get('/list/anime/{anime:id}', [ApiListController::class, 'showByAnime'])->name('list.show-anime');
+            Route::post('/list', [ApiListController::class, 'store'])->name('list.store');
+            Route::patch('/list/{entry}', [ApiListController::class, 'update'])->name('list.update');
+            Route::delete('/list/{entry}', [ApiListController::class, 'destroy'])->name('list.destroy');
+        });
     });
 });
 

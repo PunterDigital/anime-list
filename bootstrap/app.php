@@ -7,6 +7,7 @@ use App\Http\Middleware\EnsureFeatureActive;
 use App\Http\Middleware\EnsureIsAdmin;
 use App\Http\Middleware\EnsurePasswordRecentlyConfirmed;
 use App\Http\Middleware\EnsurePublicApiEnabled;
+use App\Http\Middleware\EnsureTokenCan;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RecordAdminActions;
@@ -79,6 +80,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'public-api' => EnsurePublicApiEnabled::class,
             'feature' => EnsureFeatureActive::class,
             'throttle.failed' => ThrottleFailedSignIns::class,
+            'token.can' => EnsureTokenCan::class,
             'track-token-usage' => TrackSanctumTokenUsage::class,
             'password.recent' => EnsurePasswordRecentlyConfirmed::class,
         ]);

@@ -11,14 +11,17 @@ use Illuminate\Http\JsonResponse;
  */
 class IssuedToken
 {
-    public static function response(User $user, string $name): JsonResponse
+    /** @param  list<string>  $abilities */
+    public static function response(User $user, string $name, array $abilities = NewApiToken::ABILITIES): JsonResponse
     {
-        $token = $user->createToken($name);
+        $token = NewApiToken::make($user, $name, $abilities);
 
         return response()->json([
             'token' => $token->plainTextToken,
             'token_id' => $token->accessToken->id,
             'device_name' => $token->accessToken->name,
+            'abilities' => $token->accessToken->abilities,
+            'expires_at' => $token->accessToken->expires_at->toISOString(),
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,

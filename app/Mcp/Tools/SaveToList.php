@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools;
 
+use App\Http\Middleware\UseMcpAccount;
 use App\Mcp\AnimeData;
 use App\Models\Anime;
 use App\Models\User;
@@ -29,6 +30,12 @@ class SaveToList extends Tool
     public function __construct(
         private readonly UserListService $lists,
     ) {}
+
+    /** A read-only connection (card 7145) doesn't have this tool: it isn't listed and can't be called. */
+    public function shouldRegister(): bool
+    {
+        return request()->attributes->get(UseMcpAccount::CAN_CHANGE) === true;
+    }
 
     public function schema(JsonSchema $schema): array
     {

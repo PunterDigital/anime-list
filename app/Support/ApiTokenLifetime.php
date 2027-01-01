@@ -39,7 +39,9 @@ class ApiTokenLifetime
 
         return $query->where(function (Builder $q) use ($cutoff) {
             $q->where('last_used_at', '<', $cutoff)
-                ->orWhere(fn (Builder $never) => $never->whereNull('last_used_at')->where('created_at', '<', $cutoff));
+                ->orWhere(fn (Builder $never) => $never->whereNull('last_used_at')->where('created_at', '<', $cutoff))
+                // Newer tokens also have a fixed end (NewApiToken), which Sanctum checks.
+                ->orWhere('expires_at', '<', now());
         });
     }
 }

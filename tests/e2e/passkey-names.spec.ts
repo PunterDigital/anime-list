@@ -125,6 +125,13 @@ test('copying a new API token says so', async ({ page, context }) => {
 
     await page.goto('/settings');
     await page.getByPlaceholder('e.g. Chrome Extension — Work Laptop').fill('Copy test');
+    // Card 7145: a wrong password makes no token, and the right one makes one that can read only.
+    await page.getByLabel('Current password for the new token').fill('wrong');
+    await page.getByRole('button', { name: 'Create Token' }).click();
+    await expect(page.locator('[data-test="new-token"] [role="alert"]')).toBeVisible();
+    // Chrome logs the 422 itself.
+    expect(errors.splice(0)).toHaveLength(1);
+    await page.getByLabel('Current password for the new token').fill('password');
     await page.getByRole('button', { name: 'Create Token' }).click();
     const token = await page.locator('code').filter({ hasText: /^\d+\|/ }).textContent();
     // The second one copies the address for AI apps.
@@ -133,6 +140,7 @@ test('copying a new API token says so', async ({ page, context }) => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(token);
     await expect(page.getByRole('button', { name: 'Copy', exact: true })).toHaveCount(2);
     await expect(page.getByText('Copy test')).toHaveCount(2);
+    await expect(page.getByText(/Can read your list · Created .* · Ends /)).toBeVisible();
 
     // Card 7140: what the browser remembers of this page can't be read, and Back after signing out asks for the login.
     expect(await page.evaluate(() => window.history.state.page instanceof ArrayBuffer)).toBe(true);

@@ -157,6 +157,8 @@ as `php <that dir>/composer/composer.phar`.
   CSRF exemption safe (it lives in `routes/web.php`, so sessions still run). Don't put `web`
   back in that list; a web page that needs data uses its own session routes (`api/list`, ...).
   Pest: `PublicApiTest::test_a_signed_in_session_without_a_token_is_refused`.
+  Tokens have abilities (card 7145): a route for list or playlists goes behind `token.can` (reading `list:read`, the rest `list:write`).
+  Make tokens with `NewApiToken::make()` only: 12 months, abilities. Older ones have `*` and no end, and must keep working.
 - The catalogue in `/api/v1` (card 7045): browse, season, schedule, top lists, studios and people use the queries of the pages
   (`AnimeQueryService::query()`, `ScheduleService`, `Anime::topRated()` / `mostPopular()`, `Studio::withListableAnime()`,
   `Person::listableRoles()`), so change what may be listed there, not in a controller. Lists answer `data`, `total` and `meta`
@@ -173,6 +175,8 @@ as `php <that dir>/composer/composer.phar`.
   never `passport:purge` (it deletes rows Settings needs). Production needs `php artisan passport:keys` once.
   Requests without a working token count per address *before* auth (`throttle.failed`, card 7157; `/api/v1` too): Claude and ChatGPT share
   a few addresses, so don't lower those limits or the one of `/oauth/register` without thinking of them.
+  Read-only connections (card 7145): the person picks it on the consent page (`NarrowAppAccess` swaps the scope `mcp:use` for
+  `mcp:read`, never the other way), and `SaveToList` isn't there for them. A new tool that changes something needs the same `shouldRegister()`.
   Tests: `McpTest` (real HTTP flow), `mcp.spec.ts`.
 - Security headers (card 5533): `SecurityHeaders` (web group) sends HSTS (`max-age=31536000`, no
   includeSubDomains/preload yet), nosniff, Referrer-Policy, Permissions-Policy and the CSP
@@ -185,7 +189,7 @@ as `php <that dir>/composer/composer.phar`.
   when the default guard isn't the session guard: `/api/v1` is in the web group and
   `auth:sanctum` makes Sanctum's RequestGuard the default, where the base class 500s on
   `viaRemember()`) signs other browsers out after a password change or reset; both also revoke
-  every API token, in one transaction with the new password (card 7121), and so does closing an account. A new email address needs `current_password`; adding a passkey needs a
+  every API token, in one transaction with the new password (card 7121), and so does closing an account. A new email address needs `current_password`; adding a passkey or an API token needs a
   password confirmed in the last 3 h (`POST /settings/confirm-password`, then the
   `password.recent` middleware answers 423 without it). Tokens unused for 180 days are refused
   (`App\Support\ApiTokenLifetime`, Sanctum's `authenticateAccessTokensUsing`) and deleted daily

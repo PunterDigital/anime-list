@@ -27,6 +27,12 @@ class ApiTokenManagementTest extends TestCase
         return $user;
     }
 
+    /** Someone who typed the password a moment ago, which a new token needs (card 7145). */
+    private function confirmed(User $user): static
+    {
+        return $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()]);
+    }
+
     public function test_settings_page_hides_tokens_section_when_feature_flag_is_off(): void
     {
         $user = User::factory()->create();
@@ -74,8 +80,8 @@ class ApiTokenManagementTest extends TestCase
     {
         $user = $this->enabledUser();
 
-        $answer = $this->actingAs($user)
-            ->postJson('/settings/api-tokens', ['name' => 'My integration'])
+        $answer = $this->confirmed($user)
+            ->postJson('/settings/api-tokens', ['name' => 'My integration', 'abilities' => ['list:read']])
             ->assertCreated()
             ->assertJsonPath('name', 'My integration');
         $this->assertStringContainsString('no-store', (string) $answer->headers->get('Cache-Control'));
@@ -95,23 +101,68 @@ class ApiTokenManagementTest extends TestCase
     {
         $user = $this->enabledUser();
 
-        $this->actingAs($user)
+        $this->confirmed($user)
             ->withHeaders(self::INERTIA)
             ->from('/settings')
-            ->post('/settings/api-tokens', ['name' => ''])
+            ->post('/settings/api-tokens', ['name' => '', 'abilities' => ['list:read']])
             ->assertSessionHasErrors('name');
 
         $this->assertSame(0, $user->tokens()->count());
+    }
+
+    /** Card 7145. */
+    public function test_a_new_token_needs_the_password_and_known_abilities(): void
+    {
+        $user = $this->enabledUser();
+
+        $this->actingAs($user)->postJson('/settings/api-tokens', ['name' => 'X', 'abilities' => ['list:read']])->assertStatus(423);
+        foreach ([null, [], ['*'], ['list:read', 'admin'], 'list:read'] as $abilities) {
+            $this->confirmed($user)->postJson('/settings/api-tokens', ['name' => 'X', 'abilities' => $abilities])->assertUnprocessable();
+        }
+
+        $this->assertSame(0, $user->tokens()->count());
+    }
+
+    public function test_a_new_token_ends_after_twelve_months_and_an_old_one_doesnt(): void
+    {
+        $this->freezeSecond();
+        $user = $this->enabledUser();
+        $old = $user->createToken('From before');
+        $new = $this->confirmed($user)->postJson('/settings/api-tokens', ['name' => 'New', 'abilities' => ['list:read']])->json('plain_text');
+
+        $this->get('/settings')->assertInertia(fn ($page) => $page
+            ->where('apiTokens', fn ($tokens) => collect($tokens)->keyBy('name')->map(fn ($token) => [$token['can_read'], $token['can_write'], $token['expires_at']])->all() == [
+                'From before' => [true, true, null],
+                'New' => [true, false, now()->addYear()->toISOString()],
+            ]));
+
+        $this->assertSame(['*'], $old->accessToken->fresh()->abilities);
+
+        // Used all along, so only the fixed end counts.
+        $status = function (string $plain): int {
+            $this->app['auth']->forgetGuards();
+
+            return $this->getJson('/api/v1/list', ['Authorization' => "Bearer {$plain}"])->status();
+        };
+        $this->travel(364)->days();
+        $user->tokens()->update(['last_used_at' => now()]);
+        $this->assertSame([200, 200], [$status($new), $status($old->plainTextToken)]);
+
+        $this->travel(2)->days();
+        $this->assertSame([401, 200], [$status($new), $status($old->plainTextToken)]);
+
+        $this->artisan('api-tokens:prune-unused')->assertSuccessful();
+        $this->assertSame(['From before'], $user->tokens()->pluck('name')->all());
     }
 
     public function test_creating_a_token_is_forbidden_without_the_feature_flag(): void
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)
+        $this->confirmed($user)
             ->withHeaders(self::INERTIA)
             ->from('/settings')
-            ->post('/settings/api-tokens', ['name' => 'Anything'])
+            ->post('/settings/api-tokens', ['name' => 'Anything', 'abilities' => ['list:read']])
             ->assertForbidden();
 
         $this->assertSame(0, $user->tokens()->count());

@@ -90,6 +90,43 @@ class McpTest extends TestCase
         $this->assertSame(['search_anime', 'read_list', 'save_to_list'], $names->all());
     }
 
+    /** Card 7145: the app asks for everything, and the person gives it less. It stays that way when it renews. */
+    public function test_an_app_can_be_connected_read_only(): void
+    {
+        $client = $this->register();
+        $tokens = $this->connect($client, ['access' => 'read']);
+        $entry = $this->entry(['title_english' => 'Mine'], ['status' => 'watching', 'score' => 5]);
+
+        $renewed = $this->post('/oauth/token', ['grant_type' => 'refresh_token', 'client_id' => $client, 'refresh_token' => $tokens['refresh_token']])->assertOk()->json();
+        $token = $renewed['access_token'];
+        $this->assertSame(['search_anime', 'read_list'], array_column($this->rpc('tools/list', token: $token)->json('result.tools'), 'name'));
+        $this->assertStringContainsString('Mine', $this->rpc('tools/call', ['name' => 'read_list', 'arguments' => (object) []], $token)->getContent());
+        $refused = $this->rpc('tools/call', ['name' => 'save_to_list', 'arguments' => ['anime_id' => $entry->anime_id, 'score' => 9]], $token);
+        $this->assertNull($refused->json('result.structuredContent'));
+        $this->assertTrue($refused->json('error') !== null || $refused->json('result.isError') === true);
+        $this->assertEquals(5, $entry->fresh()->score);
+
+        // It can't ask for more when it renews.
+        $this->post('/oauth/token', ['grant_type' => 'refresh_token', 'client_id' => $client, 'refresh_token' => $renewed['refresh_token'], 'scope' => 'mcp:use'])->assertStatus(400);
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->user, 'web')->get('/settings')->assertInertia(fn ($page) => $page->where('connectedApps.0.read_only', true));
+    }
+
+    public function test_an_app_that_only_asks_to_read_cant_be_given_more(): void
+    {
+        $client = $this->register();
+        [$verifier, $url] = $this->authorizeUrl($client);
+        $page = $this->actingAs($this->user, 'web')->get(str_replace('mcp%3Ause', 'mcp%3Aread', $url))->assertOk();
+        $this->assertFalse($page->inertiaProps('canChange'));
+
+        $location = $this->post('/oauth/authorize', ['auth_token' => $page->inertiaProps('authToken'), 'access' => 'write'])->headers->get('Location');
+        parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
+        $token = $this->exchange($client, $query['code'], $verifier)->assertOk()->json('access_token');
+
+        $this->assertNotContains('save_to_list', array_column($this->rpc('tools/list', token: $token)->json('result.tools'), 'name'));
+    }
+
     public function test_cancel_goes_back_without_a_code(): void
     {
         [, $url] = $this->authorizeUrl($this->register());
@@ -417,11 +454,11 @@ class McpTest extends TestCase
     }
 
     /** @return array{access_token: string, refresh_token: string} */
-    private function connect(string $client): array
+    private function connect(string $client, array $answer = []): array
     {
         [$verifier, $url] = $this->authorizeUrl($client);
         $page = $this->actingAs($this->user, 'web')->get($url);
-        $location = $this->post('/oauth/authorize', ['auth_token' => $page->inertiaProps('authToken')])->headers->get('Location');
+        $location = $this->post('/oauth/authorize', ['auth_token' => $page->inertiaProps('authToken'), ...$answer])->headers->get('Location');
         parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
         $tokens = $this->exchange($client, $query['code'], $verifier)->assertOk()->json();
         $this->app['auth']->forgetGuards();

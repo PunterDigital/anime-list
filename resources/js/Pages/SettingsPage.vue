@@ -30,6 +30,10 @@ interface ApiToken {
     last_used_ip: string | null
     last_used_user_agent: string | null
     created_at: string
+    can_read: boolean
+    can_write: boolean
+    /** null for a token from before card 7145. */
+    expires_at: string | null
 }
 
 interface NewApiToken {
@@ -51,7 +55,7 @@ const props = defineProps<{
     apiTokens: ApiToken[]
     passkeys: Passkey[]
     mcpUrl: string
-    connectedApps: { id: string; name: string; host: string; last_used_at: string | null }[]
+    connectedApps: { id: string; name: string; host: string; read_only: boolean; last_used_at: string | null }[]
 }>()
 
 const page = usePage<{
@@ -119,6 +123,13 @@ const timezoneOptions = computed(() =>
 // ── API tokens ──────────────────────────────────────────────────────────────
 
 const tokenName = ref('')
+const tokenPassword = ref('')
+const tokenAccess = ref('read')
+const TOKEN_ACCESS = [
+    { label: 'Read my list', value: 'read', abilities: ['list:read'] },
+    { label: 'Read and change my list', value: 'both', abilities: ['list:read', 'list:write'] },
+    { label: 'Change my list, not read it', value: 'write', abilities: ['list:write'] },
+]
 const tokenError = ref<string | null>(null)
 const tokenBusy = ref(false)
 // Only here: as a page prop the browser would keep it in its history (card 7140).
@@ -130,11 +141,15 @@ async function submitTokenForm() {
     tokenBusy.value = true
     tokenError.value = null
     try {
-        justCreatedToken.value = (await http.post<NewApiToken>(route('settings.api-tokens.store'), { name: tokenName.value })).data
+        // A new way in needs the password first, like a passkey (card 7145).
+        await http.post(route('settings.confirm-password'), { password: tokenPassword.value })
+        const abilities = TOKEN_ACCESS.find(access => access.value === tokenAccess.value)?.abilities
+        justCreatedToken.value = (await http.post<NewApiToken>(route('settings.api-tokens.store'), { name: tokenName.value, abilities })).data
         tokenName.value = ''
+        tokenPassword.value = ''
         router.reload({ only: ['apiTokens'] })
     } catch (e) {
-        const message = isHttpError(e) && e.response.status === 422 ? e.response.data?.message : null
+        const message = isHttpError(e) && [422, 429].includes(e.response.status) ? e.response.data?.message : null
         tokenError.value = message || "The token wasn't created. Try again."
     } finally {
         tokenBusy.value = false
@@ -268,6 +283,11 @@ function deletePasskey(passkey: Passkey) {
             passkeyDeletingId.value = null
         },
     })
+}
+
+function tokenAbilities(token: ApiToken): string {
+    if (token.can_read && token.can_write) return 'Can read and change your list'
+    return token.can_read ? 'Can read your list' : 'Can change your list, not read it'
 }
 
 function summariseUserAgent(ua: string | null): string {
@@ -597,7 +617,7 @@ function summariseUserAgent(ua: string | null): string {
             <h2 class="text-lg font-semibold mb-1">API Tokens</h2>
             <p class="text-sm text-gray-400 mb-4">
                 Issue tokens for third-party integrations.
-                Each token can read and modify your list on your behalf — treat them like passwords.
+                You pick what each token can do, and it lasts 12 months at most. Treat them like passwords.
                 See the <Link :href="route('developers')" class="text-primary-400 underline hover:text-primary-300">developer docs</Link>
                 for endpoint details.
             </p>
@@ -641,8 +661,8 @@ function summariseUserAgent(ua: string | null): string {
             </div>
 
             <!-- Create form -->
-            <form class="flex gap-2 mb-6" @submit.prevent="submitTokenForm">
-                <div class="flex-1">
+            <form class="flex flex-wrap gap-2 mb-6" data-test="new-token" @submit.prevent="submitTokenForm">
+                <div class="basis-full">
                     <AppInputText
                         v-model="tokenName"
                         aria-label="Token name"
@@ -654,6 +674,28 @@ function summariseUserAgent(ua: string | null): string {
                     <p v-if="tokenError" id="token-name-error" role="alert" class="text-red-400 text-sm mt-1">
                         {{ tokenError }}
                     </p>
+                </div>
+                <div class="flex-1 min-w-48">
+                    <AppSelect
+                        v-model="tokenAccess"
+                        aria-label="What the token can do"
+                        :options="TOKEN_ACCESS"
+                        option-label="label"
+                        option-value="value"
+                        class="w-full"
+                    />
+                </div>
+                <div class="flex-1 min-w-48">
+                    <AppPassword
+                        v-model="tokenPassword"
+                        placeholder="Current password"
+                        aria-label="Current password for the new token"
+                        autocomplete="current-password"
+                        required
+                        class="w-full"
+                        input-class="w-full"
+                        :disabled="tokenBusy"
+                    />
                 </div>
                 <AppButton
                     type="submit"
@@ -686,7 +728,8 @@ function summariseUserAgent(ua: string | null): string {
                             </span>
                         </div>
                         <div class="text-xs text-gray-600 mt-0.5">
-                            Created {{ formatWhen(token.created_at) }}
+                            {{ tokenAbilities(token) }} · Created {{ formatWhen(token.created_at) }} ·
+                            {{ token.expires_at ? `Ends ${formatWhen(token.expires_at)}` : 'No end date' }}
                         </div>
                     </div>
                     <AppButton

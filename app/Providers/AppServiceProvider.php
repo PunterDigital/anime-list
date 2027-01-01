@@ -167,7 +167,13 @@ class AppServiceProvider extends ServiceProvider
     {
         Passport::tokensExpireIn(CarbonInterval::hours(ConnectedApps::ACCESS_HOURS));
         Passport::refreshTokensExpireIn(CarbonInterval::days(ConnectedApps::UNUSED_DAYS));
-        // An app that asks for no scope gets the only one there is.
+        // Only the first is in the metadata, so apps ask for that one; the person can pick read-only
+        // on the page that approves them (NarrowAppAccess, card 7145).
+        Passport::tokensCan([
+            Registrar::OAUTH_SCOPE => 'Read and change the list',
+            ConnectedApps::READ_SCOPE => 'Read the list',
+        ]);
+        // What an app gets that asks for no scope.
         Passport::setDefaultScope(Registrar::OAUTH_SCOPE);
 
         Passport::authorizationView(function (array $data) {
@@ -180,6 +186,7 @@ class AppServiceProvider extends ServiceProvider
                     'host' => $host,
                     'local' => $host === ConnectedApps::LOCAL,
                 ],
+                'canChange' => collect($data['scopes'])->contains('id', Registrar::OAUTH_SCOPE),
                 'account' => $data['user']->email,
                 'authToken' => $data['authToken'],
                 'csrfToken' => csrf_token(),

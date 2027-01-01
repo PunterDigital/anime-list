@@ -76,15 +76,23 @@ jobs:
         if: steps.version.outputs.new == 'true'
         working-directory: chrome-extension/dist
         env:
-          ZIP: ${{ steps.version.outputs.zip }}
-        run: zip -r "$RUNNER_TEMP/$ZIP" .
+          VERSION: ${{ steps.version.outputs.version }}
+          # Not ZIP: the zip program reads that name as its own options.
+          ZIP_NAME: ${{ steps.version.outputs.zip }}
+        run: |
+          zip -r "$RUNNER_TEMP/$ZIP_NAME" .
+          ZIPPED=$(unzip -p "$RUNNER_TEMP/$ZIP_NAME" manifest.json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version")
+          if [ "$ZIPPED" != "$VERSION" ]; then
+            echo "::error::The zip holds version '$ZIPPED', not $VERSION."
+            exit 1
+          fi
 
       - name: Publish
         if: steps.version.outputs.new == 'true'
         env:
           VERSION: ${{ steps.version.outputs.version }}
           TAG: ${{ steps.version.outputs.tag }}
-          ZIP: ${{ steps.version.outputs.zip }}
+          ZIP_NAME: ${{ steps.version.outputs.zip }}
         run: |
           PREVIOUS=$(git tag --list 'extension-v*' --sort=-version:refname | head -1)
           {
@@ -99,7 +107,7 @@ jobs:
             fi
           } > "$RUNNER_TEMP/notes.md"
           # Not "latest": that's the site's own v* release.
-          gh release create "$TAG" "$RUNNER_TEMP/$ZIP" \
+          gh release create "$TAG" "$RUNNER_TEMP/$ZIP_NAME" \
             --target "$GITHUB_SHA" --latest=false \
             --title "AniTrack for Chrome $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md"

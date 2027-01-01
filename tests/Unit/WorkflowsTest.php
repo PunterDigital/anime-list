@@ -55,4 +55,22 @@ class WorkflowsTest extends TestCase
             }
         }
     }
+
+    /** zip and unzip take the value of these as options, so the archive ends up somewhere else. */
+    #[DataProvider('workflows')]
+    public function test_no_variable_has_a_name_that_zip_reads_as_options(string $name): void
+    {
+        $workflow = Yaml::parseFile(self::FOLDER.$name);
+        $names = array_keys($workflow['env'] ?? []);
+
+        foreach ($workflow['jobs'] as $job) {
+            $names = [...$names, ...array_keys($job['env'] ?? [])];
+
+            foreach ($job['steps'] as $step) {
+                $names = [...$names, ...array_keys($step['env'] ?? [])];
+            }
+        }
+
+        $this->assertSame([], array_intersect($names, ['ZIP', 'ZIPOPT', 'UNZIP', 'UNZIPOPT', 'ZIPINFO']));
+    }
 }

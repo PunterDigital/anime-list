@@ -7,6 +7,7 @@ use App\Rules\NotCommonPassword;
 use App\Services\AniListClient;
 use App\Services\FeatureFlagService;
 use App\Support\ApiTokenLifetime;
+use App\Support\ClientNetwork;
 use App\Support\ConnectedApps;
 use App\Support\ShareTags;
 use App\Support\SiteUrl;
@@ -97,7 +98,7 @@ class AppServiceProvider extends ServiceProvider
         // Per IP, and per email when the request has one. Passkey requests carry no
         // email: keyed by '' they would all share one bucket for the whole site.
         RateLimiter::for('auth', fn (Request $request) => array_values(array_filter([
-            Limit::perMinute(config('auth.throttle_per_minute'))->by($request->ip())->response(TooManyTries::response(...)),
+            Limit::perMinute(config('auth.throttle_per_minute'))->by(ClientNetwork::of($request->ip()))->response(TooManyTries::response(...)),
             $email($request) !== ''
                 ? Limit::perMinute(config('auth.throttle_per_minute'))->by('email:'.$email($request))->response(TooManyTries::response(...))
                 : null,
@@ -105,42 +106,42 @@ class AppServiceProvider extends ServiceProvider
 
         // Every opened login page asks for a passkey challenge (card 6695). That is no try at
         // signing in, so it has its own, wider limit; the sign-in itself is under `auth`.
-        RateLimiter::for('passkey-options', fn (Request $request) => Limit::perMinute(config('auth.throttle_per_minute') * 6)->by($request->ip()));
+        RateLimiter::for('passkey-options', fn (Request $request) => Limit::perMinute(config('auth.throttle_per_minute') * 6)->by(ClientNetwork::of($request->ip())));
 
         // Reset emails (card 6669) don't count as sign-in tries: someone who has just used those
         // up is the one who needs this. The hourly limit keeps a stranger from filling an inbox.
         RateLimiter::for('password-email', fn (Request $request) => array_values(array_filter([
-            Limit::perMinute(config('auth.throttle_per_minute'))->by($request->ip())->response(TooManyTries::response(...)),
+            Limit::perMinute(config('auth.throttle_per_minute'))->by(ClientNetwork::of($request->ip()))->response(TooManyTries::response(...)),
             $email($request) !== ''
                 ? Limit::perHour(5)->by('email:'.$email($request))->response(TooManyTries::response(...))
                 : null,
         ])));
 
         RateLimiter::for('password-reset', fn (Request $request) => Limit::perMinute(config('auth.throttle_per_minute'))
-            ->by($request->ip())
+            ->by(ClientNetwork::of($request->ip()))
             ->response(TooManyTries::response(...)));
 
         RateLimiter::for('account', fn (Request $request) => Limit::perMinute(6)
-            ->by($request->user()?->id ?: $request->ip())
+            ->by($request->user()?->id ?: ClientNetwork::of($request->ip()))
             ->response(TooManyTries::response(...)));
 
         // Forms in Settings that check the current password (card 7132). They share one count, so
         // three forms don't give a stranger at an open browser three times the guesses. Saving the
         // profile without a password is no guess.
         RateLimiter::for('current-password', fn (Request $request) => $request->filled('current_password') || $request->filled('password')
-            ? Limit::perMinute(6)->by($request->user()?->id ?: $request->ip())->response(TooManyTries::response(...))
+            ? Limit::perMinute(6)->by($request->user()?->id ?: ClientNetwork::of($request->ip()))->response(TooManyTries::response(...))
             : Limit::none());
 
-        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->id ?: $request->ip()));
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->id ?: ClientNetwork::of($request->ip())));
 
         RateLimiter::for('contact', fn (Request $request) => Limit::perMinute(5)
-            ->by($request->user()?->id ?: $request->ip())
+            ->by($request->user()?->id ?: ClientNetwork::of($request->ip()))
             ->response(TooManyTries::response(...)));
 
         // A few wrong files and a second list fit in this (card 7120). The page shows the message.
         foreach (['import-upload', 'import-confirm'] as $limiter) {
             RateLimiter::for($limiter, fn (Request $request) => Limit::perMinutes(10, 10)
-                ->by($request->user()?->id ?: $request->ip())
+                ->by($request->user()?->id ?: ClientNetwork::of($request->ip()))
                 ->response(fn (Request $request, array $headers) => response()->json(
                     ['message' => TooManyTries::message((int) ($headers['Retry-After'] ?? 600))],
                     429,
@@ -176,9 +177,9 @@ class AppServiceProvider extends ServiceProvider
             ])->toResponse($data['request']);
         });
 
-        RateLimiter::for('mcp', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->getAuthIdentifier() ?: $request->ip()));
+        RateLimiter::for('mcp', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->getAuthIdentifier() ?: ClientNetwork::of($request->ip())));
         // Per address: Claude and ChatGPT sign everybody in from a few of theirs.
-        RateLimiter::for('mcp-sign-in', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));
+        RateLimiter::for('mcp-sign-in', fn (Request $request) => Limit::perMinute(120)->by(ClientNetwork::of($request->ip())));
     }
 
     private function defineFeatureFlags(): void

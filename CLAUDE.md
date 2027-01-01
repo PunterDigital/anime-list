@@ -579,3 +579,8 @@ as `php <that dir>/composer/composer.phar`.
   address; `year_from` / `year_to` is the range, and an old `season_year` link becomes a range of one year. The server takes these
   with the flag off too; the flag only changes the controls. They download on their own (`MultiFilters.vue`), because /anime
   is close to its size limit. The query builder splits every filter at commas, so a filter callback can get a list.
+- Signing in to the Chrome extension (card 7098): its service worker opens `/extension/connect` with `chrome.identity`, the person approves, and
+  a one-time code (`App\Support\ExtensionSignIn`: a minute, once, PKCE) is swapped for a normal API token at `POST /extension/token`. The return
+  address must be one of the two ids in `config/extension.php`, which belong to the keys in `chrome-extension/keys.json`: changing a key signs
+  everyone out of that build. No flag of its own; `public-api` covers it. E2E with the built extension in a real Chromium: `extension.spec.ts`,
+  only with `E2E_EXTENSION=1` (the `Extension E2E` job in `extension-ci.yml`; here after `npm run build` in `chrome-extension`).

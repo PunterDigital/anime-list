@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\IssueTokenRequest;
 use App\Models\User;
 use App\Services\FeatureFlagService;
+use App\Support\IssuedToken;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -20,8 +21,8 @@ class AuthController extends Controller
     /**
      * Exchange credentials for a Sanctum personal access token.
      *
-     * Used by the Chrome extension's sign-in flow and by third-party
-     * developers issuing a token for their own account.
+     * For third-party developers issuing a token for their own account, and for
+     * versions of the Chrome extension before 0.2.0 (card 7098).
      */
     public function issueToken(IssueTokenRequest $request): JsonResponse
     {
@@ -39,19 +40,7 @@ class AuthController extends Controller
             ], 403);
         }
 
-        $token = $user->createToken($request->string('device_name')->toString());
-
-        return response()->json([
-            'token' => $token->plainTextToken,
-            'token_id' => $token->accessToken->id,
-            'device_name' => $token->accessToken->name,
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'username' => $user->username,
-                'email' => $user->email,
-            ],
-        ], 201);
+        return IssuedToken::response($user, $request->string('device_name')->toString());
     }
 
     /**

@@ -3,7 +3,8 @@
     "name": "AniTrack",
     "short_name": "AniTrack",
     "description": "Quickly manage your AniTrack anime list — search, track progress, and update entries without leaving your tab.",
-    "version": "0.1.0",
+    "version": "0.2.0",
+    "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtDpi0/kOzoWZ+amooUt2CiUOJyOXGLCy/7+PHcT1AxuRGBUJ9u3CBpuW9tPaAN4KSdpzcUAmokNJhM55/JQBKIvZs0M9/vZF6bje4u3H5gJgNrew2wJJ8dPsq8bTDBUW+/Wl2Qhrvl124cj3MbnI9+7DTmk90mWtcsFk2sIu89A4msr6OSE8zyh1lbeDi6YEUIj84qVy/rB/mp7hcnPRrqxiR2ksnXIga7c2kKLvmrazbyw6MQchXjZZo/b99Qf2yxd9t6PQb+HJtXYqC5DdAcM49t/Zy7Zsxh6n2PuBBkqn3Mlem2zbGkH0Axwgf0u0uQA5EfcJ2bduqrq7GYSfjwIDAQAB",
     "action": {
         "default_popup": "src/popup/index.html",
         "default_title": "AniTrack"
@@ -12,7 +13,7 @@
         "service_worker": "background.js",
         "type": "module"
     },
-    "permissions": ["storage"],
+    "permissions": ["identity", "storage"],
     "host_permissions": [
         "http://localhost:8000/*",
         "http://127.0.0.1:8000/*",

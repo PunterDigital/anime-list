@@ -31,6 +31,7 @@ use App\Http\Controllers\BlogImageController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DevelopersController;
 use App\Http\Controllers\DiscoverController;
+use App\Http\Controllers\ExtensionSignInController;
 use App\Http\Controllers\FilterOptionsController;
 use App\Http\Controllers\HowItWorksController;
 use App\Http\Controllers\ImportController;
@@ -185,6 +186,15 @@ Route::get('/reset-password/{token}', [NewPasswordController::class, 'create'])-
 Route::post('/reset-password', [NewPasswordController::class, 'store'])
     ->middleware('throttle:password-reset')
     ->name('password.store');
+
+// Signing in to the Chrome extension (card 7098). Guests are sent to the login page by the controller.
+Route::get('/extension/connect', [ExtensionSignInController::class, 'show'])->name('extension.connect');
+Route::post('/extension/connect', [ExtensionSignInController::class, 'approve'])->middleware('auth')->name('extension.approve');
+// The extension itself calls this one: no session, no cookies.
+Route::post('/extension/token', [ExtensionSignInController::class, 'token'])
+    ->withoutMiddleware('web')
+    ->middleware('throttle:extension-token')
+    ->name('extension.token');
 
 // Where password managers send someone who wants to change their password.
 Route::redirect('/.well-known/change-password', '/settings');

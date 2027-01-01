@@ -21,6 +21,9 @@ async function refreshAuth() {
 onMounted(async () => {
     await refreshAuth();
     ready.value = true;
+    // Back to the sign-in button as soon as the site refuses the token, for example after
+    // someone removed it in Settings (api.ts then clears it).
+    chrome.storage.local.onChanged.addListener(refreshAuth);
 });
 
 async function onLoggedIn() {

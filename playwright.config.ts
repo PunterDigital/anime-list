@@ -91,7 +91,9 @@ export default defineConfig({
         screenshot: 'only-on-failure',
     },
     projects: [
-        { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /(google-tag|ssr|size-limits)\.spec\.ts/ },
+        { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /(google-tag|ssr|size-limits|extension)\.spec\.ts/ },
+        // The built Chrome extension (card 7098). Needs the whole browser, so extension-ci.yml runs it on its own.
+        ...(process.env.E2E_EXTENSION ? [{ name: 'extension', testMatch: /extension\.spec\.ts/ }] : []),
         {
             name: 'google-tag',
             use: { ...devices['Desktop Chrome'], baseURL: gtagURL },

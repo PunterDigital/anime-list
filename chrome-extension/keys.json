@@ -1,0 +1,10 @@
+{
+    "stable": {
+        "id": "lpgoikcbfpecpdodojallnakbikcnjpe",
+        "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtDpi0/kOzoWZ+amooUt2CiUOJyOXGLCy/7+PHcT1AxuRGBUJ9u3CBpuW9tPaAN4KSdpzcUAmokNJhM55/JQBKIvZs0M9/vZF6bje4u3H5gJgNrew2wJJ8dPsq8bTDBUW+/Wl2Qhrvl124cj3MbnI9+7DTmk90mWtcsFk2sIu89A4msr6OSE8zyh1lbeDi6YEUIj84qVy/rB/mp7hcnPRrqxiR2ksnXIga7c2kKLvmrazbyw6MQchXjZZo/b99Qf2yxd9t6PQb+HJtXYqC5DdAcM49t/Zy7Zsxh6n2PuBBkqn3Mlem2zbGkH0Axwgf0u0uQA5EfcJ2bduqrq7GYSfjwIDAQAB"
+    },
+    "dev": {
+        "id": "dpcmhkfojeanilghapckilepbnhilekg",
+        "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAur09lI7aBfBcp59km9PoqaV8eS3vQbTcNj9+TCSTJCojNJChJAEWHcytmANTWTc9TP8zYFTAfe0snZZTvX2KD/nobfcSnWwfZyfTNlS2YjsBxNsmj8P7LHZIV85T0uTWV1MhtNXfwY1oqqnAtv3r1mYofbMmy0fV2KlcvsADBidVMt19b89BH2IKtPGSNBrp4oH9/ykiCLURcjh56vAMtwkDuEO7iKMWYTDWAdaUrCQ5YBQsHvhxOTpa7RWR82l7FR1Xv4dFgNPqn1vLgdXPiKtmxhWWTVjeYs+U6dU57dRygza4EN2DH2YW6r3ZmHBY7XoY7XETIhR/ejK+OvraxQIDAQAB"
+    }
+}

@@ -3,7 +3,7 @@
     "name": "anitrack-chrome-extension",
     "private": true,
     "type": "module",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "description": "Chrome extension for AniTrack — quick anime list management.",
     "scripts": {
         "dev": "vite build --watch --mode development",

@@ -4,7 +4,7 @@ MVP Chrome extension for AniTrack. Lets a signed-in user quickly search anime, a
 
 ## Features (MVP)
 
-- Sign in with email + password (exchanges credentials for a Sanctum bearer token via `POST /api/v1/auth/token`).
+- "Sign in with AniTrack" opens the site (`/extension/connect`), where the person approves the extension. A one-time code comes back and is swapped for a Sanctum bearer token at `POST /extension/token`. The extension never sees a password.
 - "Watching" tab: current in-progress entries with a one-click **+1 episode** button. The backend auto-marks entries completed when progress reaches total episodes, so those entries drop off the Watching view automatically.
 - Expandable details on each entry: change status, set score (0–10), or remove from list.
 - "Search" tab: debounced search against `/api/v1/anime/search`, with one-click add to `watching` or `plan_to_watch`.
@@ -29,7 +29,11 @@ Then in Chrome:
 2. Enable **Developer mode**.
 3. Click **Load unpacked** and select `chrome-extension/dist`.
 
-The dev server defaults to `http://localhost:8000` for the API. Use the **Advanced settings** toggle on the login screen to point it elsewhere.
+The dev server defaults to `http://localhost:8000` for the API. The service worker runs the sign-in (`background/service-worker.ts`), because Chrome closes the popup when the sign-in window opens.
+
+The `key` in the manifest gives the extension the same id on every computer. The site only signs in the two ids in `keys.json` (`config/extension.php`): the stable build and "AniTrack (Dev)", which has its own so that both can be installed. Only the public keys are kept: the private ones were thrown away, as an unpacked extension doesn't need them.
+
+Use the **Advanced settings** toggle on the login screen to point it elsewhere.
 
 ## Production build
 

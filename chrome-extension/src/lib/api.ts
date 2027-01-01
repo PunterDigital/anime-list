@@ -7,7 +7,6 @@ import type {
     ListStatus,
     SearchResponse,
 } from '@/types/api';
-import { DEVICE_NAME } from './config';
 import { clearAuth, getAuth, getSettings, setAuth } from './storage';
 
 export class ApiClientError extends Error {
@@ -63,11 +62,12 @@ async function request<T>(
 
 // -- Auth ------------------------------------------------------------------
 
-export async function login(email: string, password: string): Promise<IssueTokenResponse> {
-    const data = await request<IssueTokenResponse>('/api/v1/auth/token', {
+/** The last step of signing in (sign-in.ts): the one-time code for a token of our own. */
+export async function exchangeCode(code: string, verifier: string, redirectUri: string): Promise<void> {
+    const data = await request<IssueTokenResponse>('/extension/token', {
         auth: false,
         method: 'POST',
-        body: JSON.stringify({ email, password, device_name: DEVICE_NAME }),
+        body: JSON.stringify({ code, code_verifier: verifier, redirect_uri: redirectUri }),
     });
 
     await setAuth({
@@ -75,8 +75,6 @@ export async function login(email: string, password: string): Promise<IssueToken
         tokenId: data.token_id,
         user: data.user,
     });
-
-    return data;
 }
 
 export async function logout(): Promise<void> {

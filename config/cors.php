@@ -18,7 +18,7 @@
 */
 
 return [
-    'paths' => ['api/*'],
+    'paths' => ['api/*', 'extension/token'],
 
     'allowed_methods' => ['*'],
 

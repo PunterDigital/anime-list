@@ -56,7 +56,9 @@ export default defineConfig({
         ],
     },
     server: {
-        host: '0.0.0.0',
+        // Only this machine. In Docker the port is published on 127.0.0.1, and Vite has to listen
+        // on the container's own address for that (docker-compose.yml).
+        host: process.env.VITE_HOST ?? 'localhost',
         hmr: {
             host: 'localhost',
         },

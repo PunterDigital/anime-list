@@ -63,7 +63,7 @@ class RecalculateBayesianScores extends Command
         $this->info("Updated Bayesian scores for {$updated} anime.");
 
         // Clear relevant caches
-        Cache::forget('top:rated:100');
+        Cache::forget('top:v2:rated:100');
         Cache::forget('home:top_rated');
 
         $this->info('Cleared top rated caches.');

@@ -58,7 +58,7 @@ class SearchController extends Controller
 
                 if ($items->isNotEmpty()) {
                     $result = [
-                        'data' => AnimeCardResource::collection($items)->resolve(),
+                        'data' => AnimeCardResource::plain($items),
                         'total' => (int) $matches->first()->matches,
                         'source' => 'local',
                         ...$this->names($query),
@@ -74,7 +74,7 @@ class SearchController extends Controller
                         'total' => 0,
                         'source' => 'local',
                         'suggestion' => $close['query'] ?? null,
-                        'close' => $close ? AnimeCardResource::collection($close['anime'])->resolve() : [],
+                        'close' => $close ? AnimeCardResource::plain($close['anime']) : [],
                         ...$this->names($query),
                     ];
                     // Over the limit there is no lookup, so this answer is kept only until there can be one.

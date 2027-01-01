@@ -23,8 +23,8 @@ class WelcomeController extends Controller
             abort(404);
         }
 
-        $featuredAnime = Cache::remember('welcome:featured_anime', 21600, function () {
-            return AnimeCardResource::collection(
+        $featuredAnime = Cache::remember('welcome:v2:featured_anime', 21600, function () {
+            return AnimeCardResource::plain(
                 Anime::query()
                     ->safeForWork()->visible()
                     ->whereNotNull('cover_image_medium')
@@ -32,7 +32,7 @@ class WelcomeController extends Controller
                     ->with('genres')
                     ->limit(12)
                     ->get()
-            )->resolve();
+            );
         });
 
         $totalAnime = Cache::remember(

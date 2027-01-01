@@ -190,7 +190,7 @@ class AnimeDataPersistenceService
 
         Cache::forget(Anime::pageCacheKey($anime->id));
         if ($dto->season && $dto->season_year) {
-            Cache::forget("anime:seasonal:{$dto->season_year}:{$dto->season}");
+            Cache::forget("anime:seasonal:v2:{$dto->season_year}:{$dto->season}");
         }
 
         return $anime;
@@ -758,7 +758,7 @@ class AnimeDataPersistenceService
                 Cache::forget(Anime::pageCacheKey($animeId));
             }
             if ($dto->season && $dto->season_year) {
-                Cache::forget("anime:seasonal:{$dto->season_year}:{$dto->season}");
+                Cache::forget("anime:seasonal:v2:{$dto->season_year}:{$dto->season}");
             }
         }
     }

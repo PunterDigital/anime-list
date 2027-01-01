@@ -22,11 +22,12 @@ class TasteProfileService
 
     public function for(User $user): TasteProfile
     {
-        return Cache::remember(
+        // As an array: cached values hold no objects (config/cache.php).
+        return new TasteProfile(...Cache::remember(
             $this->cacheKey($user),
             self::CACHE_TTL_SECONDS,
-            fn () => $this->build($user),
-        );
+            fn (): array => get_object_vars($this->build($user)),
+        ));
     }
 
     public function forget(User $user): void
@@ -154,6 +155,6 @@ class TasteProfileService
 
     private function cacheKey(User $user): string
     {
-        return "taste:profile:{$user->id}";
+        return "taste:profile:v2:{$user->id}";
     }
 }

@@ -13,13 +13,13 @@ class TopAnimeController extends Controller
 {
     public function rated(): Response
     {
-        $anime = Cache::remember('top:rated:100', 86400, fn () => AnimeCardResource::collection(
+        $anime = Cache::remember('top:v2:rated:100', 86400, fn () => AnimeCardResource::plain(
             Anime::query()
                 ->topRated()
                 ->with(['genres', 'nextAiringEpisode'])
                 ->limit(100)
                 ->get()
-        )->resolve());
+        ));
 
         return Inertia::render('TopAnimePage', [
             'anime' => CardFields::only($anime, CardFields::RANKED),
@@ -29,13 +29,13 @@ class TopAnimeController extends Controller
 
     public function popular(): Response
     {
-        $anime = Cache::remember('top:popular:100', 86400, fn () => AnimeCardResource::collection(
+        $anime = Cache::remember('top:v2:popular:100', 86400, fn () => AnimeCardResource::plain(
             Anime::query()
                 ->mostPopular()
                 ->with(['genres', 'nextAiringEpisode'])
                 ->limit(100)
                 ->get()
-        )->resolve());
+        ));
 
         return Inertia::render('TopAnimePage', [
             'anime' => CardFields::only($anime, CardFields::RANKED),

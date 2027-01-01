@@ -28,7 +28,7 @@ final class SearchCache
     public static function resultKey(string $query): string
     {
         // Key on the normalised form so "Komi can't" and "komi cant" share a cache entry.
-        return 'search:'.md5(Anime::normalizeSearchText($query));
+        return 'search:v2:'.md5(Anime::normalizeSearchText($query));
     }
 
     public static function lookupKey(string $query): string

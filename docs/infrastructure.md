@@ -89,13 +89,19 @@ Docker Compose automatically handles:
 
 The application will be available at `http://localhost:8000`.
 The Vite HMR dev server runs on `http://localhost:5173`.
-MailHog web UI is available at `http://localhost:8025`.
+Mailpit web UI is available at `http://localhost:8025`.
 
 ---
 
 ## 2. Docker Compose Services
 
-All services are defined in `docker-compose.yml` at the project root.
+All services are defined in `docker-compose.yml` at the project root. Images are pinned to a version
+and a digest there and in `docker/Dockerfile` (Dependabot opens the updates); the names below leave those out.
+
+The PHP containers run as `www-data`. A `vendor` volume made before January 2027 belongs to root, so
+`composer install` can't write to it: remove that volume once (`docker compose down`, then
+`docker volume rm` with the name that `docker volume ls` shows) and start again. On a Linux host, give
+`storage/` and `bootstrap/cache/` to user id 33 as well; Docker Desktop needs nothing.
 
 ### Service Overview
 
@@ -103,12 +109,12 @@ All services are defined in `docker-compose.yml` at the project root.
 |-------------|------------------------|-------------------|--------------------------------|--------------------------|
 | `app`       | Custom (php:8.4-fpm)   | None (internal)   | PHP-FPM application server     | mysql, redis (healthy)   |
 | `nginx`     | nginx:alpine           | 8000:80           | Web server / reverse proxy     | app                      |
-| `vite`      | node:22-alpine         | 5173:5173         | Frontend dev server with HMR   | None                     |
+| `vite`      | node:24-alpine         | 5173:5173         | Frontend dev server with HMR   | None                     |
 | `mysql`     | mysql:8.4              | 3306:3306         | Primary database               | None                     |
-| `redis`     | redis:alpine           | 6379:6379         | Cache, queue broker, sessions  | None                     |
+| `redis`     | redis:8-alpine         | 6379:6379         | Cache, queue broker, sessions  | None                     |
 | `horizon`   | Custom (php:8.4-fpm)   | None (internal)   | Queue worker manager           | app (healthy), redis (healthy) |
 | `scheduler` | Custom (php:8.4-fpm)   | None (internal)   | Laravel task scheduler         | app (healthy)            |
-| `mailhog`   | mailhog/mailhog        | 8025:8025, 1025:1025 | Local email testing         | None                     |
+| `mailpit`   | axllent/mailpit        | 8025:8025, 1025:1025 | Local email testing         | None                     |
 
 ### Named Volumes
 
@@ -127,7 +133,7 @@ All services are defined in `docker-compose.yml` at the project root.
 - **Volumes:** Project root mounted to `/var/www/html`; `vendor` as a named volume
 - **Command:** Runs `composer install --ignore-platform-reqs`, then `php artisan migrate --force`, creates a readiness marker file, and starts `php-fpm`
 - **Healthcheck:** Tests for existence of `/tmp/app-ready` (interval: 5s, timeout: 3s, retries: 30)
-- **Environment overrides:** `DB_HOST=mysql`, `DB_PASSWORD=secret`, `REDIS_HOST=redis`, `MAIL_HOST=mailhog`, `MAIL_PORT=1025`
+- **Environment overrides:** `DB_HOST=mysql`, `DB_PASSWORD=secret`, `REDIS_HOST=redis`, `MAIL_HOST=mailpit`, `MAIL_PORT=1025`
 
 #### nginx
 
@@ -138,11 +144,11 @@ All services are defined in `docker-compose.yml` at the project root.
 
 #### vite
 
-- **Image:** `node:22-alpine`
+- **Image:** `node:24-alpine`
 - **Ports:** `5173:5173`
 - **Volumes:** Project root to `/var/www/html`; `node_modules` as a named volume
 - **Working directory:** `/var/www/html`
-- **Command:** `sh -c "npm install && npm run dev"`
+- **Command:** `sh -c "npm ci && npm run dev"`
 
 #### mysql
 
@@ -154,7 +160,7 @@ All services are defined in `docker-compose.yml` at the project root.
 
 #### redis
 
-- **Image:** `redis:alpine`
+- **Image:** `redis:8-alpine`
 - **Ports:** `6379:6379`
 - **Volumes:** `redis_data:/data`
 - **Healthcheck:** `redis-cli ping` (interval: 5s, timeout: 3s, retries: 5)
@@ -175,9 +181,9 @@ All services are defined in `docker-compose.yml` at the project root.
 - **Environment:** Same overrides as `app` (minus mail settings)
 - **Depends on:** `app` (healthy)
 
-#### mailhog
+#### mailpit
 
-- **Image:** `mailhog/mailhog`
+- **Image:** `axllent/mailpit`
 - **Ports:** `8025:8025` (web UI), `1025:1025` (SMTP)
 - **Purpose:** Catches all outgoing email in development. Access the web UI at `http://localhost:8025`.
 
@@ -369,7 +375,7 @@ All variables are documented below. Variables marked with **(Docker override)** 
 |---------------------|------------------------|-----------------|--------------------------------|
 | `MAIL_MAILER`       | `log`                  | --              | Mail transport driver          |
 | `MAIL_SCHEME`       | `null`                 | --              | Mail encryption scheme         |
-| `MAIL_HOST`         | `127.0.0.1`            | `mailhog`       | SMTP server hostname           |
+| `MAIL_HOST`         | `127.0.0.1`            | `mailpit`       | SMTP server hostname           |
 | `MAIL_PORT`         | `2525`                 | `1025`          | SMTP server port               |
 | `MAIL_USERNAME`     | `null`                 | --              | SMTP auth username             |
 | `MAIL_PASSWORD`     | `null`                 | --              | SMTP auth password             |
@@ -549,7 +555,7 @@ template: {
 
 | Setting          | Value       | Purpose                                         |
 |------------------|-------------|--------------------------------------------------|
-| `host`           | `0.0.0.0`  | Bind to all interfaces (required for Docker)     |
+| `host`           | `localhost` | This machine only; Docker sets `VITE_HOST=0.0.0.0` for its container |
 | `hmr.host`       | `localhost` | HMR WebSocket connects to localhost from browser |
 | **Port**         | `5173`      | Default Vite port (mapped in Docker Compose)     |
 
@@ -579,9 +585,9 @@ AniTrack uses **Laravel Forge** for production deployment. Docker is **not used 
 | PHP runtime         | php:8.4-fpm container                 | System PHP 8.4 FPM                   |
 | Nginx               | nginx:alpine container                | System Nginx managed by Forge        |
 | MySQL               | mysql:8.4 container                   | Managed MySQL or external service    |
-| Redis               | redis:alpine container                | Managed Redis or external service    |
-| Vite                | node:22-alpine container (dev server) | `npm run build` during deploy (no dev server) |
-| Mail                | MailHog container                     | Real SMTP provider                   |
+| Redis               | redis:8-alpine container                | Managed Redis or external service    |
+| Vite                | node:24-alpine container (dev server) | `npm run build` during deploy (no dev server) |
+| Mail                | Mailpit container                     | Real SMTP provider                   |
 | Queue               | Horizon container                     | Horizon daemon via Forge             |
 | Scheduler           | scheduler container                   | System cron via Forge                |
 | `ext-pcntl`         | Available (Linux container)           | Available (Linux server)             |

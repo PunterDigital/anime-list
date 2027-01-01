@@ -10,6 +10,7 @@ use App\Services\FeatureFlagService;
 use App\Support\ApiTokenLifetime;
 use App\Support\ClientNetwork;
 use App\Support\ConnectedApps;
+use App\Support\EmailProof;
 use App\Support\ShareTags;
 use App\Support\SiteUrl;
 use App\Support\TooManyTries;
@@ -234,5 +235,7 @@ class AppServiceProvider extends ServiceProvider
         Feature::define('site-stats', fn ($user) => false);
         // Card 7113: sign-ins and changed passwords in the audit trail. Only "everyone" turns it on.
         Feature::define(AuditTrail::FLAG, fn ($user) => false);
+        // Card 7150: new sign-ups and new addresses open a link first. For everyone or nobody, not per person.
+        Feature::define(EmailProof::FLAG, fn ($user) => false);
     }
 }

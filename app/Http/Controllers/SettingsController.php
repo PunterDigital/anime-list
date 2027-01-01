@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateProfileRequest;
 use App\Services\AuditTrail;
 use App\Services\FeatureFlagService;
 use App\Support\ConnectedApps;
+use App\Support\EmailProof;
 use App\Support\NewApiToken;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -39,12 +40,30 @@ class SettingsController extends Controller
             'passkeys' => $this->passkeysFor($user),
             'mcpUrl' => route('mcp'),
             'connectedApps' => ConnectedApps::for($user),
+            'emailProof' => [
+                'missing' => EmailProof::isMissing($user),
+                'new_address' => EmailProof::on() ? $user->pending_email : null,
+            ],
         ]);
     }
 
     public function updateProfile(UpdateProfileRequest $request): RedirectResponse
     {
-        $request->user()->update($request->safe()->except('current_password'));
+        $user = $request->user();
+
+        if ($request->changesEmail() && EmailProof::on()) {
+            $user->update($request->safe()->except('current_password', 'email'));
+            $sent = EmailProof::startChange($user, $request->validated('email'));
+
+            return back()->with('message', $sent
+                ? 'Profile updated. Open the link we sent to your new email address to change it.'
+                : "Profile updated, but we couldn't send the link to your new email address. Please try again in an hour.");
+        }
+
+        if ($request->changesEmail()) {
+            $user->forceFill(['pending_email' => null]);
+        }
+        $user->update($request->safe()->except('current_password'));
 
         return back()->with('message', 'Profile updated successfully.');
     }
@@ -95,6 +114,8 @@ class SettingsController extends Controller
                 // Ends "Keep me signed in" in every browser (card 6689), and a reset link
                 // that is still open.
                 'remember_token' => Str::random(60),
+                // Somebody else may have started a change of address (card 7150).
+                'pending_email' => null,
             ])->save();
             Password::deleteToken($user);
             ConnectedApps::disconnectAll($user);

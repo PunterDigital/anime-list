@@ -37,6 +37,8 @@ class User extends Authenticatable implements PasskeyUser
         'remember_token',
         'mal_access_token',
         'mal_refresh_token',
+        'email_unverified_since',
+        'pending_email',
     ];
 
     protected static function booted(): void
@@ -64,7 +66,9 @@ class User extends Authenticatable implements PasskeyUser
     protected function casts(): array
     {
         return [
+            // Never filled in before card 7150, so it says nothing about older accounts: ask EmailProof.
             'email_verified_at' => 'datetime',
+            'email_unverified_since' => 'datetime',
             'password' => 'hashed',
             // Not used yet, and never to be stored readable (card 7163).
             'mal_access_token' => 'encrypted',

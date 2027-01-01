@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\UserAnimeList;
+use App\Support\EmailProof;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -67,6 +68,7 @@ class AnimeRatingService
         $row = UserAnimeList::query()
             ->join('users', 'users.id', '=', 'user_anime_lists.user_id')
             ->whereNull('users.deleted_at')
+            ->when(EmailProof::on(), fn ($entries) => $entries->whereNull('users.email_unverified_since'))
             ->where('user_anime_lists.anime_id', $animeId)
             ->whereBetween('user_anime_lists.score', [1, 10])
             ->selectRaw('COUNT(*) as ratings, COALESCE(SUM(user_anime_lists.score), 0) as total')

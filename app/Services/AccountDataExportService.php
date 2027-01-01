@@ -26,6 +26,7 @@ class AccountDataExportService
                 'name' => $user->name,
                 'username' => $user->username,
                 'email' => $user->email,
+                'pending_email' => $user->pending_email,
                 'bio' => $user->bio,
                 'timezone' => $user->timezone,
                 'avatar_url' => $user->avatar_url,

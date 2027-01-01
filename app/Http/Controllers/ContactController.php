@@ -6,6 +6,7 @@ use App\Http\Requests\StoreContactMessageRequest;
 use App\Mail\ContactMessageReceived;
 use App\Models\ContactMessage;
 use App\Services\TurnstileVerifier;
+use App\Support\EmailProof;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -17,7 +18,7 @@ class ContactController extends Controller
     public function show(Request $request, TurnstileVerifier $turnstile): Response
     {
         $user = $request->user();
-        $requiresCaptcha = $user === null;
+        $requiresCaptcha = $user === null || EmailProof::isMissing($user);
 
         return Inertia::render('ContactPage', [
             'requiresCaptcha' => $requiresCaptcha,

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\ConnectedApps;
+use App\Support\EmailProof;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -47,11 +48,14 @@ class NewPasswordController extends Controller
         $status = Password::reset(
             [...$data, 'email' => Str::lower($data['email'])],
             function (User $user, string $password) use (&$hadPasskeys): void {
+                $wasUnconfirmed = $user->email_unverified_since !== null;
+
                 // All of it or nothing (card 7121): after an error the link can be used again.
                 $hadPasskeys = DB::transaction(function () use ($user, $password): bool {
                     $user->forceFill([
                         'password' => $password,
                         'remember_token' => Str::random(60),
+                        ...EmailProof::afterReset($user),
                     ])->save();
 
                     // Signed-in browsers end through AuthenticateSession (the
@@ -65,6 +69,9 @@ class NewPasswordController extends Controller
                 });
 
                 event(new PasswordReset($user));
+                if ($wasUnconfirmed) {
+                    EmailProof::countScores($user);
+                }
             }
         );
 

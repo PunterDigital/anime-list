@@ -15,6 +15,7 @@ import { useListVisibility } from '@/composables/useListVisibility'
 import { Passkeys } from '@laravel/passkeys'
 import DeleteAccountSection from '@/Components/DeleteAccountSection.vue'
 import ConnectedAppsSection from '@/Components/ConnectedAppsSection.vue'
+import EmailProofNotice from '@/Components/EmailProofNotice.vue'
 import { useFeature } from '@/composables/useFeature'
 import { deviceName } from '@/lib/deviceName'
 import { http, isHttpError } from '@/lib/http'
@@ -55,6 +56,7 @@ const props = defineProps<{
     apiTokens: ApiToken[]
     passkeys: Passkey[]
     mcpUrl: string
+    emailProof: { missing: boolean; new_address: string | null }
     connectedApps: { id: string; name: string; host: string; read_only: boolean; last_used_at: string | null }[]
 }>()
 
@@ -101,6 +103,8 @@ function submitProfile() {
         preserveScroll: true,
         onSuccess: () => {
             profileForm.reset('current_password')
+            // A new address waits for its link (card 7150).
+            profileForm.email = user.value.email
         },
         onError: () => profileErrors.focusFirstError(profileFormEl.value),
     })
@@ -311,6 +315,7 @@ function summariseUserAgent(ua: string | null): string {
         <!-- Profile Section -->
         <div class="bg-gray-900 border border-gray-800 rounded-xl p-6">
             <h2 class="text-lg font-semibold mb-4">Profile</h2>
+            <EmailProofNotice v-if="emailProof.missing || emailProof.new_address" :email="user.email" :new-address="emailProof.new_address" />
             <form ref="profileFormEl" class="space-y-4" @submit.prevent="submitProfile">
                 <AppField
                     id="settings-name"

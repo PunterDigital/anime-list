@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Rules\ValidTurnstileToken;
 use App\Services\TurnstileVerifier;
+use App\Support\EmailProof;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -22,7 +23,9 @@ class StoreContactMessageRequest extends FormRequest
             Log::error('The contact form is closed for signed-out visitors: the Turnstile keys are missing, or they are the test keys.');
 
             throw ValidationException::withMessages([
-                'turnstile_token' => 'The contact form is closed for signed-out visitors right now. Please sign in to send a message.',
+                'turnstile_token' => $this->user() === null
+                    ? 'The contact form is closed for signed-out visitors right now. Please sign in to send a message.'
+                    : 'Please confirm your email address to send a message.',
             ]);
         }
     }
@@ -53,12 +56,11 @@ class StoreContactMessageRequest extends FormRequest
     }
 
     /**
-     * Signed-in users have already proven they are a person when they
-     * registered, so only anonymous visitors face the captcha.
+     * For visitors, and for a new account that hasn't confirmed its email address yet (card 7150).
      */
     public function requiresCaptcha(): bool
     {
-        return $this->user() === null;
+        return $this->user() === null || EmailProof::isMissing($this->user());
     }
 
     public function isHoneypotTripped(): bool

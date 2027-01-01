@@ -2,26 +2,30 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\EmailProof;
 use Closure;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * For what adds a way into an account (card 7150): passkeys, API tokens, the Chrome extension and
+ * AI apps. Only stops a sign-up made with the flag on that hasn't opened its link; guests go on,
+ * because the routes that need someone signed in say so themselves.
+ */
 class EnsureEmailIsVerified
 {
-    /**
-     * Handle an incoming request.
-     *
-     * @param  Closure(Request): (Response)  $next
-     */
+    public const MESSAGE = 'Confirm your email address first. The link is in the email we sent you.';
+
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->user() ||
-            ($request->user() instanceof MustVerifyEmail &&
-            ! $request->user()->hasVerifiedEmail())) {
-            return response()->json(['message' => 'Your email address is not verified.'], 409);
+        if (! EmailProof::isMissing($request->user())) {
+            return $next($request);
         }
 
-        return $next($request);
+        if ($request->expectsJson()) {
+            return response()->json(['message' => self::MESSAGE], 403);
+        }
+
+        return redirect()->guest(route('verification.notice'));
     }
 }

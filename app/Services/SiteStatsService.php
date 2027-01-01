@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Anime;
 use App\Models\UserAnimeList;
+use App\Support\EmailProof;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 
@@ -167,6 +168,7 @@ class SiteStatsService
     {
         return UserAnimeList::query()
             ->join('users', 'users.id', '=', 'user_anime_lists.user_id')
-            ->whereNull('users.deleted_at');
+            ->whereNull('users.deleted_at')
+            ->when(EmailProof::on(), fn ($entries) => $entries->whereNull('users.email_unverified_since'));
     }
 }

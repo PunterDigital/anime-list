@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\EmailProof;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -40,7 +41,8 @@ class UpdateProfileRequest extends FormRequest
                 'required',
                 'email',
                 'max:255',
-                Rule::unique('users')->ignore($this->user()->id),
+                // With confirming on (card 7150) the form doesn't say who has an account: the owner of the address hears it by email.
+                ...(EmailProof::on() ? [] : [Rule::unique('users')->ignore($this->user()->id)]),
             ],
             // A new email address needs the current password (card 5529).
             'current_password' => [
@@ -63,7 +65,7 @@ class UpdateProfileRequest extends FormRequest
         ];
     }
 
-    private function changesEmail(): bool
+    public function changesEmail(): bool
     {
         // Anything but text is refused by the rules for the email itself.
         $email = $this->input('email');

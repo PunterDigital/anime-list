@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\V1\SearchController as ApiSearchController;
 use App\Http\Controllers\Api\V1\StudioController as ApiStudioController;
 use App\Http\Controllers\Api\V1\UserController as ApiUserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasskeyController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
@@ -189,9 +190,17 @@ Route::post('/reset-password', [NewPasswordController::class, 'store'])
     ->middleware('throttle:password-reset')
     ->name('password.store');
 
+// Card 7150 (flag email-verification). Not for one kind of visitor: the link may open in a browser that isn't signed in.
+Route::get('/verify-email', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+Route::get('/verify-email/{id}/{hash}', [EmailVerificationController::class, 'verify'])->whereNumber('id')->middleware('throttle:account')->name('verification.verify');
+Route::middleware('auth')->group(function () {
+    Route::post('/verify-email', [EmailVerificationController::class, 'send'])->middleware('throttle:account')->name('verification.send');
+    Route::delete('/settings/pending-email', [EmailVerificationController::class, 'cancelChange'])->name('settings.pending-email.destroy');
+});
+
 // Signing in to the Chrome extension (card 7098). Guests are sent to the login page by the controller.
-Route::get('/extension/connect', [ExtensionSignInController::class, 'show'])->name('extension.connect');
-Route::post('/extension/connect', [ExtensionSignInController::class, 'approve'])->middleware('auth')->name('extension.approve');
+Route::get('/extension/connect', [ExtensionSignInController::class, 'show'])->middleware('verified')->name('extension.connect');
+Route::post('/extension/connect', [ExtensionSignInController::class, 'approve'])->middleware(['auth', 'verified'])->name('extension.approve');
 // The extension itself calls this one: no session, no cookies.
 Route::post('/extension/token', [ExtensionSignInController::class, 'token'])
     ->withoutMiddleware('web')
@@ -250,7 +259,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/settings/connected-apps/{client}', [SettingsController::class, 'disconnectApp'])->whereUuid('client')->name('settings.connected-apps.destroy');
 
     // Adding a passkey needs a recently confirmed password (card 5529), and so does an API token (card 7145).
-    Route::middleware('password.recent')->group(function () {
+    Route::middleware(['verified', 'password.recent'])->group(function () {
         Route::post('/settings/api-tokens', [SettingsController::class, 'createApiToken'])->name('settings.api-tokens.store');
         Route::get('/settings/passkeys/options', [PasskeyController::class, 'registerOptions'])->name('settings.passkeys.options');
         Route::post('/settings/passkeys', [PasskeyController::class, 'register'])->name('settings.passkeys.store');

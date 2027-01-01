@@ -26,10 +26,10 @@ Route::middleware('throttle:mcp-sign-in')->group(function () {
 
 Route::middleware(['web', AskBeforeConnecting::class])->group(function () {
     // Guests are sent to the login page by the controller, and come back here.
-    Route::get('/oauth/authorize', [AuthorizationController::class, 'authorize'])->name('passport.authorizations.authorize');
+    Route::get('/oauth/authorize', [AuthorizationController::class, 'authorize'])->middleware('verified')->name('passport.authorizations.authorize');
 
     Route::middleware('auth')->group(function () {
-        Route::post('/oauth/authorize', [ApproveAuthorizationController::class, 'approve'])->middleware(NarrowAppAccess::class)->name('passport.authorizations.approve');
+        Route::post('/oauth/authorize', [ApproveAuthorizationController::class, 'approve'])->middleware(['verified', NarrowAppAccess::class])->name('passport.authorizations.approve');
         Route::delete('/oauth/authorize', [DenyAuthorizationController::class, 'deny'])->name('passport.authorizations.deny');
     });
 });

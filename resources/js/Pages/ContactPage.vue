@@ -5,7 +5,7 @@ import AppLayout from '@/Layouts/AppLayout.vue'
 import PageHeader from '@/Components/PageHeader.vue'
 import TurnstileWidget from '@/Components/TurnstileWidget.vue'
 import { useFormErrors } from '@/composables/useFormErrors'
-import type { BusinessInfo } from '@/types'
+import type { BusinessInfo, User } from '@/types'
 import AppButton from '@/Components/ui/AppButton.vue'
 
 defineOptions({ layout: AppLayout })
@@ -20,6 +20,7 @@ const props = defineProps<{
 }>()
 
 const page = usePage<{
+    auth: { user: User | null }
     business: BusinessInfo | null
     flash: { message: string | null; status: string | null }
 }>()
@@ -86,8 +87,11 @@ const inputClass = 'w-full rounded-lg border border-control-border bg-gray-900 p
                     v-if="captchaUnavailable"
                     class="mb-6 rounded-xl border border-amber-800 bg-amber-950/40 p-4 text-sm text-amber-200"
                 >
-                    The contact form is temporarily unavailable for signed-out visitors.
-                    <Link :href="route('login', { redirect: '/contact' })" class="underline hover:text-amber-100">Sign in</Link> to send a message.
+                    <template v-if="page.props.auth.user">Please confirm your email address to send a message. You can ask for a new link in Settings.</template>
+                    <template v-else>
+                        The contact form is temporarily unavailable for signed-out visitors.
+                        <Link :href="route('login', { redirect: '/contact' })" class="underline hover:text-amber-100">Sign in</Link> to send a message.
+                    </template>
                 </div>
 
                 <form class="space-y-5" @submit.prevent="submit">

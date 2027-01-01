@@ -608,6 +608,13 @@ as `php <that dir>/composer/composer.phar`.
   (seeded token) and `account-forms.spec.ts`.
   One link at a time per address: another request is dropped without saying so until the first ends (`throttle` in `config/auth.php`, card 7157).
   A reset also deletes the account's passkeys (card 7109), because a passkey signs in without the password. A password change in Settings keeps them.
+- Confirming an email address (card 7150, flag `email-verification`, for everyone or nobody; never for one person, because signing up
+  comes before there is an account): the rules are in `App\Support\EmailProof`. Only a sign-up made with the flag on has something to
+  prove: `users.email_unverified_since`. Empty means fine, and it is for every account from before. Never ask `email_verified_at`:
+  it was never filled in. Until then there is no passkey, token, extension or AI app (middleware `verified`), the contact form asks for the captcha,
+  and scores don't count; a list works. Signing up signs nobody in and answers the same for an address with an account, whose owner
+  gets an email. A new address waits in `pending_email` until its link is opened. A link only works for someone signed in to the account it
+  is for. A password reset counts as proof. E2E: `confirm-email.spec.ts` has the flag on only for itself.
 - Sentry (card 7114): `App\Support\SentryScrubber` takes reset tokens, query strings, bodies, cookies, function arguments and
   SQL values out of every event. `SentryScrubberTest` runs the real SDK with a transport that keeps the events. Only Forge has a DSN.
 - Search (card 6680): a miss gets "Did you mean ...?" from `CloseTitleSearch`: the words of all titles, per length, in the

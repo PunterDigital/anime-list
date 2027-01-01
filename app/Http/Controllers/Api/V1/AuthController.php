@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Requests\Api\V1\IssueTokenRequest;
 use App\Models\User;
 use App\Services\AuditTrail;
 use App\Services\FeatureFlagService;
+use App\Support\EmailProof;
 use App\Support\IssuedToken;
 use App\Support\NewApiToken;
 use Illuminate\Auth\Events\Failed;
@@ -31,6 +33,11 @@ class AuthController extends Controller
     {
         $user = User::where('email', $request->string('email')->lower()->toString())->first();
 
+        if ($user === null) {
+            // Takes as long as checking a password, so the time doesn't say who has an account (card 7150).
+            Hash::make($request->string('password'));
+        }
+
         if (! $user || ! Hash::check($request->string('password'), $user->password)) {
             event(new Failed('api', $user, []));
 
@@ -43,6 +50,10 @@ class AuthController extends Controller
             return response()->json([
                 'message' => 'The public API is not enabled for this account.',
             ], 403);
+        }
+
+        if (EmailProof::isMissing($user)) {
+            return response()->json(['message' => EnsureEmailIsVerified::MESSAGE], 403);
         }
 
         return IssuedToken::response(

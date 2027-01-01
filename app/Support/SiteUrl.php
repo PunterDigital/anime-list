@@ -11,12 +11,18 @@ class SiteUrl
     /** @param  array<string, mixed>  $parameters */
     public static function route(string $name, array $parameters = []): string
     {
+        return self::base().route($name, $parameters, absolute: false);
+    }
+
+    /** The site's address without a slash at the end. */
+    public static function base(): string
+    {
         $root = rtrim((string) config('app.url'), '/');
 
         if (app()->isProduction()) {
             $root = preg_replace('#^http://#', 'https://', $root);
         }
 
-        return $root.route($name, $parameters, absolute: false);
+        return $root;
     }
 }

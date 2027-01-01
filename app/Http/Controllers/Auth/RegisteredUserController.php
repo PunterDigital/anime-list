@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\EmailProof;
 use App\Support\RedirectPath;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
@@ -31,14 +32,25 @@ class RegisteredUserController extends Controller
             $request->merge(['email' => Str::lower($request->input('email'))]);
         }
 
+        $mustConfirm = EmailProof::on();
+
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'username' => ['required', 'string', 'min:3', 'max:30', 'regex:/^[a-zA-Z0-9_-]+$/', 'unique:users'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:'.User::class],
+            'email' => ['required', 'string', 'email', 'max:255', ...($mustConfirm ? [] : ['unique:'.User::class])],
             'password' => ['required', 'string', 'confirmed', Rules\Password::defaults()],
         ], [
             'username.regex' => 'Username may only contain letters, numbers, hyphens, and underscores.',
         ]);
+
+        // The page answers the same, so it doesn't say who has an account. The owner hears it by email.
+        if ($mustConfirm && EmailProof::isTaken($request->email)) {
+            // Takes as long as making the account.
+            Hash::make($request->string('password'));
+            EmailProof::tellOwner($request->email);
+
+            return $this->checkYourEmail($request);
+        }
 
         $user = User::create([
             'name' => $request->name,
@@ -53,12 +65,31 @@ class RegisteredUserController extends Controller
             $user->forceFill(['timezone' => $request->input('timezone'), 'timezone_chosen_at' => now()])->save();
         }
 
+        if ($mustConfirm) {
+            $user->forceFill(['email_unverified_since' => now()])->save();
+        }
+
         event(new Registered($user));
+
+        if ($mustConfirm) {
+            EmailProof::sendLink($user);
+
+            return $this->checkYourEmail($request);
+        }
 
         Auth::login($user);
 
         $target = RedirectPath::sanitize($request->input('redirect'));
 
         return $target !== null ? redirect()->to($target) : redirect()->route('home');
+    }
+
+    /** Nobody is signed in here (card 7150): that would say whether there is a new account. */
+    private function checkYourEmail(Request $request): RedirectResponse
+    {
+        $request->session()->put(EmailVerificationController::SENT_TO, $request->email);
+        $request->session()->put(EmailVerificationController::REDIRECT, RedirectPath::sanitize($request->input('redirect')));
+
+        return redirect()->route('verification.notice');
     }
 }

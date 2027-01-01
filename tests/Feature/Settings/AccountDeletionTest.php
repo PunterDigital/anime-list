@@ -284,6 +284,76 @@ class AccountDeletionTest extends TestCase
         $this->assertSame($rows, $this->rowsOf($user));
     }
 
+    /** Card 7108. */
+    public function test_the_old_deleted_accounts_are_listed_and_erased_only_when_asked_with_the_right_number(): void
+    {
+        $this->travelTo('2026-12-24 23:59:59');
+        $old = $this->fullAccount('old-one');
+        $old->delete();
+        $closedByOwner = User::factory()->create();
+        app(AccountDeletionService::class)->close($closedByOwner);
+        $closedByAdmin = User::factory()->create();
+        app(AccountDeletionService::class)->close($closedByAdmin, byAdmin: true);
+        $broughtBack = User::factory()->create();
+        $broughtBack->delete();
+        $broughtBack->restore();
+        $closedAndBack = User::factory()->create();
+        app(AccountDeletionService::class)->close($closedAndBack);
+        app(AccountDeletionService::class)->restore($closedAndBack->id);
+        $stayer = $this->fullAccount('stayer');
+        $this->travelTo('2026-12-25 00:00:00');
+        $later = User::factory()->create();
+        $later->delete();
+        $this->travelTo('2027-01-02 12:00:00');
+
+        $before = [$this->rowsOf($old), $this->rowsOf($stayer)];
+        $this->assertNotContains(0, $before[0], 'The account needs a row in every table, or this proves nothing.');
+        $users = User::withTrashed()->count();
+
+        // Without the number it only lists, and a number that isn't the list's erases nothing.
+        $this->artisan('accounts:erase-old-deleted')
+            ->expectsTable(['Account', 'Username', 'Deleted (UTC)', 'Titles on the list'], [[$old->id, 'old-one', '2026-12-24 23:59', 1]])
+            ->expectsOutputToContain('Nothing was erased.')
+            ->assertSuccessful();
+        foreach (['', '0', '2', 'yes', '01'] as $wrong) {
+            $this->artisan('accounts:erase-old-deleted', ['--erase' => $wrong])->expectsOutputToContain('Nothing was erased')->assertFailed();
+        }
+        $this->assertSame($before, [$this->rowsOf($old), $this->rowsOf($stayer)]);
+        $this->assertSame($users, User::withTrashed()->count());
+
+        // Asked for one by one, the others are refused too.
+        foreach ([$closedByOwner, $closedByAdmin, $broughtBack, $closedAndBack, $stayer, $later] as $other) {
+            $this->assertFalse(app(AccountDeletionService::class)->eraseOldDeleted($other->id));
+        }
+
+        $this->artisan('accounts:erase-old-deleted', ['--erase' => '1'])->expectsOutputToContain('Erased 1 account(s), 0 failed.')->assertSuccessful();
+        $this->assertSame([0], array_values(array_unique($this->rowsOf($old))));
+        $this->assertSame($before[1], $this->rowsOf($stayer));
+        $this->assertSame($users - 1, User::withTrashed()->count());
+        $this->assertDatabaseHas('contact_messages', ['email' => 'old-one@example.com', 'user_id' => null]);
+        $this->assertDatabaseHas('blog_posts', ['title' => 'By old-one', 'author_id' => null]);
+
+        $this->artisan('accounts:erase-old-deleted')->expectsOutputToContain('0 account(s)')->assertSuccessful();
+    }
+
+    public function test_an_old_deleted_account_that_comes_back_after_the_list_was_read_is_kept(): void
+    {
+        $this->travelTo('2026-12-01');
+        $user = User::factory()->create();
+        $user->delete();
+        $accounts = app(AccountDeletionService::class);
+        $this->assertSame([$user->id], $accounts->oldDeleted()->modelKeys());
+
+        $user->restore();
+        $this->assertFalse($accounts->eraseOldDeleted($user->id));
+        $this->assertNotSoftDeleted($user);
+    }
+
+    public function test_the_old_deleted_accounts_are_never_erased_by_the_schedule(): void
+    {
+        $this->artisan('schedule:list')->doesntExpectOutputToContain('erase-old-deleted')->assertSuccessful();
+    }
+
     public function test_an_account_that_an_admin_deletes_can_only_be_downloaded_and_is_erased_after_14_days(): void
     {
         Mail::fake();

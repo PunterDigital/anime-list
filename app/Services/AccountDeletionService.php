@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\User;
 use App\Support\ConnectedApps;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -21,11 +22,15 @@ use RuntimeException;
  *
  * An account that an admin deletes (card 6933) goes the same way, with `closed_by_admin`: its
  * owner can't bring it back, and signing in only lets them download their data. Those deleted
- * before that card have no `closed_at`: nothing here ever restores or erases one.
+ * before that card have no `closed_at`: nothing restores one, and only
+ * `accounts:erase-old-deleted`, run by hand, erases them (card 7108).
  */
 class AccountDeletionService
 {
     public const GRACE_DAYS = 14;
+
+    /** Card 7108 is about the accounts deleted before this day (UTC), and no others. */
+    public const OLD_DELETED_BEFORE = '2026-12-25';
 
     /**
      * @param  string|null  $password  what the owner just typed, when they confirmed with it
@@ -117,22 +122,44 @@ class AccountDeletionService
                 ->lockForUpdate()
                 ->find($id);
 
-            if ($user === null) {
-                return false;
-            }
-
-            $user->tokens()->delete();
-            ConnectedApps::erase($user);
-            DB::table('features')->where('scope', User::class.'|'.$user->id)->delete();
-            DB::table(config('auth.passwords.users.table'))->where('email', $user->email)->delete();
-            $this->deleteStoredSessions($user);
-
-            if (! $user->forceDelete()) {
-                throw new RuntimeException("Account {$id} could not be erased.");
-            }
-
-            return true;
+            return $user !== null && $this->eraseEverythingOf($user);
         });
+    }
+
+    /**
+     * The accounts an admin deleted before card 6933.
+     *
+     * @return Collection<int, User>
+     */
+    public function oldDeleted(): Collection
+    {
+        return $this->oldDeletedQuery()->withCount('animeList')->orderBy('id')->get();
+    }
+
+    /** Erases one of them, when it still is one: not closed by its owner and not brought back. */
+    public function eraseOldDeleted(int $id): bool
+    {
+        return DB::transaction(function () use ($id) {
+            $user = $this->oldDeletedQuery()->lockForUpdate()->find($id);
+
+            return $user !== null && $this->eraseEverythingOf($user);
+        });
+    }
+
+    /** Only inside a transaction that holds the account's row. */
+    private function eraseEverythingOf(User $user): bool
+    {
+        $user->tokens()->delete();
+        ConnectedApps::erase($user);
+        DB::table('features')->where('scope', User::class.'|'.$user->id)->delete();
+        DB::table(config('auth.passwords.users.table'))->where('email', $user->email)->delete();
+        $this->deleteStoredSessions($user);
+
+        if (! $user->forceDelete()) {
+            throw new RuntimeException("Account {$user->id} could not be erased.");
+        }
+
+        return true;
     }
 
     /**
@@ -163,6 +190,14 @@ class AccountDeletionService
     private function closed()
     {
         return User::onlyTrashed()->whereNotNull('closed_at')->where('closed_at', '>', $this->cutoff());
+    }
+
+    private function oldDeletedQuery()
+    {
+        return User::onlyTrashed()
+            ->whereNull('closed_at')
+            ->where('closed_by_admin', false)
+            ->where('deleted_at', '<', Carbon::parse(self::OLD_DELETED_BEFORE, 'UTC'));
     }
 
     private function cutoff(): Carbon

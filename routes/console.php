@@ -166,7 +166,8 @@ Schedule::command('mcp:prune')
     });
 
 // Accounts closed 14 days ago go for good, by their owner (card 6697) or by an admin (card 6933).
-// One that an admin deleted before card 6933 is never one of these.
+// One that an admin deleted before card 6933 is never one of these. `accounts:erase-old-deleted`
+// is for those, and it is only ever run by hand: don't schedule it.
 Schedule::command('accounts:erase-closed')
     ->dailyAt('03:45')
     ->timezone('UTC')

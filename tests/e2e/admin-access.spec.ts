@@ -15,11 +15,15 @@ test('an admin gives access and takes it back, with a password', async ({ page }
     await page.getByRole('button', { name: 'Login', exact: true }).click();
     await expect(page).not.toHaveURL(/\/login/);
 
-    await page.goto('/admin/users?search=e2e-admin');
+    await page.goto('/admin/users');
+    await page.getByPlaceholder('Search by name').fill('e2e-admin');
+    await expect(page.getByRole('row')).toHaveCount(2);
     await expect(page.getByRole('row', { name: /@e2e-admin/ })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Revoke Admin', exact: true })).toHaveCount(0);
 
-    await page.goto('/admin/users?search=offline-e2e');
+    await page.goto('/admin/users');
+    await page.getByPlaceholder('Search by name').fill('offline-e2e');
+    await expect(page.getByRole('row')).toHaveCount(2);
     const row = page.getByRole('row', { name: /@offline-e2e/ });
     const dialog = page.getByRole('dialog');
 

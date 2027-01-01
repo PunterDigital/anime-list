@@ -6,6 +6,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Anime;
 use App\Models\Studio;
 use App\Models\User;
+use App\Support\OutsideScripts;
 use Illuminate\Support\Facades\File;
 use Symfony\Component\Finder\Finder;
 use Tests\TestCase;
@@ -57,7 +58,7 @@ class LighterPagesTest extends TestCase
     {
         $this->seedBrowse();
 
-        $json = $this->get('/anime?page=2', $this->inertiaHeaders())->assertOk()->json();
+        $json = $this->get('/anime?page=2', [...$this->inertiaHeaders(), OutsideScripts::HEADER => '1'])->assertOk()->json();
 
         $this->assertSame('AnimeIndexPage', $json['component']);
         $this->assertArrayNotHasKey('ziggy', $json['props']);

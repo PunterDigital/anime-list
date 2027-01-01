@@ -10,6 +10,7 @@ use App\Http\Middleware\EnsurePublicApiEnabled;
 use App\Http\Middleware\EnsureTokenCan;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\OwnDocument;
 use App\Http\Middleware\RecordAdminActions;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\ThrottleFailedSignIns;
@@ -62,6 +63,7 @@ return Application::configure(basePath: dirname(__DIR__))
             AuthenticateSession::class,
             HandleInertiaRequests::class,
             SecurityHeaders::class,
+            OwnDocument::class,
         ]);
 
         // Safe only because /api/v1 accepts bearer tokens alone (sanctum.guard is [], card 5528).

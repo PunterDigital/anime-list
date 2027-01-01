@@ -21,12 +21,15 @@ const props = defineProps<{
 }>()
 
 const search = ref(props.filters.search ?? '')
+// Not in the address: it is often somebody's email (card 7164).
+const searchHeader = computed(() => ({ 'X-Search': encodeURIComponent(search.value) }))
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
 
-watch(search, (value) => {
+watch(search, () => {
     if (debounceTimer) clearTimeout(debounceTimer)
     debounceTimer = setTimeout(() => {
-        router.get(route('admin.users'), { search: value || undefined }, {
+        router.get(route('admin.users'), {}, {
+            headers: searchHeader.value,
             preserveState: true,
             preserveScroll: true,
         })
@@ -74,6 +77,7 @@ async function toggleAdmin() {
     }
 
     router.patch(route('admin.users.toggle-admin', { user: changing.value.id }), {}, {
+        headers: searchHeader.value,
         preserveScroll: true,
         onFinish: () => {
             busy.value = false
@@ -85,6 +89,7 @@ async function toggleAdmin() {
 
 function deleteUser(userId: number) {
     router.delete(route('admin.users.destroy', { user: userId }), {
+        headers: searchHeader.value,
         preserveScroll: true,
         onSuccess: () => { confirmingDelete.value = null },
     })
@@ -200,6 +205,7 @@ function deleteUser(userId: number) {
             :current-page="users.meta.current_page"
             :last-page="users.meta.last_page"
             :total="users.meta.total"
+            :headers="searchHeader"
         />
 
         <AppDialog v-model:visible="changeOpen" :header="changing?.is_admin ? 'Revoke admin' : 'Make admin'" class="w-full max-w-md">

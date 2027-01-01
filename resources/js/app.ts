@@ -27,7 +27,21 @@ router.on('networkError', () => {
 // iOS shows a button's pressed look (app.css) only on pages that listen for touches.
 document.addEventListener('touchstart', () => {}, { passive: true })
 
+// Pages with passwords or tokens have no outside scripts, so the server turns a visit between
+// the two kinds of page into a full page load (card 7164, App\Support\OutsideScripts).
+const outsideScripts: Record<string, string> = document.querySelector('meta[name="outside-scripts"]') ? { 'X-Outside-Scripts': '1' } : {}
+
+router.on('httpException', ({ detail: { response } }) => {
+    const address = response.headers['x-full-load']
+    if (!address) return
+    window.location.assign(address)
+    return false
+})
+
 createInertiaApp({
+    defaults: {
+        visitOptions: (_href, options) => ({ headers: { ...options.headers, ...outsideScripts } }),
+    },
     title: (title) => title ? `${title} — AniTrack` : 'AniTrack',
     resolve: (name) => {
         const pages = import.meta.glob<DefineComponent>('./Pages/**/*.vue')

@@ -21,7 +21,7 @@ class AdminUserController extends Controller
 {
     public function search(Request $request): JsonResponse
     {
-        $query = trim((string) $request->input('q', ''));
+        $query = $this->term($request);
 
         if ($query === '') {
             return response()->json(['data' => []]);
@@ -53,7 +53,7 @@ class AdminUserController extends Controller
             ->select(['id', 'name', 'username', 'email', 'avatar_url', 'is_admin', 'list_is_public', 'created_at'])
             ->withCount('animeList as anime_count');
 
-        if ($search = $request->input('search')) {
+        if ($search = $this->term($request)) {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%")
@@ -90,9 +90,15 @@ class AdminUserController extends Controller
                 ],
             ],
             'filters' => [
-                'search' => $search,
+                'search' => $search ?: null,
             ],
         ]);
+    }
+
+    /** In a header and not in the address: it is often somebody's email (card 7164). */
+    private function term(Request $request): string
+    {
+        return trim(rawurldecode((string) $request->header('X-Search')));
     }
 
     /** The route asks for a recently confirmed password (card 7162). */

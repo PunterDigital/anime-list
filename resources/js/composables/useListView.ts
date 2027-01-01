@@ -152,7 +152,9 @@ export function useListView(entries: Ref<ListEntryResource[]>, source: () => unk
             typing = undefined
             const url = address()
             const state = window.history.state
-            window.history.replaceState({ ...state, page: { ...state?.page, url } }, '', url)
+            // Encrypted for someone signed in (card 7140): then only the address changes, which is what this reads.
+            const saved = state?.page instanceof ArrayBuffer ? state.page : { ...state?.page, url }
+            window.history.replaceState({ ...state, page: saved }, '', url)
         })
     })
     onUnmounted(() => {

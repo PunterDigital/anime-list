@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { router, useForm, usePage } from '@inertiajs/vue3'
 import AppLayout from '@/Layouts/AppLayout.vue'
 import PageHeader from '@/Components/PageHeader.vue'
@@ -33,7 +33,6 @@ interface ApiToken {
 }
 
 interface NewApiToken {
-    id: number
     name: string
     plain_text: string
 }
@@ -57,7 +56,7 @@ const props = defineProps<{
 
 const page = usePage<{
     auth: { user: User }
-    flash: { message?: string; newApiToken?: NewApiToken }
+    flash: { message?: string }
 }>()
 const user = computed(() => page.props.auth.user)
 const canDeleteAccount = useFeature('account-deletion')
@@ -119,27 +118,27 @@ const timezoneOptions = computed(() =>
 
 // ── API tokens ──────────────────────────────────────────────────────────────
 
-const tokenForm = useForm({ name: '' })
+const tokenName = ref('')
+const tokenError = ref<string | null>(null)
+const tokenBusy = ref(false)
+// Only here: as a page prop the browser would keep it in its history (card 7140).
 const justCreatedToken = ref<NewApiToken | null>(null)
 const revokingId = ref<number | null>(null)
 
-watch(
-    () => page.props.flash.newApiToken,
-    token => {
-        if (token) {
-            justCreatedToken.value = token
-        }
-    },
-    { immediate: true },
-)
-
-function submitTokenForm() {
-    tokenForm.post(route('settings.api-tokens.store'), {
-        preserveScroll: true,
-        onSuccess: () => {
-            tokenForm.reset()
-        },
-    })
+async function submitTokenForm() {
+    if (tokenBusy.value) return
+    tokenBusy.value = true
+    tokenError.value = null
+    try {
+        justCreatedToken.value = (await http.post<NewApiToken>(route('settings.api-tokens.store'), { name: tokenName.value })).data
+        tokenName.value = ''
+        router.reload({ only: ['apiTokens'] })
+    } catch (e) {
+        const message = isHttpError(e) && e.response.status === 422 ? e.response.data?.message : null
+        tokenError.value = message || "The token wasn't created. Try again."
+    } finally {
+        tokenBusy.value = false
+    }
 }
 
 function revokeToken(token: ApiToken) {
@@ -645,22 +644,22 @@ function summariseUserAgent(ua: string | null): string {
             <form class="flex gap-2 mb-6" @submit.prevent="submitTokenForm">
                 <div class="flex-1">
                     <AppInputText
-                        v-model="tokenForm.name"
+                        v-model="tokenName"
                         aria-label="Token name"
-                        :aria-describedby="tokenForm.errors.name ? 'token-name-error' : undefined"
+                        :aria-describedby="tokenError ? 'token-name-error' : undefined"
                         placeholder="e.g. Chrome Extension — Work Laptop"
                         class="w-full"
-                        :invalid="!!tokenForm.errors.name"
+                        :invalid="!!tokenError"
                     />
-                    <p v-if="tokenForm.errors.name" id="token-name-error" class="text-red-400 text-sm mt-1">
-                        {{ tokenForm.errors.name }}
+                    <p v-if="tokenError" id="token-name-error" role="alert" class="text-red-400 text-sm mt-1">
+                        {{ tokenError }}
                     </p>
                 </div>
                 <AppButton
                     type="submit"
                     label="Create Token"
-                    :loading="tokenForm.processing"
-                    :disabled="tokenForm.processing || tokenForm.name.trim().length === 0"
+                    :loading="tokenBusy"
+                    :disabled="tokenBusy || tokenName.trim().length === 0"
                 />
             </form>
 

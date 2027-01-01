@@ -78,6 +78,7 @@ class NewPasswordController extends Controller
         // The link also works in a browser that is still signed in: start clean there.
         Auth::guard('web')->logout();
         $request->session()->invalidate();
+        Inertia::clearHistory();
         $request->session()->regenerateToken();
 
         return redirect()->route('login')

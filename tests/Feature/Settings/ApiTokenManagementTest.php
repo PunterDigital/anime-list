@@ -5,6 +5,7 @@ namespace Tests\Feature\Settings;
 use App\Models\User;
 use App\Services\FeatureFlagService;
 use Laravel\Pennant\Feature;
+use Laravel\Sanctum\PersonalAccessToken;
 use Tests\TestCase;
 
 class ApiTokenManagementTest extends TestCase
@@ -73,15 +74,21 @@ class ApiTokenManagementTest extends TestCase
     {
         $user = $this->enabledUser();
 
-        $this->actingAs($user)
-            ->withHeaders(self::INERTIA)
-            ->from('/settings')
-            ->post('/settings/api-tokens', ['name' => 'My integration'])
-            ->assertRedirect('/settings')
-            ->assertSessionHas('newApiToken');
+        $answer = $this->actingAs($user)
+            ->postJson('/settings/api-tokens', ['name' => 'My integration'])
+            ->assertCreated()
+            ->assertJsonPath('name', 'My integration');
+        $this->assertStringContainsString('no-store', (string) $answer->headers->get('Cache-Control'));
 
         $this->assertSame(1, $user->tokens()->count());
         $this->assertSame('My integration', $user->tokens()->first()->name);
+
+        // Only in that answer (card 7140): not in the session, and not on the page after it.
+        $plain = $answer->json('plain_text');
+        $this->assertTrue(PersonalAccessToken::findToken($plain)->is($user->tokens()->first()));
+        $secret = explode('|', $plain)[1];
+        $this->assertStringNotContainsString($secret, serialize(session()->all()));
+        $this->assertStringNotContainsString($secret, $this->get('/settings')->getContent());
     }
 
     public function test_creating_a_token_requires_a_name(): void

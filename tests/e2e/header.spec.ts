@@ -109,6 +109,10 @@ test('a keyboard user can use the account menu, choose an import file and log ou
     await expect(page.getByRole('button', { name: 'Logout' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('link', { name: 'Sign Up', exact: true })).toBeVisible();
+
+    // Back asks the server again instead of showing the page of someone who signed out (card 7140).
+    await page.goBack();
+    await expect(page).toHaveURL(/\/login/);
     expect(errors).toEqual([]);
 });
 

@@ -187,7 +187,10 @@ as `php <that dir>/composer/composer.phar`.
   password confirmed in the last 3 h (`POST /settings/confirm-password`, then the
   `password.recent` middleware answers 423 without it). Tokens unused for 180 days are refused
   (`App\Support\ApiTokenLifetime`, Sanctum's `authenticateAccessTokensUsing`) and deleted daily
-  (`api-tokens:prune-unused`). On-demand AniList fetches (`/anime/al/{id}` for a title not in
+  (`api-tokens:prune-unused`). A new token is only in the JSON answer that makes it, never in the session or a page prop, and
+  Inertia's history is encrypted for signed-in pages (`HandleInertiaRequests`): whatever signs someone out calls
+  `Inertia::clearHistory()` after `session()->invalidate()`, and code that reads `window.history.state.page` finds an
+  `ArrayBuffer` (card 7140). On-demand AniList fetches (`/anime/al/{id}` for a title not in
   the DB) are capped at 10 a minute per IP and 30 for the site. MAL imports (card 7120) are refused over
   25 MB unzipped, 20,000 titles, any encoding but UTF-8 or any DOCTYPE (checked before text is read); one import asks AniList for
   1,000 titles at most, 10 uploads and 10 imports per person in 10 minutes, one preview kept. Import logs hold counts, never titles. `app.blade.php` sends a Consent Mode default

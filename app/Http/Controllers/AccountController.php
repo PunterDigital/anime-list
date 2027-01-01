@@ -129,6 +129,7 @@ class AccountController extends Controller
         $this->accounts->close($user, $password);
 
         $request->session()->invalidate();
+        Inertia::clearHistory();
         $request->session()->regenerateToken();
         $request->session()->flash('status', 'success');
         $request->session()->flash(

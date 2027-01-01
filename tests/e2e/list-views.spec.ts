@@ -158,7 +158,8 @@ test('filters, sort, "Show more" and the place survive Back and a reload', async
     await page.getByLabel('Search this list').fill("it's (a) test! 100% é");
     await page.waitForTimeout(400);
     await page.reload();
-    expect(await page.evaluate(() => window.history.state.page.url)).toBe(await page.evaluate(() => location.pathname + location.search));
+    // The page the server sent: what the browser keeps in its history is encrypted (card 7140).
+    expect(await page.evaluate(() => JSON.parse(document.querySelector('script[data-page]')!.textContent!).url)).toBe(await page.evaluate(() => location.pathname + location.search));
     expect(await page.evaluate(() => (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming).name)).toBe(page.url());
 
     // Nothing left: the way out is there.

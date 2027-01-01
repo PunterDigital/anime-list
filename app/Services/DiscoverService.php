@@ -56,9 +56,20 @@ class DiscoverService
         return "discover:mood:v2:{$slug}:".($length ?? 'any').":{$limit}";
     }
 
-    /** Forget every mood shelf, e.g. after an admin hides a title. */
-    public static function forgetMoodCaches(int $limit = 24): void
+    /** Cache keys of the lists on the Discover page, the same for every visitor (card 8851). */
+    private const TRENDING_KEY = 'discover:v2:trending:top10';
+
+    private const RECENTLY_UPDATED_KEY = 'discover:v2:recently_updated:12';
+
+    private const HIDDEN_GEMS_KEY = 'discover:v2:hidden_gems:18';
+
+    /** Forget every list of the Discover page, e.g. after an admin hides a title. */
+    public static function forgetLists(int $limit = 24): void
     {
+        foreach ([self::TRENDING_KEY, self::RECENTLY_UPDATED_KEY, self::HIDDEN_GEMS_KEY] as $key) {
+            Cache::forget($key);
+        }
+
         foreach (array_keys(config('moods', [])) as $slug) {
             foreach ([null, ...self::LENGTHS] as $length) {
                 Cache::forget(self::moodCacheKey($slug, $length, $limit));
@@ -120,7 +131,7 @@ class DiscoverService
 
     public function trendingTop10(): array
     {
-        return Cache::remember('discover:v2:trending:top10', 3600, function () {
+        return Cache::remember(self::TRENDING_KEY, 3600, function () {
             $results = Anime::query()
                 ->safeForWork()->visible()
                 ->whereNotNull('trending')
@@ -134,9 +145,11 @@ class DiscoverService
         });
     }
 
-    public function recentlyUpdated(int $limit = 12): array
+    public function recentlyUpdated(): array
     {
-        return Cache::remember("discover:v2:recently_updated:{$limit}", 1800, function () use ($limit) {
+        $limit = 12;
+
+        return Cache::remember(self::RECENTLY_UPDATED_KEY, 1800, function () use ($limit) {
             // Oversample so we have room to dedupe by anime — a batch of episodes
             // often airs at the same time, and we only want each show once.
             $schedules = AiringSchedule::query()
@@ -168,9 +181,9 @@ class DiscoverService
         });
     }
 
-    public function hiddenGems(int $limit = 18): array
+    public function hiddenGems(): array
     {
-        return Cache::remember("discover:v2:hidden_gems:{$limit}", 21600, function () use ($limit) {
+        return Cache::remember(self::HIDDEN_GEMS_KEY, 21600, function () {
             $results = Anime::query()
                 ->safeForWork()->visible()
                 ->whereNotNull('average_score')
@@ -181,7 +194,7 @@ class DiscoverService
                 ->whereIn('status', ['FINISHED', 'RELEASING'])
                 ->with(['genres', 'nextAiringEpisode'])
                 ->orderByDesc('average_score')
-                ->limit($limit)
+                ->limit(18)
                 ->get();
 
             return AnimeCardResource::plain($results);

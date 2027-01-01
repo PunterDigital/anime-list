@@ -218,6 +218,14 @@ as `php <that dir>/composer/composer.phar`.
   `ValidateCsrfToken` subclass does nothing (a POST to an unknown URL answered 419, card 4488).
   PHPUnit skips CSRF, and a browser's same-origin POST passes it via `Sec-Fetch-Site`, so only
   `request`-fixture E2E (no such header, like curl) catches it (`error-pages.spec.ts`).
+- Who is an admin (card 7162) changes only through `App\Services\AdminAccess`: `is_admin` can't be filled, the last admin stays, and in
+  Admin it asks for the password and never touches your own account. The roles owner and content-manager are stored but open nothing yet.
+- Audit trail (card 7113, `App\Services\AuditTrail`, table `audit_events`, 90 days, `php artisan audit:list`): every change through an
+  `/admin` route is recorded by itself. Something new about a person's own account calls `account()`, which keeps nothing until the
+  `security-events` flag is on for everyone; the privacy policy has to name it first. Ids only, never a name, an address, an IP or typed text.
+  A bulk `tokens()->delete()` fires no model event, so it isn't in there.
+- A new cached public list (card 8851): forget it in `AdminAnimeController::forgetPublicCaches()` (Discover's own in
+  `DiscoverService::forgetLists()`). `AdminAnimeVisibilityTest` opens every public page and finds a list that keeps a hidden title.
 - NSFW (card 4198): `anime.nsfw_at`, set by admins on the anime edit page (`admin.anime.nsfw`),
   never written by an AniList refresh (that writes `is_adult`). Public queries use
   `Anime::safeForWork()` (not adult, not NSFW) next to `visible()` (not hidden); raw joins on

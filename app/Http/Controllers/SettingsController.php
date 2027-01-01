@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\CreateApiTokenRequest;
 use App\Http\Requests\UpdatePasswordRequest;
 use App\Http\Requests\UpdateProfileRequest;
+use App\Services\AuditTrail;
 use App\Services\FeatureFlagService;
 use App\Support\ConnectedApps;
 use Illuminate\Http\JsonResponse;
@@ -91,6 +92,7 @@ class SettingsController extends Controller
             'remember_token' => Str::random(60),
         ])->save();
         Password::deleteToken($user);
+        app(AuditTrail::class)->account('password.changed', $user->id);
 
         // This browser keeps the choice it made: its cookie holds the old password's hash.
         if ($request->hasCookie(Auth::guard('web')->getRecallerName())) {
@@ -152,6 +154,7 @@ class SettingsController extends Controller
         $deleted = $request->user()->tokens()->whereKey($token)->delete();
 
         abort_if($deleted === 0, 404);
+        app(AuditTrail::class)->account('token.revoked', $request->user()->id, ['token' => $token]);
 
         return back()->with('message', 'API token revoked.');
     }
@@ -159,6 +162,7 @@ class SettingsController extends Controller
     public function disconnectApp(Request $request, string $client): RedirectResponse
     {
         abort_unless(ConnectedApps::disconnect($request->user(), $client), 404);
+        app(AuditTrail::class)->account('app.disconnected', $request->user()->id, ['app' => $client]);
 
         return back()->with('message', 'App disconnected.');
     }

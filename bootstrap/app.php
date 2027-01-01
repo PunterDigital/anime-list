@@ -9,6 +9,7 @@ use App\Http\Middleware\EnsurePasswordRecentlyConfirmed;
 use App\Http\Middleware\EnsurePublicApiEnabled;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RecordAdminActions;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TrackSanctumTokenUsage;
 use App\Http\Middleware\VisitorAddressFromCloudflare;
@@ -68,6 +69,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'verified' => EnsureEmailIsVerified::class,
             'admin' => EnsureIsAdmin::class,
+            'admin.recorded' => RecordAdminActions::class,
             'role' => EnsureUserHasRole::class,
             'public-api' => EnsurePublicApiEnabled::class,
             'feature' => EnsureFeatureActive::class,

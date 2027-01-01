@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AuditEvent;
 use App\Models\Playlist;
 use App\Models\PlaylistItem;
 use App\Models\User;
@@ -60,6 +61,9 @@ class AccountDataExportService
                     'rank' => $row->rank,
                     'computed_at' => $row->computed_at->toIso8601String(),
                 ])->all(),
+            // Sign-ins and changes to the account, of the last 90 days (card 7113).
+            'security_events' => AuditEvent::where('user_id', $user->id)->orderBy('id')->get()
+                ->map(fn (AuditEvent $row): array => ['event' => $row->event, 'at' => $row->created_at->toIso8601String()])->all(),
         ];
     }
 

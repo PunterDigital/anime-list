@@ -11,6 +11,7 @@ use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TrackSanctumTokenUsage;
+use App\Http\Middleware\VisitorAddressFromCloudflare;
 use App\Support\ErrorPageProps;
 use App\Support\PageStyles;
 use Illuminate\Foundation\Application;
@@ -34,6 +35,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Cloudflare's ranges are in config/trustedproxy.php (card 5703). Only the
         // client IP and scheme are taken from it; Cloudflare passes X-Forwarded-Host through.
         $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
+
+        // Before TrustProxies: the visitor's address comes from the header that
+        // Cloudflare sets itself (card 8379).
+        $middleware->prepend(VisitorAddressFromCloudflare::class);
 
         // Written by lib/keepStyles.ts, so it isn't encrypted (card 6510).
         $middleware->encryptCookies(except: [PageStyles::COOKIE]);

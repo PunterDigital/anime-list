@@ -9,6 +9,7 @@ use App\Models\Person;
 use App\Models\Studio;
 use App\Services\CloseTitleSearch;
 use App\Services\FeatureFlagService;
+use App\Support\ClientNetwork;
 use App\Support\SearchCache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -149,7 +150,7 @@ class SearchController extends Controller
     private function lookupLimits(Request $request): array
     {
         return [
-            'search-lookup:ip:'.$request->ip() => self::LOOKUPS_PER_IP,
+            'search-lookup:ip:'.ClientNetwork::of($request->ip()) => self::LOOKUPS_PER_IP,
             'search-lookup:site' => self::LOOKUPS_PER_SITE,
         ];
     }

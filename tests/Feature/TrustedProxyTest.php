@@ -4,9 +4,11 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\AnimeController;
 use App\Services\AniListClient;
+use App\Support\ClientNetwork;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Mockery;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -45,6 +47,62 @@ class TrustedProxyTest extends TestCase
             ->withHeaders(['X-Forwarded-For' => '10.0.0.1, 203.0.113.5'])
             ->getJson('/_test/client')
             ->assertJson(['ip' => '203.0.113.5']);
+    }
+
+    /** Card 8379: Cloudflare names the visitor in a header of its own. */
+    #[DataProvider('forwardedLists')]
+    public function test_the_address_cloudflare_names_counts_whatever_the_list_says(string $list): void
+    {
+        $this->withServerVariables(['REMOTE_ADDR' => '162.158.10.20'])
+            ->withHeaders(['X-Forwarded-For' => $list, 'CF-Connecting-IP' => '203.0.113.5'])
+            ->getJson('/_test/client')
+            ->assertJson(['ip' => '203.0.113.5']);
+    }
+
+    public static function forwardedLists(): array
+    {
+        return [
+            'the visitor alone' => ['203.0.113.5'],
+            'two addresses' => ['198.51.100.99, 203.0.113.5'],
+            'one of Cloudflare\'s own' => ['198.51.100.99, 2a06:98c0:3600::103'],
+            'not an address' => ['nonsense'],
+        ];
+    }
+
+    public function test_without_that_header_the_entry_cloudflare_added_counts(): void
+    {
+        $this->withServerVariables(['REMOTE_ADDR' => '162.158.10.20'])
+            ->withHeaders(['X-Forwarded-For' => '198.51.100.99, 2a06:98c0:3600::103'])
+            ->getJson('/_test/client')
+            ->assertJson(['ip' => '2a06:98c0:3600::103']);
+    }
+
+    public function test_the_cloudflare_header_from_anyone_else_is_ignored(): void
+    {
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.7'])
+            ->withHeaders(['CF-Connecting-IP' => '203.0.113.5', 'X-Forwarded-For' => '203.0.113.6'])
+            ->getJson('/_test/client')
+            ->assertJson(['ip' => '198.51.100.7']);
+    }
+
+    public function test_limits_count_an_ipv6_network_as_one_visitor(): void
+    {
+        $this->assertSame('2001:db8:1:2::/64', ClientNetwork::of('2001:db8:1:2:aaaa:bbbb:cccc:dddd'));
+        $this->assertSame('2001:db8:1:2::/64', ClientNetwork::of('2001:0DB8:0001:0002::1'));
+        $this->assertSame('2001:db8:1:3::/64', ClientNetwork::of('2001:db8:1:3::1'));
+        $this->assertSame('192.0.2.1', ClientNetwork::of('::ffff:192.0.2.1'));
+        $this->assertSame('192.0.2.1', ClientNetwork::of('192.0.2.1'));
+        $this->assertSame('', ClientNetwork::of(null));
+
+        $signIn = fn (string $address, int $try) => $this->withServerVariables(['REMOTE_ADDR' => $address])
+            ->postJson('/login', ['email' => "nobody{$try}@example.com", 'password' => 'not-the-password']);
+
+        for ($i = 1; $i <= 5; $i++) {
+            $signIn("2001:db8:1:2::{$i}", $i)->assertUnprocessable();
+        }
+
+        $signIn('2001:db8:1:2:ffff::1', 6)->assertTooManyRequests();
+        $signIn('2001:db8:1:3::1', 7)->assertUnprocessable();
     }
 
     public function test_any_other_address_ignores_forwarded_headers(): void

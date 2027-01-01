@@ -5,6 +5,7 @@ namespace Tests;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Http\Request;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -22,6 +23,14 @@ abstract class TestCase extends BaseTestCase
 
         // Tests don't run vite; stub out the manifest so Inertia views can render.
         $this->withoutVite();
+    }
+
+    protected function tearDown(): void
+    {
+        // A test that plays the live site sets these for the whole process (App\Support\SiteHosts).
+        Request::setTrustedHosts([]);
+
+        parent::tearDown();
     }
 
     /**

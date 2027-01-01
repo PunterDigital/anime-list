@@ -17,13 +17,6 @@ class SiteHostsTest extends TestCase
         config(['app.url' => 'http://anitrack.test']);
     }
 
-    protected function tearDown(): void
-    {
-        Request::setTrustedHosts([]);
-
-        parent::tearDown();
-    }
-
     /** The middleware does nothing in unit tests, so its list is set here. */
     private function trust(): void
     {

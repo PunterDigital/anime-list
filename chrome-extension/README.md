@@ -19,8 +19,8 @@ MVP Chrome extension for AniTrack. Lets a signed-in user quickly search anime, a
 
 ```bash
 cd chrome-extension
-pnpm install        # or npm install
-pnpm dev            # vite build --watch -> dist/
+npm ci              # exactly what package-lock.json says, with Node 24
+npm run dev         # vite build --watch -> dist/
 ```
 
 Then in Chrome:
@@ -33,14 +33,16 @@ The dev server defaults to `http://localhost:8000` for the API. The service work
 
 The `key` in the manifest gives the extension the same id on every computer. The site only signs in the two ids in `keys.json` (`config/extension.php`): the stable build and "AniTrack (Dev)", which has its own so that both can be installed. Only the public keys are kept: the private ones were thrown away, as an unpacked extension doesn't need them.
 
-Use the **Advanced settings** toggle on the login screen to point it elsewhere.
+Use the **Advanced settings** toggle on the login screen to point it elsewhere: any https address, or plain http on your own machine. Only development builds (`npm run dev`, `npm run build:dev`) have it. Every other build talks to anitrack.app alone, by its host permissions, its content security policy and `lib/server.ts`.
 
 ## Production build
 
 ```bash
 npm run build       # type-checks + builds dist/
-npm run stable      # turns dist/ into the stable build (anitrack.app only)
+npm run stable      # checks that dist/ is fit to give to people
 ```
+
+The zips people install come only from the two workflows below, never from a build on somebody's own computer.
 
 ## Releasing
 
@@ -61,9 +63,14 @@ A new version number is a release.
 1. Raise `version` in `public/manifest.json` and `package.json` (the same number, e.g. `0.1.0` → `0.2.0`).
 2. Merge it to `main`.
 
-The workflow tests and builds, tags `extension-v0.2.0` and publishes `anitrack-extension-0.2.0.zip` with the install steps from `INSTALL.md` and the changes to `chrome-extension/` since the last release. A version that is out already is left alone. The [downloads page](https://punterdigital.github.io/personal-apps/#anitrack) shows the newest one after its next rebuild (daily, or by hand).
+The workflow tests and builds, tags `extension-v0.2.0` and publishes `anitrack-extension-VERSION.zip` with the install steps from `INSTALL.md` and the changes to `chrome-extension/` since the last release. A version that is out already is left alone. The [downloads page](https://punterdigital.github.io/personal-apps/#anitrack) shows the newest one after its next rebuild (daily, or by hand).
 
-`npm run stable` takes `localhost` out of the built manifest, so people are only asked for access to anitrack.app. That also hides the server setting on the sign-in screen.
+Both workflows build in a job that can only read the repository, and publish from a second one that runs no package. Every release since January 2027 has a `.sha256` file, and GitHub's record of which workflow and commit made the zip:
+
+```bash
+sha256sum -c anitrack-extension-VERSION.zip.sha256
+gh attestation verify anitrack-extension-VERSION.zip -R PunterDigital/anime-list
+```
 
 It isn't in the Chrome Web Store. Once it's listed and there are API credentials in the repository secrets, add an upload step there.
 
@@ -78,7 +85,7 @@ src/
   lib/              api client, chrome.storage helpers, config
   types/            TypeScript mirrors of API response shapes
 public/
-  manifest.json     copied verbatim into dist/
+  manifest.json     the release manifest; vite.config.ts adds localhost for development
   icons/            made by scripts/icons.mjs in the repo's root
 ```
 

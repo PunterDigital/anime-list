@@ -15,10 +15,11 @@
     },
     "permissions": ["identity", "storage"],
     "host_permissions": [
-        "http://localhost:8000/*",
-        "http://127.0.0.1:8000/*",
         "https://anitrack.app/*"
     ],
+    "content_security_policy": {
+        "extension_pages": "default-src 'self'; script-src 'self'; connect-src https://anitrack.app; img-src 'self' https://s4.anilist.co; object-src 'none'; base-uri 'none'; form-action 'none'"
+    },
     "icons": {
         "16": "icons/icon-16.png",
         "32": "icons/icon-32.png",

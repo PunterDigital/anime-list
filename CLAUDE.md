@@ -220,6 +220,9 @@ as `php <that dir>/composer/composer.phar`.
   `request`-fixture E2E (no such header, like curl) catches it (`error-pages.spec.ts`).
 - Who is an admin (card 7162) changes only through `App\Services\AdminAccess`: `is_admin` can't be filled, the last admin stays, and in
   Admin it asks for the password and never touches your own account. The roles owner and content-manager are stored but open nothing yet.
+- Packages (card 7124): `.npmrc` keeps npm from running their install scripts and from picking a version younger than 7 days; Composer 2.11 and
+  Dependabot wait as long. An urgent fix: `npm install <package>@<version> --min-release-age=0`. A workflow job with a write right runs no package
+  (`WorkflowsTest`).
 - Audit trail (card 7113, `App\Services\AuditTrail`, table `audit_events`, 90 days, `php artisan audit:list`): every change through an
   `/admin` route is recorded by itself. Something new about a person's own account calls `account()`, which keeps nothing until the
   `security-events` flag is on for everyone; the privacy policy has to name it first. Ids only, never a name, an address, an IP or typed text.
@@ -604,4 +607,5 @@ as `php <that dir>/composer/composer.phar`.
   a one-time code (`App\Support\ExtensionSignIn`: a minute, once, PKCE) is swapped for a normal API token at `POST /extension/token`. The return
   address must be one of the two ids in `config/extension.php`, which belong to the keys in `chrome-extension/keys.json`: changing a key signs
   everyone out of that build. No flag of its own; `public-api` covers it. E2E with the built extension in a real Chromium: `extension.spec.ts`,
-  only with `E2E_EXTENSION=1` (the `Extension E2E` job in `extension-ci.yml`; here after `npm run build` in `chrome-extension`).
+  only with `E2E_EXTENSION=1` (the `Extension E2E` job in `extension-ci.yml`; here after `npm run build:dev` in `chrome-extension`; a release build only talks to anitrack.app, by its manifest, its content
+  security policy and `src/lib/server.ts`, card 7170).

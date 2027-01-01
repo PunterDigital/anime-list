@@ -662,7 +662,7 @@ function summariseUserAgent(ua: string | null): string {
 
             <!-- Create form -->
             <form class="flex flex-wrap gap-2 mb-6" data-test="new-token" @submit.prevent="submitTokenForm">
-                <div class="basis-full">
+                <div class="w-full">
                     <AppInputText
                         v-model="tokenName"
                         aria-label="Token name"

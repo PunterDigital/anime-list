@@ -85,7 +85,8 @@ class InputTypesTest extends TestCase
             $this->json($method, $url, [$field => ['a' => ['b']]])->assertJsonValidationErrors($field);
         }
 
-        $this->actingAs($user);
+        // The password was typed a moment ago: an API token needs that (card 7145).
+        $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()]);
         foreach ([
             ['patch', '/settings/profile', 'email'], ['patch', '/settings/profile', 'current_password'], ['patch', '/settings/password', 'password'], ['patch', '/settings/password', 'current_password'],
             ['post', '/settings/confirm-password', 'password'],

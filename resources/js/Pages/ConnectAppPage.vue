@@ -44,7 +44,8 @@ const choices = [
                 <label
                     v-for="choice in choices"
                     :key="choice.value"
-                    class="flex items-start gap-3 rounded-lg border border-gray-700 p-3 cursor-pointer has-checked:border-primary-500"
+                    class="flex items-start gap-3 rounded-lg border p-3 cursor-pointer"
+                    :class="access === choice.value ? 'border-primary-500' : 'border-gray-700'"
                 >
                     <input v-model="access" type="radio" name="access" :value="choice.value" class="mt-1 accent-primary-500" form="connect-form" />
                     <span>

@@ -18,7 +18,7 @@ AniTrack is an anime tracking application built as a Laravel 12 + Inertia.js v2 
 - **Local URL**: `http://localhost:8000` (Docker) or `http://anime-list.test` (Herd)
 - **Vite Dev Server**: `http://localhost:5173`
 - **Horizon Dashboard**: `http://localhost:8000/horizon`
-- **Mailhog UI**: `http://localhost:8025`
+- **Mailpit UI**: `http://localhost:8025`
 - **Database**: MySQL 8.4 on port 3306 (`anitrack` database)
 - **Redis**: Port 6379 (cache + queues)
 

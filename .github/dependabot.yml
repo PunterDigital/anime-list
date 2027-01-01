@@ -42,3 +42,14 @@ updates:
     directory: /
     schedule:
       interval: weekly
+
+  # The local development setup only: nothing of it runs on the live site.
+  - package-ecosystem: docker
+    directory: /docker
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly

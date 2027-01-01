@@ -15,7 +15,7 @@ services:
       REDIS_HOST: redis
       QUEUE_CONNECTION: redis
       CACHE_STORE: redis
-      MAIL_HOST: mailhog
+      MAIL_HOST: mailpit
       MAIL_PORT: 1025
     command: >
       sh -c "composer install --ignore-platform-reqs --no-interaction &&
@@ -34,7 +34,7 @@ services:
         condition: service_healthy
 
   nginx:
-    image: nginx:alpine
+    image: nginx:1.31.11-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
     ports:
       - "127.0.0.1:8000:80"
     volumes:
@@ -44,17 +44,19 @@ services:
       - app
 
   vite:
-    image: node:22-alpine
+    image: node:24.24.0-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
     ports:
       - "127.0.0.1:5173:5173"
     volumes:
       - .:/var/www/html
       - node_modules:/var/www/html/node_modules
     working_dir: /var/www/html
-    command: sh -c "npm install && npm run dev"
+    environment:
+      VITE_HOST: 0.0.0.0
+    command: sh -c "npm ci && npm run dev"
 
   mysql:
-    image: mysql:8.4
+    image: mysql:8.4.13@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea
     ports:
       - "127.0.0.1:3306:3306"
     environment:
@@ -69,7 +71,7 @@ services:
       retries: 10
 
   redis:
-    image: redis:alpine
+    image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
     ports:
       - "127.0.0.1:6379:6379"
     volumes:
@@ -124,8 +126,8 @@ services:
       app:
         condition: service_healthy
 
-  mailhog:
-    image: mailhog/mailhog
+  mailpit:
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     ports:
       - "127.0.0.1:8025:8025"
       - "127.0.0.1:1025:1025"

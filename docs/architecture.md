@@ -63,12 +63,12 @@ The `docker-compose.yml` defines 8 services for local development:
 |---|---|---|---|
 | `app` | Custom Dockerfile | -- | PHP-FPM application server |
 | `nginx` | `nginx:alpine` | 8000 | Web server / reverse proxy |
-| `vite` | `node:22-alpine` | 5173 | Vite dev server (HMR) |
+| `vite` | `node:24-alpine` | 5173 | Vite dev server (HMR) |
 | `mysql` | `mysql:8.4` | 3306 | Database |
-| `redis` | `redis:alpine` | 6379 | Cache and queues |
+| `redis` | `redis:8-alpine` | 6379 | Cache and queues |
 | `horizon` | Custom Dockerfile | -- | Queue worker supervisor |
 | `scheduler` | Custom Dockerfile | -- | `schedule:work` for cron tasks |
-| `mailhog` | `mailhog/mailhog` | 8025/1025 | Local email testing |
+| `mailpit` | `axllent/mailpit` | 8025/1025 | Local email testing |
 
 ---
 

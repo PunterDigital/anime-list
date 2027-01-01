@@ -109,7 +109,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('passkey-options', fn (Request $request) => Limit::perMinute(config('auth.throttle_per_minute') * 6)->by(ClientNetwork::of($request->ip())));
 
         // The Chrome extension swapping its one-time code for a token (card 7098).
-        RateLimiter::for('extension-token', fn (Request $request) => Limit::perMinute(config('auth.throttle_per_minute') * 2)->by($request->ip()));
+        RateLimiter::for('extension-token', fn (Request $request) => Limit::perMinute(config('auth.throttle_per_minute') * 2)->by(ClientNetwork::of($request->ip())));
 
         // Reset emails (card 6669) don't count as sign-in tries: someone who has just used those
         // up is the one who needs this. The hourly limit keeps a stranger from filling an inbox.

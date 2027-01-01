@@ -159,6 +159,7 @@ as `php <that dir>/composer/composer.phar`.
   Pest: `PublicApiTest::test_a_signed_in_session_without_a_token_is_refused`.
   Tokens have abilities (card 7145): a route for list or playlists goes behind `token.can` (reading `list:read`, the rest `list:write`).
   Make tokens with `NewApiToken::make()` only: 12 months, abilities. Older ones have `*` and no end, and must keep working.
+  Two weeks before its end a token is announced by email, once (`ApiTokenEnding`, daily `api-tokens:announce-ending`, card 9041).
 - The catalogue in `/api/v1` (card 7045): browse, season, schedule, top lists, studios and people use the queries of the pages
   (`AnimeQueryService::query()`, `ScheduleService`, `Anime::topRated()` / `mostPopular()`, `Studio::withListableAnime()`,
   `Person::listableRoles()`), so change what may be listed there, not in a controller. Lists answer `data`, `total` and `meta`

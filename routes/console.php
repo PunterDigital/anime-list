@@ -140,6 +140,15 @@ Schedule::command('api-tokens:prune-unused')
         Log::error('Pruning unused API tokens failed');
     });
 
+// Card 9041: after the pruning, and at a time of day for email.
+Schedule::command('api-tokens:announce-ending')
+    ->dailyAt('09:00')
+    ->timezone('UTC')
+    ->withoutOverlapping(60)
+    ->onFailure(function () {
+        Log::error('Announcing API tokens that end soon failed');
+    });
+
 // The audit trail is kept for 90 days (card 7113).
 Schedule::command('audit:prune')
     ->dailyAt('03:32')

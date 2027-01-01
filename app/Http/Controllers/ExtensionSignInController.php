@@ -18,7 +18,7 @@ use Inertia\Response;
  */
 class ExtensionSignInController extends Controller
 {
-    private const TOKEN_NAME = 'Chrome Extension';
+    public const TOKEN_NAME = 'Chrome Extension';
 
     public function __construct(
         private readonly FeatureFlagService $flags,

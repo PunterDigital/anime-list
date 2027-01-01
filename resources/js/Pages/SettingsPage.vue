@@ -617,7 +617,7 @@ function summariseUserAgent(ua: string | null): string {
             <h2 class="text-lg font-semibold mb-1">API Tokens</h2>
             <p class="text-sm text-gray-400 mb-4">
                 Issue tokens for third-party integrations.
-                You pick what each token can do, and it lasts 12 months at most. Treat them like passwords.
+                You pick what each token can do, and it lasts 12 months at most. We email you two weeks before one ends. Treat them like passwords.
                 See the <Link :href="route('developers')" class="text-primary-400 underline hover:text-primary-300">developer docs</Link>
                 for endpoint details.
             </p>

@@ -6,6 +6,7 @@ use App\Models\Playlist;
 use App\Models\PlaylistItem;
 use App\Models\User;
 use App\Models\UserAnimeList;
+use App\Models\UserAnimeRecommendation;
 
 /**
  * Everything someone put into their account, to take along before it is erased (card 6933).
@@ -52,6 +53,13 @@ class AccountDataExportService
                     'is_optional' => $item->is_optional,
                 ])->values()->all(),
             ])->all(),
+            // Worked out from the list, for "Picked for you" (card 7141).
+            'recommendations' => UserAnimeRecommendation::where('user_id', $user->id)->with($anime)->orderBy('rank')->get()
+                ->map(fn (UserAnimeRecommendation $row): array => [
+                    ...$this->title($row->anime),
+                    'rank' => $row->rank,
+                    'computed_at' => $row->computed_at->toIso8601String(),
+                ])->all(),
         ];
     }
 

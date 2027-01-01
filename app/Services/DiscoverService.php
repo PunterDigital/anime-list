@@ -267,8 +267,21 @@ class DiscoverService
             ];
         }
 
-        $live = $this->engine->recommendFor($user, $limit);
-        $live->loadMissing(['genres', 'nextAiringEpisode']);
+        // The engine reads hundreds of titles, so its answer stays for an hour (card 7141). Only the
+        // ids: a title that is hidden or marked in that hour must still go.
+        $ids = Cache::remember(
+            "discover:picked:{$user->id}:{$limit}",
+            now()->addHour(),
+            fn () => $this->engine->recommendFor($user, $limit)->modelKeys(),
+        );
+        $order = array_flip($ids);
+        $live = Anime::query()
+            ->whereKey($ids)
+            ->safeForWork()->visible()
+            ->with(['genres', 'nextAiringEpisode'])
+            ->get()
+            ->sortBy(fn (Anime $anime) => $order[$anime->id])
+            ->values();
 
         return [
             'source' => 'live',

@@ -1,3 +1,9 @@
+- **Values from AniList (card 7127):** every value goes through `App\Support\AniListValue` in the DTOs (cut to its column, or null), so
+  a new field gets its column's length there. `persistBatch()` skips a title it can't store and logs it, but a lost connection or a
+  lock still fails the job. A missing `isAdult` is null, not false. A full sweep follows when an incremental one stops at the page
+  depth limit. The stale refresh calls a title gone after three nights, and looks at flagged-out titles again after 180 days.
+- **Links between titles (card 7135):** relations and recommendations wait in Redis (`sync:pending_*`, then `sync:waiting_*` by first
+  seen, 90 days) until both titles are here. `ResolvePendingLinks` takes one out only after it is stored. Tests use `FakeRedisLists`.
 # AniTrack - Project Conventions
 
 ## Feature Flags

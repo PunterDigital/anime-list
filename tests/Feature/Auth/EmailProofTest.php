@@ -13,6 +13,7 @@ use App\Services\AnimeRatingService;
 use App\Services\FeatureFlagService;
 use App\Services\SiteStatsService;
 use App\Support\EmailProof;
+use App\Support\OutsideScripts;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Testing\TestResponse;
@@ -82,6 +83,11 @@ class EmailProofTest extends TestCase
         $this->assertNull($user->fresh()->email_unverified_since);
         $this->assertNotNull($user->fresh()->email_verified_at);
         $this->actingAs($user->fresh())->get($link)->assertRedirect(route('home'));
+    }
+
+    public function test_the_page_has_no_outside_scripts(): void
+    {
+        $this->assertFalse(OutsideScripts::allowedOn('ConfirmEmailPage'));
     }
 
     public function test_an_expired_or_changed_link_does_nothing(): void

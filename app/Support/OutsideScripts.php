@@ -18,6 +18,7 @@ class OutsideScripts
     private const NEVER_ON = [
         'Admin/*',
         'ConnectAppPage',
+        'ConfirmEmailPage',
         'ConnectExtensionPage',
         'ForgotPasswordPage',
         'LoginPage',

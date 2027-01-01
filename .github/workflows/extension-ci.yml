@@ -6,6 +6,8 @@ on:
       - 'chrome-extension/**'
       - '.github/workflows/extension-ci.yml'
       - 'app/Http/Controllers/ExtensionSignInController.php'
+      - 'app/Http/Middleware/OwnDocument.php'
+      - 'app/Http/Middleware/SecurityHeaders.php'
       - 'app/Support/ExtensionSignIn.php'
       - 'resources/js/Pages/ConnectExtensionPage.vue'
       - 'tests/e2e/extension.spec.ts'

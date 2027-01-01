@@ -33,6 +33,6 @@ COPY --from=composer:2.11.4@sha256:e9b7acaf51666397cca0df2e570b7e1bf01a3bb815473
 WORKDIR /var/www/html
 
 # Not as root. The vendor volume takes over the owner of this folder when it is first made.
-ENV COMPOSER_HOME=/tmp/composer
+ENV HOME=/tmp COMPOSER_HOME=/tmp/composer
 RUN mkdir -p vendor && chown www-data:www-data . vendor
 USER www-data

@@ -100,7 +100,8 @@ and a digest there and in `docker/Dockerfile` (Dependabot opens the updates); th
 
 The PHP containers run as `www-data`. A `vendor` volume made before January 2027 belongs to root, so
 `composer install` can't write to it: remove that volume once (`docker compose down`, then
-`docker volume rm` with the name that `docker volume ls` shows) and start again.
+`docker volume rm` with the name that `docker volume ls` shows) and start again. On a Linux host, give
+`storage/` and `bootstrap/cache/` to user id 33 as well; Docker Desktop needs nothing.
 
 ### Service Overview
 

@@ -1,22 +1,20 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { login, ApiClientError } from '@/lib/api';
+import { onMounted, ref } from 'vue';
 import { canChangeServer } from '@/lib/config';
-import { getSettings, setApiBaseUrl } from '@/lib/storage';
+import { getSettings, setApiBaseUrl, takeSignInMessage } from '@/lib/storage';
 
 const emit = defineEmits<{ 'logged-in': [] }>();
 
-const email = ref('');
-const password = ref('');
 const apiBaseUrl = ref('');
 const canChange = canChangeServer();
 const showSettings = ref(false);
 const submitting = ref(false);
 const error = ref<string | null>(null);
 
-// Load the current API base URL so it can be edited if needed.
-getSettings().then((s) => {
-    apiBaseUrl.value = s.apiBaseUrl;
+onMounted(async () => {
+    apiBaseUrl.value = (await getSettings()).apiBaseUrl;
+    // The popup closes while someone signs in, so this is how the last try ended.
+    error.value = await takeSignInMessage();
 });
 
 async function onSubmit() {
@@ -24,14 +22,11 @@ async function onSubmit() {
     submitting.value = true;
     try {
         if (canChange && apiBaseUrl.value) await setApiBaseUrl(apiBaseUrl.value.replace(/\/$/, ''));
-        await login(email.value, password.value);
-        emit('logged-in');
-    } catch (err) {
-        if (err instanceof ApiClientError) {
-            error.value = err.message;
-        } else {
-            error.value = canChange ? 'Could not reach the server. Check the API URL.' : 'Could not reach AniTrack. Check your connection and try again.';
-        }
+        // The service worker does the rest (background/service-worker.ts).
+        error.value = (await chrome.runtime.sendMessage({ type: 'sign-in' })) ?? null;
+        if (error.value === null) emit('logged-in');
+    } catch {
+        error.value = 'Something went wrong. Please try again.';
     } finally {
         submitting.value = false;
     }
@@ -41,30 +36,7 @@ async function onSubmit() {
 <template>
     <form class="login" @submit.prevent="onSubmit">
         <img src="/icons/icon-128.png" alt="" width="64" height="64" />
-        <h1>Sign in to AniTrack</h1>
-
-        <div class="field">
-            <label for="email">Email</label>
-            <input
-                id="email"
-                v-model="email"
-                type="email"
-                autocomplete="email"
-                required
-                autofocus
-            />
-        </div>
-
-        <div class="field">
-            <label for="password">Password</label>
-            <input
-                id="password"
-                v-model="password"
-                type="password"
-                autocomplete="current-password"
-                required
-            />
-        </div>
+        <h1>Your AniTrack list, one click away</h1>
 
         <button
             v-if="canChange"
@@ -76,18 +48,18 @@ async function onSubmit() {
         </button>
 
         <div v-if="showSettings" class="field">
-            <label for="api">API base URL</label>
+            <label for="api">Server</label>
             <input id="api" v-model="apiBaseUrl" type="url" placeholder="https://anitrack.app" />
         </div>
 
-        <p v-if="error" class="error">{{ error }}</p>
+        <p v-if="error" class="error" role="alert">{{ error }}</p>
 
         <button type="submit" class="btn" :disabled="submitting">
-            {{ submitting ? 'Signing in…' : 'Sign in' }}
+            {{ submitting ? 'Waiting for AniTrack…' : 'Sign in with AniTrack' }}
         </button>
 
         <p class="hint muted">
-            New here? <a href="https://anitrack.app/register" target="_blank">Make an account</a>. No password yet, only a passkey? Set one with <a href="https://anitrack.app/forgot-password" target="_blank">Forgot password</a>.
+            Opens AniTrack, where you approve it. New here? You can make an account there too.
         </p>
     </form>
 </template>
@@ -111,9 +83,5 @@ h1 {
     margin-top: 12px;
     font-size: 11px;
     line-height: 1.4;
-}
-a {
-    color: inherit;
-    text-decoration: underline;
 }
 </style>

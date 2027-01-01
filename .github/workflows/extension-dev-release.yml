@@ -67,6 +67,8 @@ jobs:
             m.version = process.env.DEV_VERSION;
             m.name = 'AniTrack (Dev)';
             m.short_name = 'AniTrack Dev';
+            // Its own id, so it can be installed next to the stable build (card 7098).
+            m.key = JSON.parse(fs.readFileSync('./keys.json', 'utf8')).dev.key;
             m.description = 'DEV BUILD — ' + m.description;
             fs.writeFileSync(p, JSON.stringify(m, null, 4) + '\n');
             console.log('Manifest updated for dev:', m.version);

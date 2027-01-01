@@ -11,5 +11,3 @@ export function defaultApiBaseUrl(): string {
 export function canChangeServer(): boolean {
     return (chrome.runtime.getManifest().host_permissions ?? []).some((host: string) => host.includes('localhost'));
 }
-
-export const DEVICE_NAME = 'Chrome Extension';

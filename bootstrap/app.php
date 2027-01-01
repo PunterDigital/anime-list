@@ -73,7 +73,7 @@ return Application::configure(basePath: dirname(__DIR__))
         Integration::handles($exceptions);
 
         // Apps talk to these, whatever they say they accept (card 7046).
-        $forApps = fn (Request $request) => $request->is('mcp', 'oauth/token', 'oauth/register', '.well-known/oauth-*');
+        $forApps = fn (Request $request) => $request->is('mcp', 'oauth/token', 'oauth/register', '.well-known/oauth-*', 'extension/token');
         $exceptions->shouldRenderJsonWhen(fn (Request $request) => $forApps($request) || $request->expectsJson());
 
         $exceptions->respond(function (Response $response, Throwable $exception, Request $request) use ($forApps) {

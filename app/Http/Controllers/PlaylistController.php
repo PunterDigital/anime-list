@@ -12,6 +12,7 @@ use App\Models\Playlist;
 use App\Models\PlaylistItem;
 use App\Services\FeatureFlagService;
 use App\Services\PlaylistService;
+use App\Support\LastPage;
 use App\Support\ShareTags;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -39,9 +40,18 @@ class PlaylistController extends Controller
     {
         $this->ensureFeatureEnabled($request);
         $playlists = $this->playlistService->getUserPlaylists($request->user());
+        LastPage::orRedirect($playlists);
 
         return Inertia::render('PlaylistsIndexPage', [
-            'playlists' => PlaylistCardResource::collection($playlists),
+            'playlists' => [
+                'data' => PlaylistCardResource::collection($playlists->items())->resolve($request),
+                'meta' => [
+                    'current_page' => $playlists->currentPage(),
+                    'last_page' => $playlists->lastPage(),
+                    'total' => $playlists->total(),
+                    'per_page' => $playlists->perPage(),
+                ],
+            ],
         ]);
     }
 

@@ -117,7 +117,7 @@ class SettingsController extends Controller
     public function confirmPassword(Request $request): JsonResponse
     {
         $request->validate([
-            'password' => ['required', 'string', 'current_password'],
+            'password' => ['bail', 'required', 'string', 'current_password'],
         ]);
 
         $request->session()->passwordConfirmed();

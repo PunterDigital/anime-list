@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Resources\ScheduleDayResource;
 use App\Services\ScheduleService;
+use App\Support\QueryText;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
@@ -15,7 +16,7 @@ class ScheduleController extends Controller
 
     public function __invoke(Request $request): Response
     {
-        $week = max(0, min(1, (int) $request->query('week', 0)));
+        $week = max(0, min(1, (int) QueryText::from($request, 'week', '0')));
         $myListOnly = $request->boolean('my_list') && auth()->check();
 
         [$firstMonday, $lastMonday, $from, $until] = $this->window($request, $week);

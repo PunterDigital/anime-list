@@ -5,24 +5,29 @@ namespace App\Services;
 use App\Models\Playlist;
 use App\Models\PlaylistItem;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class PlaylistService
 {
-    public function getUserPlaylists(User $user): Collection
+    public const PER_PAGE = 24;
+
+    public function getUserPlaylists(User $user): LengthAwarePaginator
     {
-        return $this->ownedBy($user)->get();
+        return $this->ownedBy($user)->paginate(self::PER_PAGE);
     }
 
     /** Somebody's playlists, the newest first, with what a card shows. */
     public function ownedBy(User $user): HasMany
     {
         return $user->playlists()
-            ->with(['items.anime:id,slug,title_romaji,title_english,cover_image_medium'])
+            // A card shows three covers.
+            ->with(['items' => fn ($items) => $items->limit(3), 'items.anime:id,slug,title_romaji,title_english,cover_image_medium'])
             ->withCount('items')
-            ->latest();
+            ->latest()
+            ->orderByDesc('id');
     }
 
     /**
@@ -44,6 +49,12 @@ class PlaylistService
 
     public function store(User $user, array $data): Playlist
     {
+        if ($user->playlists()->count() >= Playlist::MAX_PER_USER) {
+            throw ValidationException::withMessages([
+                'title' => 'You have '.Playlist::MAX_PER_USER.' playlists, which is the most an account can have. Delete one to make room.',
+            ]);
+        }
+
         return $user->playlists()->create([
             'title' => $data['title'],
             'description' => $data['description'] ?? null,
@@ -57,6 +68,12 @@ class PlaylistService
      */
     public function addItem(Playlist $playlist, int $animeId, ?string $note = null, bool $isOptional = false, ?int $place = null): PlaylistItem
     {
+        if ($playlist->items()->count() >= Playlist::MAX_ITEMS) {
+            throw ValidationException::withMessages([
+                'anime_id' => 'This playlist has '.Playlist::MAX_ITEMS.' anime, which is the most it can hold.',
+            ]);
+        }
+
         return DB::transaction(function () use ($playlist, $animeId, $note, $isOptional, $place) {
             $item = $playlist->items()->create([
                 'anime_id' => $animeId,

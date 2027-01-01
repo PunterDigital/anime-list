@@ -6,6 +6,7 @@ use App\Http\Resources\AnimeCardResource;
 use App\Models\Anime;
 use App\Services\SeasonService;
 use App\Support\CardFields;
+use App\Support\QueryText;
 use App\Support\ShioriPicture;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -17,9 +18,9 @@ class SeasonalController extends Controller
     public function index(Request $request, SeasonService $seasonService): Response
     {
         $current = $seasonService->currentSeason();
-        $year = (int) $request->input('year', $current['year']);
+        $year = (int) QueryText::from($request, 'year', (string) $current['year']);
         $year = max(1940, min((int) now()->format('Y') + 2, $year));
-        $season = strtoupper($request->input('season', $current['season']));
+        $season = strtoupper(QueryText::from($request, 'season', $current['season']));
 
         if (! in_array($season, ['WINTER', 'SPRING', 'SUMMER', 'FALL'])) {
             $season = $current['season'];

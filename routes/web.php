@@ -51,6 +51,7 @@ use App\Http\Controllers\VersionController;
 use App\Http\Controllers\WelcomeController;
 use App\Models\Anime;
 use App\Support\BlogImages;
+use App\Support\QueryText;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -100,7 +101,7 @@ Route::get('/seasonal', [SeasonalController::class, 'index'])->name('seasonal');
 Route::get('/schedule', ScheduleController::class)->name('schedule');
 Route::get('/search', function (Request $request) {
     $params = [];
-    $q = trim((string) $request->query('q', ''));
+    $q = QueryText::from($request, 'q');
     if ($q !== '') {
         $params['filter[search]'] = $q;
     }
@@ -153,6 +154,7 @@ Route::get('/people/{person:slug}', [PeopleController::class, 'show'])->name('pe
 
 // Public profile
 Route::get('/user/{user:username}/list', [ProfileController::class, 'list'])->name('profile.list');
+Route::get('/user/{user:username}/list/entries', [ProfileController::class, 'listEntries'])->middleware('throttle:api')->name('profile.list.entries');
 Route::get('/user/{user:username}', [ProfileController::class, 'show'])->name('profile.show');
 
 // Guest-only (auth)

@@ -6,6 +6,7 @@ use App\Services\DiscoverService;
 use App\Services\FeatureFlagService;
 use App\Services\UserListService;
 use App\Support\CardFields;
+use App\Support\QueryText;
 use App\Support\ShareTags;
 use App\Support\ShioriPicture;
 use Illuminate\Http\JsonResponse;
@@ -95,7 +96,7 @@ class DiscoverController extends Controller
 
     public function mood(Request $request, string $slug): JsonResponse
     {
-        $length = $request->string('length')->toString() ?: null;
+        $length = QueryText::from($request, 'length') ?: null;
         if ($length && ! in_array($length, DiscoverService::LENGTHS, true)) {
             $length = null;
         }

@@ -14,6 +14,11 @@ class Playlist extends Model
 {
     use HasFactory, SoftDeletes;
 
+    /** Limits (card 7112). Who already has more keeps them, but can't add another. */
+    public const MAX_PER_USER = 200;
+
+    public const MAX_ITEMS = 500;
+
     protected $fillable = [
         'user_id',
         'title',
@@ -46,18 +51,16 @@ class Playlist extends Model
 
     public static function generateUniqueSlug(Playlist $playlist): string
     {
+        // The column holds 255, and a title in another script gets longer as a slug.
         $base = Str::slug($playlist->title) ?: 'playlist';
-
-        $slug = $base;
-        $counter = 2;
+        $base = rtrim(substr($base, 0, 240), '-');
+        $slugs = [$base, ...array_map(fn (int $number): string => "{$base}-{$number}", range(2, 10))];
 
         // Deleted playlists still hold their slug in the unique index.
-        while (static::withTrashed()->where('slug', $slug)->where('id', '!=', $playlist->id ?? 0)->exists()) {
-            $slug = "{$base}-{$counter}";
-            $counter++;
-        }
+        $taken = static::withTrashed()->whereIn('slug', $slugs)->where('id', '!=', $playlist->id ?? 0)->pluck('slug')->all();
 
-        return $slug;
+        // One query, however many have this title (card 7112).
+        return array_values(array_diff($slugs, $taken))[0] ?? $base.'-'.Str::lower(Str::random(8));
     }
 
     public function user(): BelongsTo

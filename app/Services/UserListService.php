@@ -6,6 +6,8 @@ use App\Http\Resources\ListPageEntryResource;
 use App\Models\Anime;
 use App\Models\User;
 use App\Models\UserAnimeList;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class UserListService
 {
@@ -49,31 +51,46 @@ class UserListService
         return ListPageEntryResource::collection($entries)->resolve();
     }
 
+    /** Titles of a public list that go out at once (card 7112). The page asks for the rest. */
+    public const PUBLIC_LIST_PAGE = 500;
+
     /**
      * The entries anyone may see. Signed-out viewers don't get titles an
      * admin marked NSFW (card 4198). Only the owner still gets titles that are
      * off the site: AniList's adult ones and the ones an admin hid (card 7143).
      * The counts leave out the same ones.
      */
+    private function publicEntries(User $user, ?User $viewer): HasMany
+    {
+        return $user->animeList()
+            ->where('is_private', false)
+            ->unless($viewer?->is($user), fn ($q) => $q->whereHas('anime', fn ($anime) => $anime->onSite()->when($viewer === null, fn ($a) => $a->safeForWork())));
+    }
+
+    /** One page of a public list, the last changed first. */
+    public function publicListPage(User $user, ?User $viewer, int $page): AnonymousResourceCollection
+    {
+        return ListPageEntryResource::collection(
+            $this->publicEntries($user, $viewer)
+                ->with(['anime:id,slug,title_romaji,title_english,format,episodes,cover_image_large,cover_image_medium,cover_image_color,average_score,status as anime_status'])
+                ->with(['anime.genres'])
+                ->orderByDesc('updated_at')
+                ->orderByDesc('id')
+                ->forPage($page, self::PUBLIC_LIST_PAGE)
+                ->get(),
+        );
+    }
+
     public function getPublicListForPage(User $user, ?User $viewer = null): array
     {
-        $entries = $user->animeList()
-            ->where('is_private', false)
-            ->unless($viewer?->is($user), fn ($q) => $q->whereHas('anime', fn ($anime) => $anime->onSite()->when($viewer === null, fn ($a) => $a->safeForWork())))
-            ->with(['anime:id,slug,title_romaji,title_english,format,episodes,cover_image_large,cover_image_medium,cover_image_color,average_score,status as anime_status'])
-            ->with(['anime.genres'])
-            ->get();
-
-        $counts = $user->animeList()
-            ->where('is_private', false)
-            ->unless($viewer?->is($user), fn ($q) => $q->whereHas('anime', fn ($anime) => $anime->onSite()->when($viewer === null, fn ($a) => $a->safeForWork())))
+        $counts = $this->publicEntries($user, $viewer)
             ->selectRaw('status, count(*) as count')
             ->groupBy('status')
             ->pluck('count', 'status')
             ->toArray();
 
         return [
-            'entries' => ListPageEntryResource::collection($entries),
+            'entries' => $this->publicListPage($user, $viewer, 1),
             'counts' => $counts,
         ];
     }

@@ -19,6 +19,8 @@ class SearchController extends Controller
      */
     public function __invoke(Request $request): JsonResponse
     {
+        $request->validate(['q' => ['nullable', 'string'], 'limit' => ['nullable', 'string']]);
+
         $query = trim((string) $request->string('q'));
         $limit = (int) $request->integer('limit', 20);
         $limit = max(1, min($limit, 50));

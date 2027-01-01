@@ -31,7 +31,7 @@ class AccountController extends Controller
     public function close(Request $request): RedirectResponse
     {
         $user = $this->closableUser($request);
-        $request->validate(['password' => ['required', 'string', 'current_password']]);
+        $request->validate(['password' => ['bail', 'required', 'string', 'current_password']]);
 
         $this->closeAndSignOut($request, $user, $request->string('password')->toString());
 

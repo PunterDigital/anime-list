@@ -6,6 +6,7 @@ use App\Models\Anime;
 use App\Models\Genre;
 use App\Models\User;
 use App\Models\UserAnimeList;
+use App\Services\UserListService;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Pennant\Feature;
 use Tests\TestCase;
@@ -106,5 +107,34 @@ class BigListTest extends TestCase
 
         $this->getJson('/api/v1/list?per_page=501', $headers)->assertStatus(422);
         $this->getJson('/api/v1/list?page=0', $headers)->assertStatus(422);
+    }
+
+    /** Card 7112: a long public list goes out in parts, with the numbers of all of it. */
+    public function test_a_long_public_list_comes_in_parts(): void
+    {
+        $user = User::factory()->create(['list_is_public' => true]);
+        $total = UserListService::PUBLIC_LIST_PAGE + 2;
+        Anime::insert(array_map(fn (int $n) => ['anilist_id' => $n, 'title_romaji' => "T {$n}", 'slug' => "t-{$n}", 'is_adult' => $n === 1], range(1, $total)));
+        $ids = Anime::orderBy('anilist_id')->pluck('id');
+        UserAnimeList::insert($ids->map(fn (int $id, int $i) => [
+            'user_id' => $user->id, 'anime_id' => $id, 'status' => 'completed', 'is_private' => $i === 1,
+            'created_at' => now(), 'updated_at' => now()->subHours($total - $i),
+        ])->all());
+
+        // One is private and one isn't on the site.
+        $props = $this->get("/user/{$user->username}/list")->assertOk()->viewData('page')['props'];
+        $this->assertCount(UserListService::PUBLIC_LIST_PAGE, $props['entries']);
+        $this->assertSame("T {$total}", $props['entries'][0]['anime']['title_romaji']);
+        $this->assertSame($total - 2, array_sum((array) $props['counts']));
+
+        $url = "/user/{$user->username}/list/entries";
+        $this->getJson("{$url}?page=2")->assertOk()->assertExactJson(['entries' => []]);
+
+        $this->actingAs($user)->getJson("{$url}?page=2")->assertOk()
+            ->assertJsonCount(1, 'entries')->assertJsonPath('entries.0.anime.title_romaji', 'T 1');
+        $this->getJson($url)->assertUnprocessable();
+
+        $user->update(['list_is_public' => false]);
+        $this->getJson("{$url}?page=1")->assertNotFound();
     }
 }

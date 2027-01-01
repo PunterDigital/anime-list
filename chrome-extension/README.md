@@ -63,7 +63,7 @@ A new version number is a release.
 1. Raise `version` in `public/manifest.json` and `package.json` (the same number, e.g. `0.1.0` → `0.2.0`).
 2. Merge it to `main`.
 
-The workflow tests and builds, tags `extension-v0.2.0` and publishes `anitrack-extension-VERSION.zip` with the install steps from `INSTALL.md` and the changes to `chrome-extension/` since the last release. A version that is out already is left alone. The [downloads page](https://punterdigital.github.io/personal-apps/#anitrack) shows the newest one after its next rebuild (daily, or by hand).
+The workflow tests and builds, tags `extension-v0.2.0` and publishes `anitrack-extension-0.2.0.zip` with the install steps from `INSTALL.md` and the changes to `chrome-extension/` since the last release. A version that is out already is left alone. The [downloads page](https://punterdigital.github.io/personal-apps/#anitrack) shows the newest one after its next rebuild (daily, or by hand).
 
 Both workflows build in a job that can only read the repository, and publish from a second one that runs no package. Every release since January 2027 has a `.sha256` file, and GitHub's record of which workflow and commit made the zip:
 
